@@ -314,6 +314,12 @@
   left: 50%;
   transform: translateX(-50%) translateY(var(--space-2)) scale(0.97);   /* opens upward: rises into place */
   transform-origin: bottom center;
+  /* Never taller than the room above the bar (Nov 30, 2026: FVS's Export grew past 700px with Social, and on a
+     shorter window its first row — PNG · SVG — went off the top): the header, a gap, then the bar's own offset
+     (--space-6), its 48px height (= --space-9) and the gap to the popover. Longer content scrolls inside. */
+  max-height: calc(100dvh - var(--header-h, 0px) - var(--space-6) - var(--space-9) - var(--space-3) * 2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .org-floatbar .org-popover[data-open="true"] { transform: translateX(-50%); }
 @starting-style { .org-floatbar .org-popover[data-open="true"] { transform: translateX(-50%) translateY(var(--space-2)) scale(0.97); } }
@@ -322,7 +328,7 @@
    Its tooltips and popovers open downward. Centred like the bottom bar (--floatbar-offset). */
 .org-floatbar--top { top: calc(var(--header-h, 0px) + var(--space-3)); bottom: auto; }   /* --header-h: header.css */
 .org-floatbar--top .org-floatbar__btn[aria-label]:not([aria-expanded="true"]):is(:hover, :focus-visible)::after { bottom: auto; top: calc(100% + var(--space-3)); }
-.org-floatbar--top .org-popover { bottom: auto; top: calc(100% + var(--space-3)); transform: translateX(-50%) translateY(calc(-1 * var(--space-2))) scale(0.97); transform-origin: top center; }
+.org-floatbar--top .org-popover { bottom: auto; top: calc(100% + var(--space-3)); max-height: calc(100dvh - var(--header-h, 0px) - var(--space-9) - var(--space-3) * 3); transform: translateX(-50%) translateY(calc(-1 * var(--space-2))) scale(0.97); transform-origin: top center; }
 @starting-style { .org-floatbar--top .org-popover[data-open="true"] { transform: translateX(-50%) translateY(calc(-1 * var(--space-2))) scale(0.97); } }
 
 /* Small screens: let the bar shrink to content width without spilling
