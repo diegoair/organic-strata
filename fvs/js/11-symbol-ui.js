@@ -397,11 +397,7 @@ export function bindSymbolCanvasSelection() {
 
   frame.addEventListener('mousedown', e => {
     if (e.button !== 0 || (e.target.closest && e.target.closest('.fvs-sel-overlay'))) return;   // the selection's dots are not cells
-    if (rt.symbolEdit) {   // edit in context (11-symbol-edit): a press outside the edited cell ends it; no marquee meanwhile
-      const hit = e.target.closest && e.target.closest('[data-cell-index]');
-      if (!hit || parseInt(hit.getAttribute('data-cell-index'), 10) !== rt.symbolEdit.index) hooks.exitSymbolEdit();
-      return;
-    }
+    if (rt.symbolEdit) { hooks.symbolEditPress(e); return; }   // edit in context (11-symbol-edit): picks its Component's cells, or ends; no marquee meanwhile
     const pt = svgPointFromEvent(e);
     if (!pt) return;
     e.preventDefault(); // no native text/seed drag while marquee-selecting

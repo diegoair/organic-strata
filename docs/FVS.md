@@ -1428,6 +1428,17 @@ Plan and owner decisions: [`FVS-IN-CONTEXT.md`](FVS-IN-CONTEXT.md). Code: `fvs/j
   library: `‹the Element it came from›′` (`cell.elementName`, set by `railPatch`), or — on the next edit of the same cell —
   the entry its last edit made (`cell.elementMadeHere`), unless a Paper uses it. Notice: *Saved to the Library as ‹name›*.
   An empty cell starts from the Element step's Element.
+- **A Component cell** (step 2): its saved entry is copied into a working copy that draws under its own name
+  (`engine/07-library.js` `setEditComponent` — peek / read hand it out, write never stores it), so every cell of the
+  Symbol that draws it shows the edit live. Its cells take presses on the sheet (`.sce-inner`, an overlay under the
+  Symbol cell's own transform; ⌘ / Shift adds); the panel is Component Edit's Cell properties on the picked cells
+  (`cellPropsHTML('sce-', { component: true })`, no Bring forward / Send backward) and **Edit shape…** opens the Element
+  panel on them, as in Component Edit — a press on one of its cells brings the properties back. A Repeat cell draws as
+  Contain while it lasts (O3). The Symbol's Palette and shading hide meanwhile. On exit a changed Component is saved as
+  `‹name› ′` (or, again, the entry this Symbol's last edit made while `componentUsage` finds it only in this Symbol's
+  cells) and every cell of this Symbol that drew the old one draws it; other Symbols keep the original. Notice: *Saved to
+  the Library as ‹name›; this Symbol uses it now*. Not yet: a cell set to a block (span) or Match cell gives no cell
+  presses; the inner cells are pointer-only (as Component Edit's). The page closing mid-edit ends it as Done does.
 
 ## 7. Libraries
 

@@ -581,9 +581,16 @@
 
   <div id="panel">
 
-    <div class="tier-block active" data-tier="element">
-    <!-- Edit in context (Nov 30, 2026 — 11-symbol-edit.js): which Symbol cell this panel edits, while it does -->
+    <!-- Edit in context (Nov 30, 2026 — 11-symbol-edit.js): which Symbol cell this panel edits, while it does; for a
+         Component, its picked cells' properties (Component Edit's block, cellPropsHTML('sce-', { component: true })) -->
     <div class="panel-section" id="symbol-edit-state-section" hidden><p class="panel-note" id="symbol-edit-state" role="status" aria-live="polite"></p></div>
+    <div class="panel-section" id="sce-cell-section" hidden>
+      <h3>Cell properties</h3>
+      <div id="sce-cell-empty" class="org-empty">No cell selected.</div>
+      <p class="panel-note" id="sce-cell-hint">Click a cell — ⌘-click to pick several</p>
+      <div id="sce-cell-props" hidden></div>
+    </div>
+    <div class="tier-block active" data-tier="element">
     <div class="panel-section" id="layers-section">
       <h3>Layers <span class="fvs-layers-head"><span class="hint" id="layers-hint" aria-live="polite">Add new layer</span><button type="button" class="icon-btn" id="btn-layer-add" aria-label="Add layer" title="Add a layer on top"><svg class="ico ico--sm" data-icon="plus" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button></span></h3>
       <!-- Colour groups (Oct 12, 2026): layers that change colour together by one rule — colour only -->

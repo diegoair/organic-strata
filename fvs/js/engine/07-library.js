@@ -185,14 +185,23 @@ const RAW_LIB = { read: LIBRARY.read.bind(LIBRARY), peek: (LIBRARY.peek || LIBRA
 let genEntries = {}, mergedOf = null, merged = null;
 export function setGenComponents(obj) { genEntries = obj || {}; mergedOf = null; }
 export const genComponents = () => genEntries;
+// Edit in context (Nov 30, 2026 — fvs/js/11-symbol-edit.js): the Component being edited in a Symbol cell draws from a
+// working copy under its own name — peek / read hand it out, write never stores it (the saved entry stays as it was).
+let editEntry = null;
+export function setEditComponent(name, entry) { editEntry = name && entry ? { name, entry } : null; }
+const withEdit = lib => (editEntry ? { ...lib, [editEntry.name]: editEntry.entry } : lib);
 LIBRARY.peek = () => {
   const base = RAW_LIB.peek();
-  if (!Object.keys(genEntries).length) return base;
+  if (!Object.keys(genEntries).length) return withEdit(base);
   if (mergedOf !== base) { merged = { ...base, ...genEntries }; mergedOf = base; }
-  return merged;
+  return withEdit(merged);
 };
 LIBRARY.read = () => {
   const base = RAW_LIB.read();
-  return Object.keys(genEntries).length ? { ...base, ...JSON.parse(JSON.stringify(genEntries)) } : base;
+  return withEdit(Object.keys(genEntries).length ? { ...base, ...JSON.parse(JSON.stringify(genEntries)) } : base);
 };
-LIBRARY.write = obj => RAW_LIB.write(Object.fromEntries(Object.entries(obj || {}).filter(([k]) => !isGenName(k))));
+LIBRARY.write = obj => {
+  const out = Object.fromEntries(Object.entries(obj || {}).filter(([k]) => !isGenName(k)));
+  if (editEntry && out[editEntry.name] === editEntry.entry) { const saved = RAW_LIB.peek()[editEntry.name]; if (saved) out[editEntry.name] = saved; else delete out[editEntry.name]; }
+  return RAW_LIB.write(out);
+};

@@ -1,6 +1,6 @@
 # FVS — Edit in context on the Symbol step (plan)
 
-*Status: step 1 (Element in context) built Nov 30, 2026 — `docs/FVS.md` §6e; steps 2–3 planned. Owner decisions are Diego's (Nov 30, 2026); O1–O8 answered as proposed.*
+*Status: steps 1 (Element in context) and 2 (Component in context) built Nov 30, 2026 — `docs/FVS.md` §6e; step 3 planned. Owner decisions are Diego's (Nov 30, 2026); O1–O8 answered as proposed.*
 
 ## Why
 
