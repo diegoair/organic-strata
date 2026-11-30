@@ -1445,6 +1445,17 @@ Plan and owner decisions: [`FVS-IN-CONTEXT.md`](FVS-IN-CONTEXT.md). Code: `fvs/j
   context (where the Shape sliders are). Not built: per-cell Gradient & Shadow (the shading belongs to a palette ink,
   not to a cell) and Shape sliders without the mode (the Shape section is written per seed type, not from data) — see
   the plan.
+- **The Element panel on the selection** (Diego, Nov 30, 2026: *"porta i controlli proprio come li abbiamo su element"*):
+  selected cells that all hold an Element (none locked) bring the Element panel — Shape · Look & place, narrowed as
+  *Edit shape…*'s — above the Symbol's own sections, with no dim and no Done, and a line naming them (*‹name› · n
+  cells*, or *n cells selected* when they hold different Elements). The first cell's settings show; an edit changes only
+  what was touched, on every selected cell (`rt.symbolBind`, `bindEdit` — a diff of the panel before / after). Below it,
+  the cells' own **Gradient + Shadow** (`#cell-shade`, a second `Organica.shadeEditor`, *Cell’s colour 1*): the shading
+  of their own first ink (`cell.ownShades`) while they draw with their own inks (Colour by › Element's colours / Palette
+  in order); on the Symbol's Palette a note says the shading is the Palette's. A mixed selection follows the first cell
+  (the others on the Palette are skipped). Nothing goes to the library. The panel goes back to the Element step's Element
+  when the selection is no longer that, the in-context mode opens, or the step changes (`unbindSelection`, also from
+  `setTier`). The Look group's Style rows hide meanwhile (the Element panel's own Style shows).
 
 ## 7. Libraries
 

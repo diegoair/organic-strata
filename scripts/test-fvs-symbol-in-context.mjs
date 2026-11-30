@@ -59,7 +59,9 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   check('Done ends it', !editing() && !q('symbol-frame').classList.contains('is-cell-editing') && !q('fb-symbol-actions').hidden, 'still editing');
   check('…the edited Element is kept in the library as ' + nm + '′', n1.length === n0 + 1 && n1.includes(nm + '′') && c[0].elementName === nm + '′', JSON.stringify(n1.slice(-2)) + ' / ' + c[0].elementName);
   check('…with its edit', F.ELEMENT_LIB.read()[nm + '′'].seed.arcSweep === 270, F.ELEMENT_LIB.read()[nm + '′'].seed.arcSweep);
-  check('…the panel is the Element step\\'s Element again', F.seedForSnapshot().arcSweep === panelSweep0 && q('sel-element-fillmode').value === styleBefore, [F.seedForSnapshot().arcSweep, q('sel-element-fillmode').value].join(' / '));
+  check('…the cell stays selected: the Element panel still shows it', F.seedForSnapshot().arcSweep === 270 && !!F.symbolBind, F.seedForSnapshot().arcSweep);
+  F.state.symbolSelection = new Set(); F.renderCellPropertiesPanel(); await w(50);
+  check('…with no Element cell selected, the panel is the Element step\\'s Element again', F.seedForSnapshot().arcSweep === panelSweep0 && q('sel-element-fillmode').value === styleBefore, [F.seedForSnapshot().arcSweep, q('sel-element-fillmode').value].join(' / '));
   const elNow = F.state.elements.find(e => e.id === F.state.activeElement);
   check('…and the Element step\\'s Element was never touched', JSON.stringify(elNow.seed) === JSON.stringify(elBefore.seed), 'changed');
   check('…the cell keeps its edit', c[0].seedParams.arcSweep === 270, c[0].seedParams.arcSweep);
@@ -154,6 +156,28 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   q('btn-cell-editshape').click(); await w(80);
   check('…with one, it opens the cell in context', editing() && F.symbolEdit.index === 1, JSON.stringify(F.symbolEdit && F.symbolEdit.index));
   q('btn-symbol-edit-done').click(); await w(80);
+
+  // ── the Element panel on the selection (Nov 30, 2026): every selected Element cell, only what was touched ──
+  F.state.symbolCells = F.state.symbolCells.map(F.emptySymbolCell);
+  [0, 1].forEach(i => F.patchCell(F.state.symbolCells[i], F.railPatch('element', nm)));
+  const C3 = F.state.symbolCells; C3[0].seedParams.arcSweep = 160; C3[1].seedParams.arcSweep = 120;
+  F.state.symbolSelection = new Set(); F.renderSymbol(); F.renderCellPropertiesPanel(); await w(80);
+  const sweepEl = F.seedForSnapshot().arcSweep;
+  F.state.symbolSelection = new Set([0, 1]); F.renderCellPropertiesPanel(); await w(80);
+  check('selecting Element cells brings the Element panel, on the first one', !!F.symbolBind && F.seedForSnapshot().arcSweep === 160 && document.querySelector('.tier-block[data-tier="element"]').classList.contains('active') && document.querySelector('.tier-block[data-tier="symbol"]').classList.contains('active'), String(F.seedForSnapshot().arcSweep));
+  check('…no dim, no Done', !q('symbol-frame').classList.contains('is-cell-editing') && q('fb-symbol-edit-actions').hidden, 'mode on');
+  set('rg-element-scale', 0.8); await w(80);
+  check('an edit reaches every selected cell, and only what was touched', C3[0].ownAppearance.scale === C3[1].ownAppearance.scale && C3[0].seedParams.arcSweep === 160 && C3[1].seedParams.arcSweep === 120, JSON.stringify([C3[0].ownAppearance.scale, C3[1].ownAppearance.scale, C3[0].seedParams.arcSweep, C3[1].seedParams.arcSweep]));
+  set('rg-arc-sweep', 210); await w(80);
+  check('…Sweep on both', C3[0].seedParams.arcSweep === 210 && C3[1].seedParams.arcSweep === 210, [C3[0].seedParams.arcSweep, C3[1].seedParams.arcSweep].join(' / '));
+  check('…the cells\\' own Gradient + Shadow show', !q('cell-shade').hidden && (q('cell-shade-host').children.length > 0 || !q('cell-shade-note').hidden), 'hidden');
+  check('…nothing went to the library', lib().length === n0 + 2, lib().length);
+  F.state.symbolSelection = new Set([2]); F.renderCellPropertiesPanel(); await w(80);
+  check('an empty cell selected: the panel is the Element step\\'s Element again', !F.symbolBind && F.seedForSnapshot().arcSweep === sweepEl && q('cell-shade').hidden, String(F.seedForSnapshot().arcSweep));
+  F.state.symbolSelection = new Set([0]); F.renderCellPropertiesPanel(); await w(80);
+  F.setTier('element'); await w(300);
+  check('another step: the panel lets go', !F.symbolBind && F.seedForSnapshot().arcSweep === sweepEl, String(F.seedForSnapshot().arcSweep));
+  F.setTier('symbol'); await w(400);
   return rows;`);
 const fails = rows.filter(x => x.startsWith('✗'));
 for (const x of rows) console.log('  ' + x);

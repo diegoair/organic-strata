@@ -16,7 +16,7 @@
 // the old one draws it; other Symbols keep the original.
 // An ES module of fvs/js/main.js (app.js). Map docs/FVS.md §11.
 import { rt } from './rt.js';
-import { live, state } from './engine/00-core.js';
+import { cellOwnInks, live, state } from './engine/00-core.js';
 import { SEED_ICONS, seedForSnapshot } from './engine/02-seed-ui.js';
 import { ELEMENT_LIB, buildComponentItems, getElementAppearance } from './engine/04-appearance.js';
 import { LIBRARY, setEditComponent } from './engine/07-library.js';
@@ -46,6 +46,7 @@ export function enterSymbolEdit(i) {
   const cell = state.symbolCells[i];
   if (!editable(cell)) return false;
   if (cell.locked) { Organica.notice('This cell is locked — clear Lock cell in Cell properties to edit it', { kind: 'info' }); return false; }
+  unbindSelection();   // the selection's panel gives way to the mode (the panel back to the Element step's first)
   const before = { seed: clone(seedForSnapshot()), app: clone(getElementAppearance()) };
   const comp = cell.source === 'component';
   rt.symbolEdit = { index: i, kind: comp ? 'component' : 'element', before, wasEmpty: cell.source === 'empty', dirty: false };
@@ -62,7 +63,7 @@ export function enterSymbolEdit(i) {
   state.symbolSelection = new Set([i]);
   if (hooks.selectionTouched) hooks.selectionTouched(i);
   blocks('symbol').forEach(b => b.classList.remove('active'));
-  if (comp) showSceProps(); else showShaping();
+  if (comp) showSceProps(); else { showShaping(); syncCellShade([i]); }
   ctrl('fb-symbol-actions').hidden = true; ctrl('fb-symbol-edit-actions').hidden = false;
   // the state line (DS REVIEW, Nov 30, 2026): what is edited, and how to finish — announced
   const what = comp ? cell.componentName : cell.source === 'seed' ? (cell.elementName || SEED_NAME(cell.seedType)) : 'New element';
@@ -87,6 +88,7 @@ function showSceProps() {
 // phase: the control's own handler has run).
 function liveBind(e) {
   const E = rt.symbolEdit;
+  if (!E && rt.symbolBind && e.target.closest('.tier-block[data-tier="element"]')) { bindEdit(); return; }
   if (!E || !e.target.closest('.tier-block[data-tier="element"]') || (E.kind === 'component' && !E.shaping)) return;
   const cell = state.symbolCells[E.index];
   if (!cell) return;
@@ -140,9 +142,9 @@ function keepComponent(E) {
   return name;
 }
 
-export function exitSymbolEdit() {
-  const E = rt.symbolEdit;
-  if (!E) return;
+export function exitSymbolEdit(opts) {
+  const E = rt.symbolEdit, leaving = !!(opts && opts.leaving);   // leaving: another step comes (12-shell setTier) — nothing binds again
+  if (!E) { unbindSelection(); return; }   // leaving the step: the selection's panel lets go too
   const cell = state.symbolCells[E.index];
   live.appearanceOverride = null;   // the panel reads as itself for the save
   if (E.kind === 'component') { setEditComponent(null); if (cell && E.fit) cell.fitMode = E.fit; }
@@ -151,14 +153,14 @@ export function exitSymbolEdit() {
   applyAppearanceToUI(E.before.app);
   rt.symbolEdit = null;
   blocks('element').forEach(b => b.classList.remove('active', 'is-ce-shaping'));
-  ctrl('sce-cell-section').hidden = true;
+  ctrl('sce-cell-section').hidden = true; ctrl('cell-shade').hidden = true;
   if (state.activeTier === 'symbol') {
     blocks('symbol').forEach(b => b.classList.add('active'));
     ctrl('fb-symbol-actions').hidden = false;
   } else blocks(state.activeTier).forEach(b => b.classList.add('active'));
   ctrl('fb-symbol-edit-actions').hidden = true;
   ctrl('symbol-edit-state-section').hidden = true; ctrl('symbol-edit-state').textContent = '';
-  if (state.activeTier === 'symbol') { renderSymbol(); renderCellPropertiesPanel(); }
+  if (state.activeTier === 'symbol' && !leaving) { renderSymbol(); renderCellPropertiesPanel(); }
   if (name) Organica.notice(E.kind === 'component' ? `Saved to the Library as ${name}; this Symbol uses it now` : `Saved to the Library as ${name}`, { kind: 'info' });
 }
 
@@ -288,7 +290,7 @@ document.addEventListener('keydown', e => {
   // the Symbol's Undo and Delete wait until the edit ends (the panel is the cell's while it lasts)
   if (!typing && ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' || e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
-ctrl('btn-symbol-edit-done').addEventListener('click', exitSymbolEdit);
+ctrl('btn-symbol-edit-done').addEventListener('click', () => exitSymbolEdit());
 
 // ── Look (plan step 3, Nov 30, 2026): the selected cells' Style and stroke width without the mode, on their own copy
 // (cell.appearancePatch, drawn over the Element's or the Component's own look — engine/09-symbol-render.js); "As drawn"
@@ -299,8 +301,9 @@ export function syncSelLook() {
   const shared = fn => (cs.length && cs.every(c => fn(c) === fn(cs[0])) ? fn(cs[0]) : null);
   const st = shared(c => (c.appearancePatch && c.appearancePatch.fillMode) || ''), w = shared(c => (c.appearancePatch && c.appearancePatch.strokeW) || null);
   sel.disabled = rg.disabled = !cs.length;
+  sel.closest('.ctrl-row').hidden = !!rt.symbolBind;   // Element cells: the Element panel's own Style shows (bound below)
   sel.value = st == null ? (cs.length ? '__mixed' : '') : st;   // a mixed selection says so (as FVS's other Mixed fields)
-  ctrl('row-cell-strokew').hidden = st !== 'stroke';
+  ctrl('row-cell-strokew').hidden = st !== 'stroke' || !!rt.symbolBind;
   if (w != null) { rg.value = w; ctrl('v-cell-strokew').textContent = w; }
   const one = state.symbolSelection.size === 1 ? [...state.symbolSelection][0] : -1, b = ctrl('btn-cell-editshape');
   const ok = one >= 0 && editable(state.symbolCells[one]) && !state.symbolCells[one].locked;
@@ -320,4 +323,96 @@ ctrl('rg-cell-strokew').addEventListener('input', e => { ctrl('v-cell-strokew').
 ctrl('btn-cell-editshape').addEventListener('click', () => { if (state.symbolSelection.size === 1) enterSymbolEdit([...state.symbolSelection][0]); });
 provide({ syncSelLook: () => syncSelLook });
 // the page closing mid-edit: the edit is kept as on Done (and a Repeat cell drawn as Contain meanwhile gets its Fit back)
-window.addEventListener('pagehide', () => { if (rt.symbolEdit) exitSymbolEdit(); });
+window.addEventListener('pagehide', () => { if (rt.symbolEdit) exitSymbolEdit({ leaving: true }); });
+
+// ── The Element panel on the selection (Diego, Nov 30, 2026: "porta i controlli proprio come li abbiamo su element") ─────
+// Selected cells that all hold an Element bring the Element panel (Shape · Look & place, narrowed as Edit shape…'s) and
+// their own Gradient + Shadow: the first cell's settings show, and an edit changes only what was touched on every selected
+// cell (Sweep on three arcs: their Sweep, nothing else). No dim, no Done, nothing saved to the library — the cells' own
+// copies, kept with the board. The panel goes back to the Element step's Element when the selection is no longer that,
+// the mode opens, or the step changes.
+// rt.symbolBind = { key, cells, before: {seed, app}, last: {sp, app} } — run time only.
+const snapPanel = () => { const prev = live.appearanceOverride; live.appearanceOverride = null; const r = { sp: clone(seedForSnapshot()), app: { ...getElementAppearance() } }; live.appearanceOverride = prev; return r; };
+const diffKeys = (a, b) => { const d = {}; Object.keys(b).forEach(k => { if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) d[k] = b[k]; }); return d; };
+function seedSelection() {
+  const ix = [...state.symbolSelection].sort((a, b) => a - b);
+  return ix.length && ix.every(i => { const c = state.symbolCells[i]; return c && c.source === 'seed' && !c.locked; }) ? ix : null;
+}
+export function syncSelBind() {
+  if (rt.symbolEdit || state.activeTier !== 'symbol') return;
+  const ix = seedSelection(), key = ix ? ix.join(',') : '', B = rt.symbolBind;
+  if (B && B.key === key) return;
+  if (!ix) { unbindSelection(); return; }
+  const before = B ? B.before : { seed: clone(seedForSnapshot()), app: clone(getElementAppearance()) };
+  const c = state.symbolCells[ix[0]];
+  live.appearanceOverride = null;
+  applyElementSnapshot(c.seedParams ? clone(c.seedParams) : { ...before.seed, type: c.seedType }, { ...before.app, ...(c.ownAppearance || {}), ...(c.appearancePatch || {}) });
+  live.appearanceOverride = before.app;   // the other cells keep the Element's look
+  rt.symbolBind = { key, cells: ix, before, last: snapPanel() };
+  showShaping();
+  const names = new Set(ix.map(i => { const x = state.symbolCells[i]; return x.elementName || SEED_NAME(x.seedType); }));   // no mode to finish here: no "editing" (DS REVIEW)
+  ctrl('symbol-edit-state').textContent = names.size === 1 ? `${[...names][0]}${ix.length > 1 ? ` · ${ix.length} cells` : ''}` : `${ix.length} cells selected`;
+  ctrl('symbol-edit-state-section').hidden = false;
+  syncCellShade(ix);
+  if (!B) ctrl('panel').scrollTop = 0;   // the panel's first sections are the cell's now
+}
+export function unbindSelection() {
+  const B = rt.symbolBind;
+  if (!B) return;
+  rt.symbolBind = null;
+  live.appearanceOverride = null;
+  applySeedToPanel(B.before.seed);   // the Element step's Element, as it was
+  applyAppearanceToUI(B.before.app);
+  blocks('element').forEach(b => b.classList.remove('active', 'is-ce-shaping'));
+  ctrl('symbol-edit-state-section').hidden = true; ctrl('symbol-edit-state').textContent = '';
+  ctrl('cell-shade').hidden = true;
+}
+function bindEdit() {
+  const B = rt.symbolBind, now = snapPanel(), dSp = diffKeys(B.last.sp, now.sp), dApp = diffKeys(B.last.app, now.app);
+  B.last = now;
+  if (!Object.keys(dSp).length && !Object.keys(dApp).length) return;
+  B.cells.forEach(i => {
+    const c = state.symbolCells[i];
+    if (!c || c.locked) return;
+    const sp = 'type' in dSp || !c.seedParams || c.seedType !== now.sp.type ? clone(now.sp) : { ...c.seedParams, ...clone(dSp) };
+    patchCell(c, { seedType: sp.type, seedParams: sp, ownAppearance: { ...(c.ownAppearance || B.before.app), ...dApp } });
+  });
+  renderSymbolCanvasOnly();
+}
+
+// A cell's own Gradient + Shadow: the shading of its own first ink (cell.ownShades), while it draws with its own inks
+// (Colour by › Element's colours / Palette in order); a cell on the Symbol's Palette takes the Palette's shading.
+let cellShadeEd = null;
+const shadeTargets = () => (rt.symbolEdit ? [rt.symbolEdit.index] : rt.symbolBind ? rt.symbolBind.cells : []);
+function shadeCtx() {
+  const c = state.symbolCells[shadeTargets()[0]], own = (c && cellOwnInks(c)) || state.colors, C = Organica.color;
+  return { tints: C ? [].concat(...own.map(h => C.scale(h).map(st => st.hex))) : [], paper: (c && c.ownPaper) || (state.paperColor && state.paperColor !== 'none' ? state.paperColor : '#ffffff') };
+}
+function syncCellShade(ix) {
+  const wrap = ctrl('cell-shade'), note = ctrl('cell-shade-note'), host = ctrl('cell-shade-host');
+  const c = state.symbolCells[ix[0]], own = c && c.source === 'seed' ? cellOwnInks(c) : null;
+  wrap.hidden = false;
+  if (!own || !Organica.shadeEditor) {
+    note.hidden = false; host.hidden = true;
+    note.textContent = ix.length > 1 ? 'These cells take their colour from the Symbol’s Palette: their Gradient and Shadow are the Palette’s' : 'This cell takes its colour from the Symbol’s Palette: its Gradient and Shadow are the Palette’s';
+    return;
+  }
+  note.hidden = true; host.hidden = false;
+  const hex = own[0], v = { hex, def: (c.ownShades || {})[hex] || null, label: 'Cell’s colour 1' };   // the cell's own first ink (DS REVIEW: 'Cell colour' is the ink picker's name)
+  if (cellShadeEd && host.firstChild) { cellShadeEd.set(v); return; }
+  cellShadeEd = Organica.shadeEditor.mount(host, { ...v, ctx: shadeCtx, cast: { edge: () => true },
+    onChange: def => {
+      const S = Organica.shading, first = cellOwnInks(state.symbolCells[shadeTargets()[0]]);
+      shadeTargets().forEach(i => {
+        const x = state.symbolCells[i], ink = x && cellOwnInks(x);
+        if (!ink || x.locked) return;
+        const h = ink[0], m = { ...(x.ownShades || {}) };
+        const d = !def ? null : (first && h === first[0]) || !S ? def : S.withColour(Object.assign(clone(def), { inkMid: null, inkCore: null }), h, shadeCtx());
+        if (d) m[h] = d; else delete m[h];
+        x.ownShades = Object.keys(m).length ? m : null;
+      });
+      renderSymbolCanvasOnly();
+    } });
+}
+provide({ syncSelBind: () => syncSelBind, unbindSelection: () => unbindSelection });
+

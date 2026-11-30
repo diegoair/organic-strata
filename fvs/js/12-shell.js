@@ -105,7 +105,7 @@ export function setTier(tier) {
   // #component-edit-view and the disabled Grid/Rule controls would stay
   // stuck in their edit-mode state the next time Component tier is shown.
   if (state.componentEditMode && tier !== 'component') exitComponentEditMode();
-  if (hooks.exitSymbolEdit && tier !== 'symbol') hooks.exitSymbolEdit();   // a Symbol cell edited in context: kept, the panel put back (11-symbol-edit)
+  if (hooks.exitSymbolEdit && tier !== 'symbol') hooks.exitSymbolEdit({ leaving: true });   // a Symbol cell edited in context: kept, the panel put back (11-symbol-edit)
   const prevTier = state.activeTier;
   if (hooks.symbolPaletteSwap) hooks.symbolPaletteSwap(prevTier, tier);   // the Symbol keeps its own Palette (before the step changes, so the Element's is saved on it)
   // See snapshotComponentElementState()/restoreComponentElementState() —
@@ -123,6 +123,7 @@ export function setTier(tier) {
     state.preFigureSnapshot = null;
   }
   state.activeTier = tier;
+  if (hooks.unbindSelection && tier !== 'symbol') hooks.unbindSelection();   // Symbol cells the Element panel was editing: the panel is the Element's again (11-symbol-edit)
   syncShadeEditor();   // Shadow › Cell edge: only where cells meet
   syncFigureTab();
   ctrl('tier-tabs').querySelectorAll('[data-tier]').forEach(t => t.setAttribute('aria-pressed', String(t.dataset.tier === tier)));
