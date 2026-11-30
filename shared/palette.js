@@ -302,7 +302,10 @@
             max: max,
             extra: opts.palettes,
             // one colour: add it while there is room, otherwise it replaces the last chip
-            onPick: hex => { if (colors.length < max) { colors.push(hex); rebuild(); onChange(colors.slice(), colors.length - 1, 'add'); } else setColors(colors.slice(0, max - 1).concat(hex), { notify: true }); },
+            // opts.pickInto 'active' (FVS, Nov 30, 2026 — Diego: on a first Element a picked colour did nothing, it
+            // landed as a new last chip the shape does not use): it replaces the active chip, the colour in use
+            onPick: hex => { if (opts.pickInto === 'active' && activeIndex >= 0 && activeIndex < colors.length) { setColor(activeIndex, hex); return; }
+              if (colors.length < max) { colors.push(hex); rebuild(); onChange(colors.slice(), colors.length - 1, 'add'); } else setColors(colors.slice(0, max - 1).concat(hex), { notify: true }); },
             // a palette taken whole: with opts.onPalette the tool gets it WHOLE (Organica.palettes.get — every
             // colour with its tints and shading, Nov 20, 2026) and sets its own state; otherwise the colours
             onPickAll: (hexes, pal) => {

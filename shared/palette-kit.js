@@ -113,6 +113,7 @@
       min: o.min || 1,
       max: max,
       activeIndex: withShading ? Math.min(K.at, o.get().colors.length - 1) : null,
+      pickInto: o.pickInto,   // 'active': a colour picked from a palette replaces the active chip (palette.js)
       shadeOf: withShading ? (i, hex) => { const d = (K.o.get().shades || {})[hex]; return d ? { def: d, ctx: ctx() } : null; } : undefined,
       onOpen: withShading ? i => { K.at = i; K.sw.setActive(i); syncEditor(); } : undefined,
       onChange: (colors, i, action) => {

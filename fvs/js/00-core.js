@@ -86,6 +86,7 @@ export function buildPalette() {
   paletteKit = Organica.paletteKit.strip(ctrl('fvs-palette'), ctrl('fvs-shade'), {
     tool: 'Organic Visual System',   // the tool's visible name (was Flexible Visual System until Nov 25, 2026): Save as palette… proposes "‹name› · ‹tool›"
     max: PALETTE_MAX,
+    pickInto: 'active',   // a colour picked from a palette replaces the one in use (the active chip: the Element's or the layer's ink)
     get: () => ({ colors: state.colors, shades: state.inkShades }),
     paper: () => (state.paperColor && state.paperColor !== 'none' ? state.paperColor : '#ffffff'),
     // Wash over shown: All the shapes = one wash over the whole Component (live.washSheet, 05-render-component); in the
