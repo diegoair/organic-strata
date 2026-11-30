@@ -1974,6 +1974,21 @@
       <button class="mini-btn" id="btn-sel-asset" style="width:100%">Save as asset…</button>
       <div class="sub-label">Transform</div>
       <div id="sel-transform"></div>
+      <!-- Look (Nov 30, 2026 — plan docs/FVS-IN-CONTEXT.md step 3, 11-symbol-edit.js): the selected cells' Style and stroke, on
+           their own copy; Edit shape… opens the one selected cell in context -->
+      <div class="sub-label">Look</div>
+      <div id="sel-look">
+        <div class="ctrl-row"><div class="ctrl-label">Style</div>
+          <select class="panel-select" id="sel-cell-style" aria-label="Cell style">
+            <option value="__mixed" hidden disabled>Mixed</option><option value="">As drawn</option><option value="fill">Fill</option><option value="stroke">Stroke</option>
+          </select>
+        </div>
+        <div class="ctrl-row" id="row-cell-strokew" hidden><div class="ctrl-label">Stroke width</div>
+          <input type="range" id="rg-cell-strokew" min="1" max="20" step="1" value="4" aria-label="Stroke width">
+          <span class="ctrl-val" id="v-cell-strokew">4</span>
+        </div>
+        <button class="mini-btn" id="btn-cell-editshape" style="width:100%">Edit shape…</button>
+      </div>
       <div class="sub-label">Rule</div>
       <div class="ctrl-row"><select class="panel-select" id="sel-sel-rule" aria-label="Rule"></select></div>
       <div id="sel-rule-host">

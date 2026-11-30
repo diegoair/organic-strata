@@ -716,6 +716,7 @@ export function renderCellPropertiesPanel() {
   const hasSelection = state.symbolSelection.size > 0 && state.symbolGrid;
   ctrl('symbol-cell-empty').hidden = !!(hasSelection);
   ctrl('symbol-cell-props').hidden = !hasSelection;
+  if (hooks.syncSelLook) hooks.syncSelLook();   // Look: Style · Stroke width · Edit shape… (11-symbol-edit)
   if (!hasSelection) return;
   syncCellProps('', SYMBOL_CELLS);
 }

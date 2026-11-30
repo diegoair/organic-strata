@@ -129,6 +129,31 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   await dbl(0); await pressInner(1); q('sce-btn-cellprop-flipv').click(); await w(60);
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await w(150);
   check('a second edit updates the entry this Symbol made', F.state.symbolCells[0].componentName === NN && Object.keys(F.LIBRARY.read()).length === nLib + 1 && !!F.LIBRARY.read()[NN].component.cells[1].flipV, F.state.symbolCells[0].componentName);
+
+  // ── Look (step 3): Style and stroke width on the selected cells' own copy; Edit shape… opens the mode ──
+  F.state.symbolCells = F.state.symbolCells.map(F.emptySymbolCell);
+  [0, 1].forEach(i => F.patchCell(F.state.symbolCells[i], F.railPatch('element', nm)));
+  F.patchCell(F.state.symbolCells[2], { ...F.railPatch('component', NN), span: false });
+  F.renderSymbol(); await w(150);
+  F.state.symbolSelection = new Set([0, 2]); F.renderCellPropertiesPanel(); await w(50);
+  set('sel-cell-style', 'stroke'); await w(80);
+  const C2 = F.state.symbolCells;
+  check('Look › Style writes the selected cells only', C2[0].appearancePatch && C2[0].appearancePatch.fillMode === 'stroke' && C2[2].appearancePatch && C2[2].appearancePatch.fillMode === 'stroke' && !C2[1].appearancePatch, JSON.stringify([C2[0].appearancePatch, C2[1].appearancePatch]));
+  check('…Stroke width shows with Stroke', !q('row-cell-strokew').hidden, 'hidden');
+  set('rg-cell-strokew', 9); await w(80);
+  check('…and is written', C2[0].appearancePatch.strokeW === 9 && C2[2].appearancePatch.strokeW === 9, JSON.stringify(C2[0].appearancePatch));
+  const its = F.buildSymbolItems(), it0 = its.find(x => x.index === 0), it1 = its.find(x => x.index === 1), it2 = its.find(x => x.index === 2);
+  check('…the cell draws stroked, its neighbour does not', it0.cellAppearance && it0.cellAppearance.fillMode === 'stroke' && (!it1.cellAppearance || it1.cellAppearance.fillMode !== 'stroke') && it2.nestedAppearance.fillMode === 'stroke', JSON.stringify([it0.cellAppearance && it0.cellAppearance.fillMode, it2.nestedAppearance.fillMode]));
+  F.state.symbolSelection = new Set([0, 1]); F.renderCellPropertiesPanel(); await w(50);
+  check('a mixed selection reads Mixed', q('sel-cell-style').value === '__mixed', q('sel-cell-style').value);
+  F.state.symbolSelection = new Set([0, 2]); F.renderCellPropertiesPanel(); await w(50);
+  set('sel-cell-style', ''); await w(80);
+  check('As drawn takes it off', !C2[0].appearancePatch && !C2[2].appearancePatch, JSON.stringify(C2[0].appearancePatch));
+  check('Edit shape… is off with two cells selected', q('btn-cell-editshape').disabled, 'enabled');
+  F.state.symbolSelection = new Set([1]); F.renderCellPropertiesPanel(); await w(50);
+  q('btn-cell-editshape').click(); await w(80);
+  check('…with one, it opens the cell in context', editing() && F.symbolEdit.index === 1, JSON.stringify(F.symbolEdit && F.symbolEdit.index));
+  q('btn-symbol-edit-done').click(); await w(80);
   return rows;`);
 const fails = rows.filter(x => x.startsWith('✗'));
 for (const x of rows) console.log('  ' + x);

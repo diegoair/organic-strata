@@ -1,6 +1,6 @@
 # FVS — Edit in context on the Symbol step (plan)
 
-*Status: steps 1 (Element in context) and 2 (Component in context) built Nov 30, 2026 — `docs/FVS.md` §6e; step 3 planned. Owner decisions are Diego's (Nov 30, 2026); O1–O8 answered as proposed.*
+*Status: steps 1 (Element in context), 2 (Component in context) and 3 in part (Look: Style + Stroke width + Edit shape…) built Nov 30, 2026 — `docs/FVS.md` §6e. Open from step 3: per-cell Gradient & Shadow, Shape sliders without the mode (see E). Owner decisions are Diego's (Nov 30, 2026); O1–O8 answered as proposed.*
 
 ## Why
 
@@ -114,6 +114,13 @@ Three new groups in `cellPropsHTML` for the Symbol target, applied to every sele
   shapes* (double-click).
 
 E does not touch the library and does not auto-save (it is the cell's copy, saved with the board).
+
+*Built (Nov 30, 2026): Style & stroke (as `cell.appearancePatch`, for Element and Component cells alike) + **Edit shape…**
+into the mode. Not built, for Diego to decide: **Gradient & Shadow per cell** — the shading is stored per palette ink
+(`state.inkShades`, hex → definition) and a cell only carries `ownShades` when it draws with its own inks, so a per-cell
+shade needs a model change (a cell-level shade override read by the renderer) and a second shade editor in the panel;
+**Shape sliders without the mode** — the Shape section is hand-written per seed type in `fvs/index.html`, so a second
+copy in Cell properties means a data-driven slider definition first. Edit shape… gives both today, in the mode.*
 
 ## Order of work — three local commits
 

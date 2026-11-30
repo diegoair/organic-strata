@@ -1439,6 +1439,12 @@ Plan and owner decisions: [`FVS-IN-CONTEXT.md`](FVS-IN-CONTEXT.md). Code: `fvs/j
   cells) and every cell of this Symbol that drew the old one draws it; other Symbols keep the original. Notice: *Saved to
   the Library as ‹name›; this Symbol uses it now*. Not yet: a cell set to a block (span) or Match cell gives no cell
   presses; the inner cells are pointer-only (as Component Edit's). The page closing mid-edit ends it as Done does.
+- **Look** (step 3), in the Selection section after Transform: **Style** (As drawn · Fill · Stroke; *Mixed* on a mixed
+  selection) and **Stroke width** on the selected Element and Component cells — `cell.appearancePatch`, drawn over the
+  content's own look, never in the library; *As drawn* takes it off. **Edit shape…** opens the one selected cell in
+  context (where the Shape sliders are). Not built: per-cell Gradient & Shadow (the shading belongs to a palette ink,
+  not to a cell) and Shape sliders without the mode (the Shape section is written per seed type, not from data) — see
+  the plan.
 
 ## 7. Libraries
 

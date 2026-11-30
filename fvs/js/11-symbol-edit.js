@@ -289,5 +289,35 @@ document.addEventListener('keydown', e => {
   if (!typing && ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' || e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
 ctrl('btn-symbol-edit-done').addEventListener('click', exitSymbolEdit);
+
+// ── Look (plan step 3, Nov 30, 2026): the selected cells' Style and stroke width without the mode, on their own copy
+// (cell.appearancePatch, drawn over the Element's or the Component's own look — engine/09-symbol-render.js); "As drawn"
+// takes it off. Edit shape… opens the one selected cell in context (the Shape sliders are there).
+const lookCells = () => [...state.symbolSelection].map(i => state.symbolCells[i]).filter(c => c && !c.locked && (c.source === 'seed' || c.source === 'component'));
+export function syncSelLook() {
+  const cs = lookCells(), sel = ctrl('sel-cell-style'), rg = ctrl('rg-cell-strokew');
+  const shared = fn => (cs.length && cs.every(c => fn(c) === fn(cs[0])) ? fn(cs[0]) : null);
+  const st = shared(c => (c.appearancePatch && c.appearancePatch.fillMode) || ''), w = shared(c => (c.appearancePatch && c.appearancePatch.strokeW) || null);
+  sel.disabled = rg.disabled = !cs.length;
+  sel.value = st == null ? (cs.length ? '__mixed' : '') : st;   // a mixed selection says so (as FVS's other Mixed fields)
+  ctrl('row-cell-strokew').hidden = st !== 'stroke';
+  if (w != null) { rg.value = w; ctrl('v-cell-strokew').textContent = w; }
+  const one = state.symbolSelection.size === 1 ? [...state.symbolSelection][0] : -1, b = ctrl('btn-cell-editshape');
+  const ok = one >= 0 && editable(state.symbolCells[one]) && !state.symbolCells[one].locked;
+  b.disabled = !ok;
+}
+function patchLook(p) {
+  lookCells().forEach(c => {
+    const a = { ...(c.appearancePatch || {}), ...p };
+    Object.keys(a).forEach(k => { if (a[k] == null) delete a[k]; });
+    if (a.fillMode !== 'stroke') delete a.strokeW;
+    c.appearancePatch = Object.keys(a).length ? a : null;
+  });
+  renderSymbolCanvasOnly(); syncSelLook();
+}
+ctrl('sel-cell-style').addEventListener('change', e => patchLook({ fillMode: e.target.value || null, ...(e.target.value === 'stroke' ? { strokeW: parseInt(ctrl('rg-cell-strokew').value, 10) } : {}) }));
+ctrl('rg-cell-strokew').addEventListener('input', e => { ctrl('v-cell-strokew').textContent = e.target.value; patchLook({ strokeW: parseInt(e.target.value, 10) }); });
+ctrl('btn-cell-editshape').addEventListener('click', () => { if (state.symbolSelection.size === 1) enterSymbolEdit([...state.symbolSelection][0]); });
+provide({ syncSelLook: () => syncSelLook });
 // the page closing mid-edit: the edit is kept as on Done (and a Repeat cell drawn as Contain meanwhile gets its Fit back)
 window.addEventListener('pagehide', () => { if (rt.symbolEdit) exitSymbolEdit(); });
