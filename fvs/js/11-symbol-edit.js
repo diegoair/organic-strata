@@ -41,7 +41,8 @@ const blocks = t => document.querySelectorAll(`.tier-block[data-tier="${t}"]`);
 // run time only: a reload leaves the mode.
 export const symbolEditing = () => !!rt.symbolEdit;
 
-export function enterSymbolEdit(i) {
+export function enterSymbolEdit(i, opts) {
+  const soft = !!(opts && opts.soft);   // a Component cell selected (Nov 30, 2026): its panel on the selection — no dim, no Done
   if (rt.symbolEdit || state.activeTier !== 'symbol' || !getSymbolGrid()) return false;
   const cell = state.symbolCells[i];
   if (!editable(cell)) return false;
@@ -49,7 +50,8 @@ export function enterSymbolEdit(i) {
   unbindSelection();   // the selection's panel gives way to the mode (the panel back to the Element step's first)
   const before = { seed: clone(seedForSnapshot()), app: clone(getElementAppearance()) };
   const comp = cell.source === 'component';
-  rt.symbolEdit = { index: i, kind: comp ? 'component' : 'element', before, wasEmpty: cell.source === 'empty', dirty: false };
+  if (soft && !comp) return false;
+  rt.symbolEdit = { index: i, kind: comp ? 'component' : 'element', before, wasEmpty: cell.source === 'empty', dirty: false, soft };
   if (comp) {
     const E = rt.symbolEdit;
     E.name = cell.componentName; E.work = clone(LIBRARY.peek()[E.name]); E.picked = new Set(); E.shaping = false;
@@ -60,14 +62,18 @@ export function enterSymbolEdit(i) {
     applyElementSnapshot(cell.seedParams ? clone(cell.seedParams) : { ...before.seed, type: cell.seedType }, { ...before.app, ...(cell.ownAppearance || {}), ...(cell.appearancePatch || {}) });
   }
   live.appearanceOverride = before.app;   // the other cells keep the Element's look while the panel is this cell's
-  state.symbolSelection = new Set([i]);
-  if (hooks.selectionTouched) hooks.selectionTouched(i);
-  blocks('symbol').forEach(b => b.classList.remove('active'));
+  if (!soft) {
+    state.symbolSelection = new Set([i]);
+    if (hooks.selectionTouched) hooks.selectionTouched(i);
+    blocks('symbol').forEach(b => b.classList.remove('active'));
+  }
   if (comp) showSceProps(); else { showShaping(); syncCellShade([i]); }
-  ctrl('fb-symbol-actions').hidden = true; ctrl('fb-symbol-edit-actions').hidden = false;
+  if (!soft) { ctrl('fb-symbol-actions').hidden = true; ctrl('fb-symbol-edit-actions').hidden = false; }
   // the state line (DS REVIEW, Nov 30, 2026): what is edited, and how to finish — announced
   const what = comp ? cell.componentName : cell.source === 'seed' ? (cell.elementName || SEED_NAME(cell.seedType)) : 'New element';
-  ctrl('symbol-edit-state').textContent = `${what} · editing — Esc or click outside to finish`;
+  const n = state.symbolSelection.size;
+  ctrl('symbol-edit-state').textContent = soft ? `${what}${n > 1 ? ` · ${n} cells` : ''}` : `${what} · editing — Esc or click outside to finish`;
+  if (soft) ctrl('panel').scrollTop = 0;
   ctrl('symbol-edit-state-section').hidden = false;
   renderSymbolCanvasOnly();
   return true;
@@ -143,7 +149,7 @@ function keepComponent(E) {
 }
 
 export function exitSymbolEdit(opts) {
-  const E = rt.symbolEdit, leaving = !!(opts && opts.leaving);   // leaving: another step comes (12-shell setTier) — nothing binds again
+  const E = rt.symbolEdit, leaving = !!(opts && (opts.leaving || opts.quiet));   // quiet: the selection is changing — its own redraw follows   // leaving: another step comes (12-shell setTier) — nothing binds again
   if (!E) { unbindSelection(); return; }   // leaving the step: the selection's panel lets go too
   const cell = state.symbolCells[E.index];
   live.appearanceOverride = null;   // the panel reads as itself for the save
@@ -229,7 +235,7 @@ function syncSceProps() {
 // and brings its properties back from Edit shape…; outside the edited Symbol cell the edit ends.
 export function symbolEditPress(e) {
   const E = rt.symbolEdit;
-  if (!E) return;
+  if (!E) return false;
   const inner = e.target.closest && e.target.closest('[data-inner-index]');
   if (inner && E.kind === 'component') {
     const k = parseInt(inner.getAttribute('data-inner-index'), 10);
@@ -237,10 +243,12 @@ export function symbolEditPress(e) {
     else E.picked = new Set([k]);
     if (E.shaping) { E.shaping = false; showSceProps(); } else syncSceProps();
     renderSymbolCanvasOnly();
-    return;
+    return true;
   }
-  const hit = e.target.closest && e.target.closest('[data-cell-index]');
-  if (!hit || parseInt(hit.getAttribute('data-cell-index'), 10) !== E.index) exitSymbolEdit();
+  const hit = e.target.closest && e.target.closest('[data-cell-index]'), own = !!hit && parseInt(hit.getAttribute('data-cell-index'), 10) === E.index;
+  if (E.soft) { if (!own) exitSymbolEdit({ quiet: true }); return false; }   // a selected Component: the press goes on selecting
+  if (!own) exitSymbolEdit();
+  return true;
 }
 
 // The edited cell's outline (an overlay of the preview, never in the export) — as the selection's, in ink.
@@ -273,7 +281,7 @@ function innerHitsSVG(E) {
 // After each draw: the sheet knows it is in the mode, the edited cell's groups are marked (the others dim — fvs.css).
 export function symbolEditDecorate(frame) {
   const E = rt.symbolEdit;
-  frame.classList.toggle('is-cell-editing', !!E);
+  frame.classList.toggle('is-cell-editing', !!E && !E.soft);   // a selected Component (soft): no dim
   if (!E) return;
   if (!state.symbolCells[E.index]) { requestAnimationFrame(exitSymbolEdit); return; }   // another Symbol came in
   frame.querySelectorAll(`[data-cell-index="${E.index}"]`).forEach(g => g.classList.add('is-cell-edit'));
@@ -286,6 +294,7 @@ provide({ enterSymbolEdit: () => enterSymbolEdit, symbolEditPress: () => symbolE
 document.addEventListener('keydown', e => {
   if (!rt.symbolEdit) return;
   const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+  if (rt.symbolEdit.soft) return;   // a selected Component: the keys stay the selection's (Esc closes its section, ⌘Z its Undo)
   if (e.key === 'Escape' && !(t && t.closest && t.closest('.org-modal'))) { e.preventDefault(); e.stopImmediatePropagation(); exitSymbolEdit(); return; }
   // the Symbol's Undo and Delete wait until the edit ends (the panel is the cell's while it lasts)
   if (!typing && ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' || e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); e.stopImmediatePropagation(); }
@@ -306,7 +315,7 @@ export function syncSelLook() {
   ctrl('row-cell-strokew').hidden = st !== 'stroke' || !!rt.symbolBind;
   if (w != null) { rg.value = w; ctrl('v-cell-strokew').textContent = w; }
   const one = state.symbolSelection.size === 1 ? [...state.symbolSelection][0] : -1, b = ctrl('btn-cell-editshape');
-  const ok = one >= 0 && editable(state.symbolCells[one]) && !state.symbolCells[one].locked;
+  const ok = one >= 0 && editable(state.symbolCells[one]) && !state.symbolCells[one].locked && !(rt.symbolEdit && !rt.symbolEdit.soft);
   b.disabled = !ok;
 }
 function patchLook(p) {
@@ -320,7 +329,11 @@ function patchLook(p) {
 }
 ctrl('sel-cell-style').addEventListener('change', e => patchLook({ fillMode: e.target.value || null, ...(e.target.value === 'stroke' ? { strokeW: parseInt(ctrl('rg-cell-strokew').value, 10) } : {}) }));
 ctrl('rg-cell-strokew').addEventListener('input', e => { ctrl('v-cell-strokew').textContent = e.target.value; patchLook({ strokeW: parseInt(e.target.value, 10) }); });
-ctrl('btn-cell-editshape').addEventListener('click', () => { if (state.symbolSelection.size === 1) enterSymbolEdit([...state.symbolSelection][0]); });
+ctrl('btn-cell-editshape').addEventListener('click', () => {
+  if (state.symbolSelection.size !== 1) return;
+  if (rt.symbolEdit && rt.symbolEdit.soft) exitSymbolEdit({ quiet: true });   // a selected Component: its panel becomes the full mode
+  enterSymbolEdit([...state.symbolSelection][0]);
+});
 provide({ syncSelLook: () => syncSelLook });
 // the page closing mid-edit: the edit is kept as on Done (and a Repeat cell drawn as Contain meanwhile gets its Fit back)
 window.addEventListener('pagehide', () => { if (rt.symbolEdit) exitSymbolEdit({ leaving: true }); });
@@ -338,8 +351,22 @@ function seedSelection() {
   const ix = [...state.symbolSelection].sort((a, b) => a - b);
   return ix.length && ix.every(i => { const c = state.symbolCells[i]; return c && c.source === 'seed' && !c.locked; }) ? ix : null;
 }
+// Selected cells that all draw the same Component (none locked): its panel opens on the first, as a double-click does,
+// with no dim and no Done (rt.symbolEdit.soft); it ends — keeping a changed Component as ‹name› ′ — when the selection
+// changes, on Esc, or on another step.
+function componentSelection() {
+  const ix = [...state.symbolSelection].sort((a, b) => a - b), cs = ix.map(i => state.symbolCells[i]);
+  if (!ix.length || !cs.every(c => c && c.source === 'component' && !c.locked && c.componentName === cs[0].componentName && LIBRARY.peek()[c.componentName])) return null;
+  return { i: ix[0], name: cs[0].componentName };
+}
 export function syncSelBind() {
-  if (rt.symbolEdit || state.activeTier !== 'symbol') return;
+  if (state.activeTier !== 'symbol') return;
+  const E = rt.symbolEdit, comp = componentSelection();
+  if (E) {
+    if (!E.soft || (comp && comp.i === E.index && comp.name === E.name)) return;
+    exitSymbolEdit({ quiet: true });
+  }
+  if (comp) { unbindSelection(); enterSymbolEdit(comp.i, { soft: true }); return; }
   const ix = seedSelection(), key = ix ? ix.join(',') : '', B = rt.symbolBind;
   if (B && B.key === key) return;
   if (!ix) { unbindSelection(); return; }

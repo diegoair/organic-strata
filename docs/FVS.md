@@ -1456,6 +1456,12 @@ Plan and owner decisions: [`FVS-IN-CONTEXT.md`](FVS-IN-CONTEXT.md). Code: `fvs/j
   (the others on the Palette are skipped). Nothing goes to the library. The panel goes back to the Element step's Element
   when the selection is no longer that, the in-context mode opens, or the step changes (`unbindSelection`, also from
   `setTier`). The Look group's Style rows hide meanwhile (the Element panel's own Style shows).
+- **The Component panel on the selection** (Diego, Nov 30, 2026: *"lo stesso anche per il component quando lo
+  seleziono"*): selected cells that all draw the same Component (none locked) open its in-context panel at once —
+  its cells pickable on the sheet, Cell properties, Edit shape… — with no dim and no Done (`rt.symbolEdit.soft`). It
+  ends when the selection changes (a press elsewhere goes on selecting) or on another step — the keys stay the
+  selection's (Esc closes its section, ⌘Z its Undo); a changed Component is kept as `‹name› ′` and this Symbol's cells repointed, as on Done. Look ›
+  Edit shape… turns it into the full mode (dim, Done).
 
 ## 7. Libraries
 

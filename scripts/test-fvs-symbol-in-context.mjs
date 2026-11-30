@@ -104,9 +104,9 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
     const o = { bubbles: true, cancelable: true, button: 0, detail: 1, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, ...(mods || {}) };
     t.dispatchEvent(new MouseEvent('mousedown', o)); t.dispatchEvent(new MouseEvent('mouseup', o)); await w(80);
   };
-  await dbl(0);
+  await press(0, 1);
   const S = () => F.symbolEdit;
-  check('a double press on a Component cell edits it in context', editing() && S().kind === 'component', JSON.stringify(S() && S().kind));
+  check('selecting a Component cell opens its panel, no dim and no Done', editing() && S().kind === 'component' && S().soft && !q('symbol-frame').classList.contains('is-cell-editing') && q('fb-symbol-edit-actions').hidden, JSON.stringify(S() && [S().kind, S().soft]));
   check('…its cells take clicks on the sheet', q('symbol-frame').querySelectorAll('.sce-inner').length === 4, q('symbol-frame').querySelectorAll('.sce-inner').length);
   check('…the Symbol\\'s Palette and shading wait', getComputedStyle(q('fvs-shade')).display === 'none', getComputedStyle(q('fvs-shade')).display);
   await pressInner(0);
@@ -121,15 +121,18 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   check('…an Element edit goes to that cell\\'s own shape', !!S().work.component.cells[0].content && !S().work.component.cells[1].content, JSON.stringify(Object.keys(S().work.component.cells[0])));
   await pressInner(1);
   check('a press on another of its cells brings the properties back', !S().shaping && !q('sce-cell-section').hidden && [...S().picked].join() === '1', [S().shaping, [...S().picked]].join(' / '));
-  q('btn-symbol-edit-done').click(); await w(150);
+  await press(2, 1); await w(100);
   const NN = F.state.symbolCells[0].componentName;
-  check('Done keeps the edited Component as a new entry, ' + CN + ' ′', NN === CN + ' ′' && !!F.LIBRARY.read()[NN] && Object.keys(F.LIBRARY.read()).length === nLib + 1, NN);
+  check('selecting another cell ends it: the edited Component is kept as a new entry, ' + CN + ' ′', NN === CN + ' ′' && !!F.LIBRARY.read()[NN] && Object.keys(F.LIBRARY.read()).length === nLib + 1, NN);
   check('…every cell of this Symbol that drew it draws the new one', F.state.symbolCells[1].componentName === NN, F.state.symbolCells[1].componentName);
   check('…the saved original is unchanged', JSON.stringify(F.LIBRARY.read()[CN]) === savedBefore, 'changed');
   check('…the new one has the edit', !!F.LIBRARY.read()[NN].component.cells[0].flipH === !fh0 && !!F.LIBRARY.read()[NN].component.cells[0].content, 'missing');
   check('…the panel is the Element step\\'s Element again', F.seedForSnapshot().arcSweep === panelSweep0 && !editing(), F.seedForSnapshot().arcSweep);
-  await dbl(0); await pressInner(1); q('sce-btn-cellprop-flipv').click(); await w(60);
-  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await w(150);
+  await press(0, 1); await pressInner(1); q('sce-btn-cellprop-flipv').click(); await w(60);
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await w(100);
+  check('Esc is the selection\\'s: the panel follows it', (editing() && F.symbolEdit.soft && F.state.symbolSelection.size > 0) || (!editing() && !F.state.symbolSelection.size), [editing(), F.state.symbolSelection.size].join(' / '));
+  await press(2, 1); await w(100);
+  check('…and a press elsewhere ends it', !editing(), 'still editing');
   check('a second edit updates the entry this Symbol made', F.state.symbolCells[0].componentName === NN && Object.keys(F.LIBRARY.read()).length === nLib + 1 && !!F.LIBRARY.read()[NN].component.cells[1].flipV, F.state.symbolCells[0].componentName);
 
   // ── Look (step 3): Style and stroke width on the selected cells' own copy; Edit shape… opens the mode ──
