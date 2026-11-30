@@ -39,7 +39,7 @@ function card(id, r) {
   if (cur) tile.setAttribute('aria-current', 'true');
   const t = thumbs[id];
   tile.innerHTML = `<a class="fvs-libview__thumb" href="${projectHref(id)}" data-theme="light" data-pj-act="open" aria-label="${esc((cur ? 'Back to ' : 'Open ') + r.name)}">${t || Organica.icons.get('fvs-symbol', { size: 'xl' })}</a>`
-    + `<p class="fvs-libview__name fvs-library-caption" title="${esc(r.name)}">${esc(r.name)}</p>`
+    + `<button type="button" class="fvs-libview__name fvs-library-caption fvs-project-name" data-pj-act="rename" aria-label="${esc('Rename ' + r.name)}" title="${esc(r.name)}">${esc(r.name)}</button>`   // a click on the name renames (Diego, Nov 30, 2026), as the pencil does
     + `<p class="fvs-libview__meta">${cur ? 'Editing · ' : ''}${esc(editedWords(r.updatedAt))} · ${esc(countWords(r.counts))}</p>`;
   const acts = document.createElement('div'); acts.className = 'fvs-libview__actions';
   const act = (icon, verb, label, armed) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'icon-btn'; x.dataset.pjAct = verb; x.setAttribute('aria-label', label); if (armed) x.dataset.armed = armed; x.innerHTML = Organica.icons.get(icon, { size: 'sm' }); return x; };
