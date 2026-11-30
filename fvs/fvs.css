@@ -469,7 +469,9 @@
   /* Transparent paper: the toggle next to Paper, and a checkerboard behind every preview so "no paper" reads as such. */
   #btn-paper-clear.is-on { color: var(--paper); background: var(--ink); border-color: var(--ink); }
   body.paper-clear #element-svg svg, body.paper-clear .fvs-seed-tile__box > svg, body.paper-clear .fvs-thumb svg,
-  body.paper-clear #component-edit-frame svg, body.paper-clear #symbol-frame svg, body.paper-clear #figure-frame svg {
+  /* the sheet's own svg only: the selection's wires (.nc-wires, an svg laid over the whole sheet) stay see-through —
+     with the checker they covered the Symbol as soon as cells were picked (Diego, Nov 30, 2026) */
+  body.paper-clear #component-edit-frame svg:not(.nc-wires), body.paper-clear #symbol-frame svg:not(.nc-wires), body.paper-clear #figure-frame svg:not(.nc-wires) {
     background: repeating-conic-gradient(var(--panel) 0 25%, var(--paper) 0 50%) 0 0 / var(--space-6) var(--space-6);
   }
 
