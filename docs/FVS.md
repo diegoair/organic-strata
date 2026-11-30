@@ -1410,6 +1410,25 @@ It works in every step (Component, Symbol, Grid, export) because it is the layer
 The old Element **Content** section (and before it, *Pick underlying component…*) was removed
 on Sep 28, 2026 — the role now lives only on the row.
 
+### 6e. Edit in context — a cell's Element edited in the Symbol (Nov 30, 2026)
+
+Plan and owner decisions: [`FVS-IN-CONTEXT.md`](FVS-IN-CONTEXT.md). Code: `fvs/js/11-symbol-edit.js`; test
+`scripts/test-fvs-symbol-in-context.mjs` (`symbol-in-context` in `test-fvs.sh`).
+
+- **Enter**: a double press on a Symbol cell holding an Element (`source: 'seed'`) or an empty one
+  (`bindSymbolCanvasSelection`'s mouseup, `e.detail === 2` — the first click redraws the sheet, so no `dblclick` reaches it).
+  A locked cell does not open. Component cells: step 2 of the plan.
+- **While it lasts** (`rt.symbolEdit`, run time only): the other cells dim (`--dim-opacity`), the cell gets an ink outline,
+  guides / % labels / the selection's dot hide; the panel is the Element block narrowed as Component Edit's *Edit shape…*
+  (`.is-ce-shaping`) under a state line *‹name› · editing — Esc or click outside to finish*; the floatbar shows **Done**
+  (`#fb-symbol-edit-actions`). Every Element-panel edit writes the cell (`seedParams`, `ownAppearance`) and redraws it.
+  The other cells draw with the stashed look (`live.appearanceOverride`). The Symbol's Undo and Delete wait.
+- **Exit**: Done, Esc, a press on the sheet outside the cell, another step. The panel goes back to the Element step's
+  Element (stashed on entry; the Element board never snaps on the Symbol step). A cell that changed is kept in the Element
+  library: `‹the Element it came from›′` (`cell.elementName`, set by `railPatch`), or — on the next edit of the same cell —
+  the entry its last edit made (`cell.elementMadeHere`), unless a Paper uses it. Notice: *Saved to the Library as ‹name›*.
+  An empty cell starts from the Element step's Element.
+
 ## 7. Libraries
 
 The saved Elements, Components and Symbols live in one place: the **Library rail**, the

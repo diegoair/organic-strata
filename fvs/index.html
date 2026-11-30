@@ -287,6 +287,13 @@
     </span>
     <span class="org-floatbar__sep" aria-hidden="true"></span>
   </div>
+  <!-- Edit in context (Nov 30, 2026 — 11-symbol-edit.js): shown instead of #fb-symbol-actions while a Symbol cell is edited. -->
+  <div id="fb-symbol-edit-actions" class="fvs-fb-group" hidden>
+    <span class="org-floatbar__group" role="group" aria-label="Edit in context">
+      <button class="org-floatbar__btn org-floatbar__btn--wide" id="btn-symbol-edit-done" aria-label="Done" aria-keyshortcuts="Escape"><span class="fg-done__label">Done</span></button>
+    </span>
+    <span class="org-floatbar__sep" aria-hidden="true"></span>
+  </div>
   <!-- Library: every saved Element, Component, Symbol + the Genesis seeds, in one view over the canvas (every tier).
        aria-disabled + the reason in its label when nothing is saved (syncLibviewButton). Icon filled at boot. -->
   <button class="org-floatbar__btn" id="btn-libview" aria-label="Library" aria-expanded="false" aria-controls="fvs-libview" data-icon-slot></button>
@@ -575,6 +582,8 @@
   <div id="panel">
 
     <div class="tier-block active" data-tier="element">
+    <!-- Edit in context (Nov 30, 2026 — 11-symbol-edit.js): which Symbol cell this panel edits, while it does -->
+    <div class="panel-section" id="symbol-edit-state-section" hidden><p class="panel-note" id="symbol-edit-state" role="status" aria-live="polite"></p></div>
     <div class="panel-section" id="layers-section">
       <h3>Layers <span class="fvs-layers-head"><span class="hint" id="layers-hint" aria-live="polite">Add new layer</span><button type="button" class="icon-btn" id="btn-layer-add" aria-label="Add layer" title="Add a layer on top"><svg class="ico ico--sm" data-icon="plus" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button></span></h3>
       <!-- Colour groups (Oct 12, 2026): layers that change colour together by one rule — colour only -->

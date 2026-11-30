@@ -172,7 +172,8 @@ export function railPatch(kind, name) {
   // layer's ink for a stack (drawn like a Component's own palette). Any other rule colours
   // the cell like the rest. An entry saved without colours follows the rule.
   const own = entry.colors && entry.colors.length ? entry.colors.slice() : null;
-  return { source: 'seed', seedType: sp.type, seedParams: sp, color: null, ownColors: own, ownShades: own && entry.inkShades ? JSON.parse(JSON.stringify(entry.inkShades)) : null, ownPaper: entry.paperColor || null, ownAppearance: entry.appearance || null, colourway: null, rotation: o.rotation || 0, flipH: !!o.flipH, flipV: !!o.flipV, fitMode: live.contentOverlayFit, scale: 1, padding: 0, pad: null, anchorX: 0, anchorY: 0 };
+  // elementName (Nov 30, 2026 — edit in context, O1): the Element it came from, so an edit made in the cell is kept as ‹name› ′
+  return { source: 'seed', seedType: sp.type, seedParams: sp, elementName: name, elementMadeHere: false, color: null, ownColors: own, ownShades: own && entry.inkShades ? JSON.parse(JSON.stringify(entry.inkShades)) : null, ownPaper: entry.paperColor || null, ownAppearance: entry.appearance || null, colourway: null, rotation: o.rotation || 0, flipH: !!o.flipH, flipV: !!o.flipV, fitMode: live.contentOverlayFit, scale: 1, padding: 0, pad: null, anchorX: 0, anchorY: 0 };
 }
 export function elementInLivePaper(name) { return !!(live.paperPatternOn && pv('sel-ground-tile') === 'saved:' + name) || !!(hooks.usedElsewhere && hooks.usedElsewhere('element', name) > 0); }   // …or a Paper tile of another Project's boards (Nov 26, 2026)
 export function libviewItems(kind) {

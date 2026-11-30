@@ -105,6 +105,7 @@ export function setTier(tier) {
   // #component-edit-view and the disabled Grid/Rule controls would stay
   // stuck in their edit-mode state the next time Component tier is shown.
   if (state.componentEditMode && tier !== 'component') exitComponentEditMode();
+  if (hooks.exitSymbolEdit && tier !== 'symbol') hooks.exitSymbolEdit();   // a Symbol cell edited in context: kept, the panel put back (11-symbol-edit)
   const prevTier = state.activeTier;
   if (hooks.symbolPaletteSwap) hooks.symbolPaletteSwap(prevTier, tier);   // the Symbol keeps its own Palette (before the step changes, so the Element's is saved on it)
   // See snapshotComponentElementState()/restoreComponentElementState() —

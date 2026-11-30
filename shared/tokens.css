@@ -357,6 +357,11 @@ html {
      canvas / SVG can be smaller than that — its HIT area cannot (see design-system #hit-areas). */
   --hit-min: 24px;
 
+  /* ── DIM ─────────────────────────────────────────────────
+     What steps back while one thing is edited in place (Diego, Nov 30, 2026 — FVS's edit in context: the other
+     Symbol cells). An opacity, not a scrim: work sheets stay light in dark mode, so it reads the same in both themes. */
+  --dim-opacity: 0.3;
+
   /* ── MOTION ──────────────────────────────────────────────
      Approved Oct 2, 2026 (UI motion audit — docs/audit-2026-10/MOTION.md).
      Interface motion only; the generative engines own their own timing.

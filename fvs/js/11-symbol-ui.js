@@ -162,7 +162,7 @@ export function renderSymbolCanvasOnly() {
   let svg = buildSymbolSVG();
   let overlay = buildEmptyCellHitsSVG();
   if (state.symbolView.outline) overlay += buildGridOutlineSVG();
-  overlay += buildSelectionOutlineSVG();
+  overlay += rt.symbolEdit ? (hooks.symbolEditOutlineSVG ? hooks.symbolEditOutlineSVG() : '') : buildSelectionOutlineSVG();   // in context: the edited cell's ink outline (11-symbol-edit)
   if (hooks.selectionLettersSVG) overlay += hooks.selectionLettersSVG();   // a hovered Arrange tile's letters (11-selection-ui)
   if (hooks.symbolLettersSVG) overlay += hooks.symbolLettersSVG();   // Show letters: each cell's content as A B C (screen only)
   if (state.symbolView.guides) overlay += buildTrackHandlesSVG() + storySafeOverlaySVG();
@@ -176,6 +176,7 @@ export function renderSymbolCanvasOnly() {
   const F = symbolFrame(grid);
   frame.style.setProperty('--sym-ar', (F.w / F.h).toFixed(5));   // the sheet's box takes the canvas's proportions (see #symbol-frame svg)
   frame.innerHTML = svg;
+  if (hooks.symbolEditDecorate) hooks.symbolEditDecorate(frame);   // edit in context: the other cells dim (11-symbol-edit)
   if (hooks.boardSymbolDrawn) hooks.boardSymbolDrawn();   // the working Symbol kept (18-step-boards.js)
   renderTrackLabelsOverlay();
   if (hooks.selectionOverlay) hooks.selectionOverlay();   // the selection's dot, wire, drop target (11-selection-ui)
@@ -396,6 +397,11 @@ export function bindSymbolCanvasSelection() {
 
   frame.addEventListener('mousedown', e => {
     if (e.button !== 0 || (e.target.closest && e.target.closest('.fvs-sel-overlay'))) return;   // the selection's dots are not cells
+    if (rt.symbolEdit) {   // edit in context (11-symbol-edit): a press outside the edited cell ends it; no marquee meanwhile
+      const hit = e.target.closest && e.target.closest('[data-cell-index]');
+      if (!hit || parseInt(hit.getAttribute('data-cell-index'), 10) !== rt.symbolEdit.index) hooks.exitSymbolEdit();
+      return;
+    }
     const pt = svgPointFromEvent(e);
     if (!pt) return;
     e.preventDefault(); // no native text/seed drag while marquee-selecting
@@ -455,6 +461,8 @@ export function bindSymbolCanvasSelection() {
       if (hooks.selectionTouched) hooks.selectionTouched(i);
       renderSymbolCanvasOnly();
       renderCellPropertiesPanel();
+    } else if (e.detail === 2 && hooks.enterSymbolEdit && hooks.enterSymbolEdit(i)) {
+      // a double press edits the cell in context (11-symbol-edit, Nov 30, 2026)
     } else {
       // A plain click SELECTS; a click on a cell that is already selected keeps the selection (Diego, Oct 28, 2026:
       // the Choose content window is gone from the Symbol step — content comes from the Library rail, dragged or

@@ -346,6 +346,12 @@
   #symbol-content-overlay__seeds .fvs-library-item, #symbol-content-overlay__element .fvs-library-item, #symbol-content-overlay__components .fvs-library-item { width: 76px; height: 76px; }
   #underlying-component-overlay-tiles .fvs-library-item { width: 76px; height: 76px; }
 
+  /* Edit in context (Nov 30, 2026 — 11-symbol-edit.js, plan docs/FVS-IN-CONTEXT.md): the other cells step back, the edited
+     one keeps full strength and an ink outline (Component Edit's, not --tool / --guide); the guides, the row / column
+     labels and the selection's dot leave while it lasts. */
+  #symbol-frame.is-cell-editing [data-cell-index]:not(.is-cell-edit) { opacity: var(--dim-opacity); }   /* no transition: the sheet is redrawn on every edit (DS REVIEW) */
+  #symbol-frame svg .sym-cell-edit-outline { fill: none; stroke: var(--ink); stroke-width: 3px; vector-effect: non-scaling-stroke; pointer-events: none; }
+  #symbol-frame.is-cell-editing :is(.sym-track, .sym-empty-frame), #symbol-frame.is-cell-editing > :is(.sym-track-labels, .fvs-sel-overlay) { visibility: hidden; }
   #symbol-frame svg .symbol-marquee, #fg-compose-stage svg .symbol-marquee { fill: color-mix(in srgb, var(--guide) 12%, transparent); stroke: var(--guide); stroke-width: 1; stroke-dasharray: 4 3; }
 
   /* Element tier — a single big live preview of the current Seed, on

@@ -31,6 +31,7 @@ import './09-symbol-render.js';
 import './10-suggest.js';
 import './11-symbol-ui.js';
 import './11-selection-ui.js';
+import './11-symbol-edit.js';
 import './12-shell.js';
 import './15-export-library-view.js';
 import './16-board.js';
