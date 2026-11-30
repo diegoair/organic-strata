@@ -684,6 +684,9 @@ textarea.org-field { padding: var(--space-2); line-height: var(--lh-snug); resiz
 
 /* Format buttons — the three export targets, side by side */
 .org-formats { display: flex; gap: var(--space-2); }
+/* A hint under a row of buttons: the hint's negative top margin is for a .org-popover__row (which keeps --space-4 below
+   it); .org-formats keeps none, so the hint's first line ran under the buttons (Nov 30, 2026 — FVS Export, Social). */
+.org-formats + .org-popover__hint { margin-top: var(--space-2); }
 .org-formats .org-btn { flex: 1; justify-content: center; border-color: var(--border-strong); }
 
 .org-out {
