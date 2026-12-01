@@ -133,6 +133,11 @@
     .tool__pal div { flex: 1; display: flex; flex-direction: column; }
     .tool__pal div i { flex: 1; }
 
+    /* O-114 (Diego, Dec 1, 2026: "Sì, aggiungila"): on a phone the tools' own gate waits behind these buttons — say so first */
+    .home-desk { font-size: var(--fs-small); }
+    .home-desk--below { margin-top: var(--space-3); }
+    @media (min-width: 769px) { .home-desk { display: none; } }   /* the tools' gate is ≤ 768 (mobile-gate.css) */
+
     .home-foot { margin-top: 0; padding: var(--space-8) var(--space-4); border-top: 1px solid var(--border); }
 
     /* ── ≥ 601: a large phone on its side, a small tablet — two columns where the content pairs ── */
@@ -233,7 +238,7 @@
           <div><span class="home-num">03</span><h3 class="h3">Variation is free</h3><p class="muted">Ask for more. Every result is a real symmetry of your rules, never noise.</p></div>
           <div><span class="home-num">04</span><h3 class="h3">Colour is part of the system</h3><p class="muted">Organic Palette makes palettes with their tints and shading; they travel whole into every figure.</p></div>
           <div><span class="home-num">05</span><h3 class="h3">From the screen to the plate</h3><p class="muted">Pure vector, real millimetres, one plate per ink. Screenprint, riso, mural.</p></div>
-          <div class="card hl"><span class="home-num">→</span><h3 class="h3">Start with one element</h3><p class="muted" style="margin-bottom: var(--space-6)">It takes a minute to see a system grow.</p><a class="org-btn home-btn home-btn--on-ink" href="/fvs/">Open the tool</a></div>
+          <div class="card hl"><span class="home-num">→</span><h3 class="h3">Start with one element</h3><p class="muted" style="margin-bottom: var(--space-6)">It takes a minute to see a system grow.</p><a class="org-btn home-btn home-btn--on-ink" href="/fvs/">Open the tool</a><p class="muted home-desk home-desk--below">The tools open on a laptop or desktop.</p></div>
         </div>
       </section>
   
@@ -314,8 +319,8 @@
     var p = pal(0), cols = [p.paper].concat(p.inks, [p.mark]).map(function (h) {
       return '<div><i style="background:' + h + '"></i><i style="background:' + h + ';opacity:.7"></i><i style="background:' + h + ';opacity:.4"></i></div>';
     }).join('');
-    return '<article class="tool"><div class="tool__pic" data-theme="light" data-field></div><div class="tool__body"><p class="eyebrow">The system</p><h3 class="h2">Organic Visual System</h3><p class="muted">Element → Component → Symbol → Figure. Write the rules once; generate, vary and export every application.</p><a class="org-btn org-btn--primary home-btn" href="/fvs/">Open the tool</a></div></article>' +
-      '<article class="tool"><div class="tool__pic" data-theme="light"><div class="tool__pal">' + cols + '</div></div><div class="tool__body"><p class="eyebrow">Its colour</p><h3 class="h2">Organic Palette</h3><p class="muted">Make palettes from a colour or an image, explore 1,130 more, and shape their tints and shading. Saved once, they appear in the system.</p><a class="org-btn home-btn" href="/tunesutra/">Make a palette</a></div></article>';
+    return '<article class="tool"><div class="tool__pic" data-theme="light" data-field></div><div class="tool__body"><p class="eyebrow">The system</p><h3 class="h2">Organic Visual System</h3><p class="muted">Element → Component → Symbol → Figure. Write the rules once; generate, vary and export every application.</p><a class="org-btn org-btn--primary home-btn" href="/fvs/">Open the tool</a><p class="muted home-desk">The tools open on a laptop or desktop.</p></div></article>' +
+      '<article class="tool"><div class="tool__pic" data-theme="light"><div class="tool__pal">' + cols + '</div></div><div class="tool__body"><p class="eyebrow">Its colour</p><h3 class="h2">Organic Palette</h3><p class="muted">Make palettes from a colour or an image, explore 1,130 more, and shape their tints and shading. Saved once, they appear in the system.</p><a class="org-btn home-btn" href="/tunesutra/">Make a palette</a><p class="muted home-desk">The tools open on a laptop or desktop.</p></div></article>';
   })();
   /* ── the rule demo ── */
   var EL = {
