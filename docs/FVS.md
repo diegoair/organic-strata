@@ -1449,7 +1449,10 @@ Plan and owner decisions: [`FVS-IN-CONTEXT.md`](FVS-IN-CONTEXT.md). Code: `fvs/j
   not to a cell) and Shape sliders without the mode (the Shape section is written per seed type, not from data) — see
   the plan.
 - **The Element panel on the selection** (Diego, Nov 30, 2026: *"porta i controlli proprio come li abbiamo su element"*):
-  selected cells that all hold an Element (none locked) bring the Element panel — Shape · Look & place, narrowed as
+  selected cells that all hold an Element (none locked) bring the Element panel **after a double press on one of them**
+  (Diego, Dec 1, 2026: *"la colonna element si attiva solo al doppio click sulla cella o celle"* — a plain selection keeps
+  the Symbol's own panel; `symbolDoublePress` arms `rt.symbolBindArm`, a new selection disarms it; a double press on a
+  single cell is edit in context) — Shape · Look & place, narrowed as
   *Edit shape…*'s — above the Symbol's own sections, with no dim and no Done, and a line naming them (*‹name› · n
   cells*, or *n cells selected* when they hold different Elements). The first cell's settings show; an edit changes only
   what was touched, on every selected cell (`rt.symbolBind`, `bindEdit` — a diff of the panel before / after). Below it,

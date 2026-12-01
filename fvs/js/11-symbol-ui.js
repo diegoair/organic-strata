@@ -457,8 +457,8 @@ export function bindSymbolCanvasSelection() {
       if (hooks.selectionTouched) hooks.selectionTouched(i);
       renderSymbolCanvasOnly();
       renderCellPropertiesPanel();
-    } else if (e.detail === 2 && hooks.enterSymbolEdit && hooks.enterSymbolEdit(i)) {
-      // a double press edits the cell in context (11-symbol-edit, Nov 30, 2026)
+    } else if (e.detail === 2 && hooks.symbolDoublePress && hooks.symbolDoublePress(i)) {
+      // a double press edits the cell in context — or, several Element cells selected, opens the Element panel on them (11-symbol-edit)
     } else {
       // A plain click SELECTS; a click on a cell that is already selected keeps the selection (Diego, Oct 28, 2026:
       // the Choose content window is gone from the Symbol step — content comes from the Library rail, dragged or

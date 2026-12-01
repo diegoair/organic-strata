@@ -167,7 +167,10 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   F.state.symbolSelection = new Set(); F.renderSymbol(); F.renderCellPropertiesPanel(); await w(80);
   const sweepEl = F.seedForSnapshot().arcSweep;
   F.state.symbolSelection = new Set([0, 1]); F.renderCellPropertiesPanel(); await w(80);
-  check('selecting Element cells brings the Element panel, on the first one', !!F.symbolBind && F.seedForSnapshot().arcSweep === 160 && document.querySelector('.tier-block[data-tier="element"]').classList.contains('active') && document.querySelector('.tier-block[data-tier="symbol"]').classList.contains('active'), String(F.seedForSnapshot().arcSweep));
+  check('a plain selection keeps the Symbol\\'s own panel (Diego, Dec 1, 2026: only a double press opens the Element panel)', !F.symbolBind && !document.querySelector('.tier-block[data-tier="element"]').classList.contains('active'), 'bound');
+  await press(1, 1); await press(1, 2);   // a real double press on a selected cell
+  check('…a double press on a selected cell keeps the selection and opens it', !!F.symbolBind && F.state.symbolSelection.size === 2 && !F.symbolEdit, [!!F.symbolBind, F.state.symbolSelection.size, !!F.symbolEdit].join(' / '));
+  check('a double press on one of them brings the Element panel on all, on the first one', !!F.symbolBind && F.seedForSnapshot().arcSweep === 160 && document.querySelector('.tier-block[data-tier="element"]').classList.contains('active') && document.querySelector('.tier-block[data-tier="symbol"]').classList.contains('active'), String(F.seedForSnapshot().arcSweep));
   check('…no dim, no Done', !q('symbol-frame').classList.contains('is-cell-editing') && q('fb-symbol-edit-actions').hidden, 'mode on');
   set('rg-element-scale', 0.8); await w(80);
   check('an edit reaches every selected cell, and only what was touched', C3[0].ownAppearance.scale === C3[1].ownAppearance.scale && C3[0].seedParams.arcSweep === 160 && C3[1].seedParams.arcSweep === 120, JSON.stringify([C3[0].ownAppearance.scale, C3[1].ownAppearance.scale, C3[0].seedParams.arcSweep, C3[1].seedParams.arcSweep]));
