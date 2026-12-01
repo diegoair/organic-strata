@@ -1,6 +1,8 @@
 /* ─────────────────────────────────────────────────────────────────────────────
  * header.js — the two things the header builds for itself.
  *
+ *  0. Links menu  — a header with its own site links (.org-header__links, the home)
+ *                   folds them below 900 px into the nav button + a dropdown.
  *  1. Mega menu   — the nav button (.org-header__nav, static in every page's
  *                   markup) opens a full-width panel of every tool, one column
  *                   per group, from Organica.tools (shared/tools.js).
@@ -35,10 +37,71 @@
     return e;
   }
 
+  /* The hamburger morphs to an X while its menu is open (shared/menu-icon.js) — the mega menu and the links menu. */
+  function syncMenuIcon(btn) {
+    var icon = btn.querySelector('menu-icon');
+    if (!icon) return;
+    var sync = function () { icon.setAttribute('state', btn.getAttribute('aria-expanded') === 'true' ? 'close' : 'menu'); };
+    new MutationObserver(sync).observe(btn, { attributes: true, attributeFilter: ['aria-expanded'] });
+    sync();
+  }
+
+  /* ── 0. The compact site menu (Diego, Dec 1, 2026) — a page whose header carries its own site links
+     (.org-header__links: the home) gets, below 900 px where the links hide (header.css), the shared nav button left
+     of the logo opening the same links as a dropdown (.org-header__menu). Such a header has no tools mega menu. ── */
+  function mountLinksMenu(header) {
+    var links = header.querySelector('.org-header__links');
+    if (!links || header.querySelector('.org-header__menu')) return !!links;
+    var btn = el('button', 'org-header__nav org-header__nav--links');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', 'Menu');
+    btn.setAttribute('aria-controls', 'org-header-menu');
+    btn.setAttribute('aria-expanded', 'false');
+    var icon = document.createElement('menu-icon');
+    icon.setAttribute('state', 'menu'); icon.setAttribute('size', '20'); icon.setAttribute('line-cap', 'square');
+    btn.appendChild(icon);
+    header.insertBefore(btn, header.firstChild);
+
+    var panel = el('nav', 'org-header__menu');
+    panel.id = 'org-header-menu';
+    panel.setAttribute('aria-label', links.getAttribute('aria-label') || 'Site');
+    Array.prototype.forEach.call(links.querySelectorAll('a'), function (a) { panel.appendChild(a.cloneNode(true)); });
+    header.appendChild(panel);
+
+    var api = null;
+    var close = function () {
+      if (api) api.close(); else { panel.dataset.open = 'false'; btn.setAttribute('aria-expanded', 'false'); }
+    };
+    if (Organica.popover) {
+      api = Organica.popover(btn, panel);
+      btn.setAttribute('aria-haspopup', 'true');   // a menu of links, not a dialog
+      panel.removeAttribute('role');
+    } else {
+      btn.addEventListener('click', function () {
+        var o = panel.dataset.open !== 'true';
+        panel.dataset.open = String(o);
+        btn.setAttribute('aria-expanded', String(o));
+      });
+    }
+    panel.addEventListener('click', function (e) { if (e.target.closest('a')) close(); });   // #how stays on the page
+    if (global.matchMedia) {
+      var wide = global.matchMedia('(min-width: 901px)');
+      var onWide = function () {
+        if (!wide.matches || panel.dataset.open !== 'true') return;
+        var inside = panel.contains(document.activeElement) || document.activeElement === btn;
+        close();
+        if (inside) { var logo = header.querySelector('.org-header__logo'); if (logo) logo.focus(); }   // the button is hidden now
+      };
+      if (wide.addEventListener) wide.addEventListener('change', onWide); else if (wide.addListener) wide.addListener(onWide);
+    }
+    syncMenuIcon(btn);
+    return true;
+  }
+
   /* ── 1. Mega menu — Pinterest's top-left menu, in our tokens (see header.css) ── */
   function mountMega(header) {
-    var btn = header.querySelector('.org-header__nav');
-    if (!btn || header.querySelector('.org-mega')) return;
+    var btn = header.querySelector('.org-header__nav:not(.org-header__nav--links)');
+    if (!btn || header.querySelector('.org-mega') || header.querySelector('.org-header__links')) return;
     var tools = Organica.tools || [];
     var here = location.pathname.replace(/\/index\.html$/, '');
 
@@ -98,13 +161,7 @@
         btn.setAttribute('aria-expanded', String(o));
       });
     }
-    /* The hamburger morphs to an X while the menu is open (shared/menu-icon.js). */
-    var icon = btn.querySelector('menu-icon');
-    if (icon) {
-      var syncIcon = function () { icon.setAttribute('state', btn.getAttribute('aria-expanded') === 'true' ? 'close' : 'menu'); };
-      new MutationObserver(syncIcon).observe(btn, { attributes: true, attributeFilter: ['aria-expanded'] });
-      syncIcon();
-    }
+    syncMenuIcon(btn);
     backdrop.addEventListener('click', function () {
       if (api) api.close(); else { panel.dataset.open = 'false'; btn.setAttribute('aria-expanded', 'false'); }
     });
@@ -200,7 +257,7 @@
   Organica.headerInit = function () {
     var header = document.querySelector('.org-header');
     if (!header) return;
-    mountMega(header);
+    if (!mountLinksMenu(header)) mountMega(header);
     mountPattern(header);
     mountTheme(header);
   };

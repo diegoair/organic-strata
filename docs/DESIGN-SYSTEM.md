@@ -1,7 +1,7 @@
 # Organica — Design System
 
 > Studio Rann · Organica · Typography, tokens, and the Figma mapping
-> Last updated: December 1, 2026 (DOCUMENT, FVS free layers + the Selection as icons) — icons **148 drawings** (11 new, `trash` / `mirror` / `mirror-vertical` redrawn suite-wide); the icon-only hover name also on `.org-btn--icon[data-icon-slot]`; the floatbar's `aria-pressed="mixed"`; the **Cursors** rule — all under *Icons, motion tokens and behaviours*; no token changed. Before: December 1, 2026 — `--dim-opacity` (0.3, both themes; FVS edit in context, ledger §2 2026-11-30 O5) named under *Icons, motion tokens and behaviours*. Earlier entries: **Revision history** at the end of this file.
+> Last updated: December 1, 2026 (DOCUMENT, the compact site menu) — the header's site links and, below 900 px, the compact site menu (`.org-header__nav--links` + `.org-header__menu`, `Organica.popover`) — new section *Header — site links and the compact site menu*, `/design-system/#header`; no token changed. Before: December 1, 2026 (DOCUMENT, FVS free layers + the Selection as icons) — icons **148 drawings** (11 new, `trash` / `mirror` / `mirror-vertical` redrawn suite-wide); the icon-only hover name also on `.org-btn--icon[data-icon-slot]`; the floatbar's `aria-pressed="mixed"`; the **Cursors** rule — all under *Icons, motion tokens and behaviours*; no token changed. Before: December 1, 2026 — `--dim-opacity` (0.3, both themes; FVS edit in context, ledger §2 2026-11-30 O5) named under *Icons, motion tokens and behaviours*. Earlier entries: **Revision history** at the end of this file.
 >
 > **Source of truth: `shared/tokens.css`** — what the browser runs.
 > `shared/tokens.json` is its mirror for Figma (ledger §2, O-2, Oct 13, 2026);
@@ -673,6 +673,12 @@ Typefaces (Sep 29, 2026) — **two families, split by role**:
 - **Hover and pressed** — three tiers, one wash (`--track-bg`), border hover `--ink`, `:active` one grey step, every hover rule behind `@media (hover: hover)` and `:where(:not(:disabled))`. See `/design-system/#hover` and `docs/audit-2026-10/HOVER.md`.
 - **Drop feedback** — `.drag-over` (`shared/shell.css`), set by `Organica.canvasDropZone` (`shared/canvas.js`): a dashed `var(--ink)` outline, inset. A bare class since Nov 19, 2026 (O-88), so any drop target gets it — the canvas area and TuneSutra's Make › From an image. Colornet keeps its own `--tool` override. It holds steady while the pointer crosses the target's children: `canvasDropZone` counts dragenter / dragleave and clears only at zero, on drop or on `dragend` (Nov 20, 2026). Reference: `/design-system/#canvas-stage`.
 - **Shared behaviours (core.js, self-running):** `Organica.a11y` (ARIA mirrors of class state, keyboard on `[role=button]`), `Organica.modal` (focus management), one-dropdown-at-a-time, `Organica.armed`.
+
+## Header — site links and the compact site menu (Nov 24 · Dec 1, 2026)
+
+The header is one component (`shared/header.css` + `header.js`, live reference `/design-system/#header`). A page that introduces the product instead of opening the tools — today only the home — carries **site links**: `<nav class="org-header__links" aria-label="Site">` after the logo, display face, `--fs-medium`, `--mid` → `--ink` on hover, `--space-7` apart. Such a header has **no tools mega menu**.
+
+**Below 900 px the links fold into the compact site menu** (Diego, Dec 1, 2026; ledger §2). `header.js` (`mountLinksMenu`) puts the shared nav button first in the header — `.org-header__nav.org-header__nav--links`, the `menu-icon` hamburger (an X while open), `aria-label="Menu"` — and builds `nav.org-header__menu` from the page's own links. The dropdown is the account menu's (`.org-account__menu` rules extended to `.org-header__menu`: `--panel`, `--border-strong`, the shared open / close motion), anchored left under the button, its links in the display face at `--fs-medium`. Behaviour is `Organica.popover`: one dropdown open at a time (the account menu closes it), Esc closes and returns focus, focus goes to the first link on open; a link click closes it (*How it works* stays on the page), and widening past 900 px closes it. Above 900 px neither the button nor the dropdown shows. Test: `scripts/test-header-links-menu.mjs`.
 
 ## Logo mark and favicon
 
