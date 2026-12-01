@@ -30,7 +30,7 @@ import {
   SYMBOL_ARRANGE, componentThumbSVG, symbolCellContext
 } from './engine/10-suggest.js';
 import {
-  ASSET_LIBRARY, SYMBOL_LIBRARY, SYMBOL_RULES, assetPastePlan, attachFree, buildAssetEntry, contentKey, detachCells, freeBounds, symbolLetterKeys, symbolPastePlan
+  ASSET_LIBRARY, SYMBOL_LIBRARY, SYMBOL_RULES, addPhotoLayer, assetPastePlan, attachFree, buildAssetEntry, contentKey, detachCells, freeBounds, symbolLetterKeys, symbolPastePlan
 } from './engine/11-symbol-ui.js';
 import {
   SEL_ARRANGE, SEL_SEQS, SEL_WALKS, ZONE_FOLLOW, applyZones, arrangeLetters, contentOfCell, contentPatch, whenFromCells, zoneCells, zoneContexts,
@@ -45,6 +45,7 @@ import {
 import {
   applyToSelection, elementPoses, elementPosePatch, openCellContentOverlay, renderCellPropertiesPanel, renderSymbol, renderSymbolCanvasOnly, syncSymbolRuleUI
 } from './11-symbol-ui.js';
+import { usePhotoFile } from './04-appearance.js';
 import { hooks, provide } from './hooks.js';
 // Names earlier files reach at run time (hooks.*) — live getters.
 provide({
@@ -596,6 +597,7 @@ const GRID_HINT = {
   locked: 'Locked cells stay on the grid.',
   free: 'The selected layers are free already.',
   noRoom: 'No empty cell to go back to: clear a cell first.',
+  photo: 'A photo or an SVG stays a free layer: it has no cell to go back to.',
 };
 const FREE_HIDES = ['row-cellprop-rotation', 'row-cellprop-fit', 'row-cellprop-scale', 'row-cellprop-fixedsize', 'row-cellprop-overflow', 'row-cellprop-span', 'note-cellprop-span-cut', 'note-cellprop-turn', 'cellprop-pad', 'row-cellprop-move-x', 'row-cellprop-move-y', 'note-cellprop-repeat', 'row-cellprop-coveraxis'];
 const selCells = () => [...state.symbolSelection].map(i => [i, state.symbolCells[i]]).filter(([, c]) => c);
@@ -604,14 +606,29 @@ function syncSelFree() {
   const detachable = grid.filter(([, c]) => c.source !== 'empty' && !c.locked);
   const emptyCells = gridPart(state.symbolCells).some(c => c && c.source === 'empty');
   const dHint = detachable.length ? '' : !grid.length && free.length ? GRID_HINT.free : grid.length && grid.every(([, c]) => c.source === 'empty') ? GRID_HINT.empty : grid.length ? GRID_HINT.locked : '';
-  const aHint = free.length && !emptyCells ? GRID_HINT.noRoom : '';
+  const back = free.filter(([, c]) => c.source !== 'photo');   // a photo stays a free layer
+  const aHint = free.length && !back.length ? GRID_HINT.photo : back.length && !emptyCells ? GRID_HINT.noRoom : '';
   ctrl('btn-sel-detach').disabled = !detachable.length;
-  ctrl('btn-sel-attach').disabled = !free.length || !emptyCells;
-  const hint = !detachable.length && dHint ? dHint : !free.length ? '' : aHint;
+  ctrl('btn-sel-attach').disabled = !back.length || !emptyCells;
+  const hint = aHint === GRID_HINT.photo ? aHint : !detachable.length && dHint ? dHint : !free.length ? '' : aHint;   // a photo: why it cannot go back says more
   ctrl('sel-grid-hint').textContent = hint; ctrl('sel-grid-hint').hidden = !hint;
   const only = free.length > 0 && !grid.length;
   ctrl('sel-free-place').hidden = !only;
   ctrl('note-sel-free-mixed').hidden = !(free.length && grid.length);
+  const photos = only && free.every(([, c]) => c.source === 'photo');
+  ctrl('sel-free-photo').hidden = !photos;
+  if (photos) {
+    const p = free[0][1], look = p.photoLook || 'normal';
+    ctrl('seg-sel-photolook').querySelectorAll('[data-look]').forEach(b => { const on = b.dataset.look === look; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+    ctrl('sel-sel-photoalg').value = p.photoAlg || 'fs';
+    ctrl('sel-photoalg-row').hidden = ctrl('sel-photodot-row').hidden = look !== 'dither';
+    ctrl('sel-photocontrast-row').hidden = look === 'normal';
+    ctrl('rg-sel-photodot').value = p.photoDot || 1; ctrl('v-sel-photodot').textContent = p.photoDot || 1;
+    ctrl('rg-sel-photocontrast').value = p.photoContrast || 0; ctrl('v-sel-photocontrast').textContent = p.photoContrast || 0;
+    const locked = free.every(([, c]) => c.locked);   // a locked layer is not edited: the controls say so by being off
+    ctrl('sel-free-photo').querySelectorAll('button, select, input').forEach(el => { el.disabled = locked; });
+    ['row-cellprop-color', 'row-cellprop-color-override', 'cellprop-color-hint', 'row-cellprop-seedparams'].forEach(id => { const el = ctrl(id); if (el) el.hidden = true; });   // its colours are the file's, or the Palette's through Look
+  }
   if (only) {
     FREE_HIDES.forEach(id => { const el = ctrl(id); if (el) el.hidden = true; });
     const pad = ctrl('sel-cells') && ctrl('sel-cells').querySelector('.fvs-sel-padlabel'); if (pad) pad.hidden = true;
@@ -630,6 +647,33 @@ function syncSelFree() {
   selCells().forEach(([, c]) => { if (!c.free || c.locked) return; if (k === 'rot') c.rotation = v; else c.free[k] = v / 100; });
   renderSymbolCanvasOnly();
 }));
+// Add photo or SVG… (floatbar) and Replace photo or SVG… (the panel): one file input, the Photo engine's own reader
+// (its limits and its messages); a new file goes on top as a free layer, a replacement keeps the layer's width.
+let photoFor = 'add';
+const photoLayers = () => selCells().filter(([, c]) => c.free && c.source === 'photo');
+function photoArrived(id, img) {
+  const a = (img.naturalWidth || 1) / (img.naturalHeight || 1);
+  if (photoFor === 'replace') {
+    const F = symbolFrame(getSymbolGrid());
+    photoLayers().forEach(([, c]) => { if (c.locked) return; c.photoId = id; c.free.h = c.free.w * F.w / a / F.h; });
+  } else {
+    const i = addPhotoLayer(id, a);
+    if (i < 0) return;
+    state.symbolSelection = new Set([i]); state.selOpen = true; selectionTouched(i);
+    Organica.notice('Added on top of the Symbol.', { kind: 'info' });
+  }
+  renderSymbol(); renderCellPropertiesPanel(); renderSelectionPanel();
+}
+ctrl('btn-symbol-add-photo').addEventListener('click', e => {
+  if (!state.symbolGrid) { e.preventDefault(); return; }
+  photoFor = 'add'; ctrl('file-symbol-photo').click();
+});
+ctrl('btn-sel-photo-replace').addEventListener('click', () => { photoFor = 'replace'; ctrl('file-symbol-photo').click(); });
+ctrl('file-symbol-photo').addEventListener('change', e => { const f = e.target.files[0]; if (f) usePhotoFile(f, photoArrived); e.target.value = ''; });
+const photoSet = patch => { photoLayers().forEach(([, c]) => { if (!c.locked) Object.assign(c, patch); }); renderSymbolCanvasOnly(); syncSelFree(); };
+ctrl('seg-sel-photolook').addEventListener('click', e => { const b = e.target.closest('[data-look]'); if (b) photoSet({ photoLook: b.dataset.look }); });
+ctrl('sel-sel-photoalg').addEventListener('change', e => photoSet({ photoAlg: e.target.value }));
+[['rg-sel-photodot', 'photoDot'], ['rg-sel-photocontrast', 'photoContrast']].forEach(([id, k]) => ctrl(id).addEventListener('input', e => { ctrl('v' + id.slice(2)).textContent = e.target.value; photoSet({ [k]: +e.target.value }); }));
 ctrl('btn-sel-detach').addEventListener('click', () => {
   const made = detachCells([...state.symbolSelection]);
   if (!made.length) return;

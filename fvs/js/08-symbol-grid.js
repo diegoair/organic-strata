@@ -424,6 +424,8 @@ export function setOff(b, off, soft) {
 // a trigger whose popover must not open while it reads aria-disabled
 export const guardOff = b => b.addEventListener('click', e => { if (b.getAttribute('aria-disabled') === 'true') { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 export function syncFitAnchorUI() {
+  { const b = ctrl('btn-symbol-add-photo'), off = !state.symbolGrid;   // Add photo or SVG… (§3 step 3): needs a sheet to go on
+    setOff(b, off, true); b.setAttribute('aria-label', 'Add photo or SVG…' + (off ? ' — no grid yet' : '')); }
   const n = state.symbolSelection.size, who = `${n} selected cell${n === 1 ? '' : 's'}`;
   // Fit and Anchor are about a CONTENT in its cell. They read (pressed state, anchor position) and
   // are enabled from the target cells that hold something, and each control is on only when using

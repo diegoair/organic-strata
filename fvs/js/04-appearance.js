@@ -95,6 +95,7 @@ function normalisePhotoSvg(text) {
 // The new photo becomes this block's: the Element's Style = Photo, or the Paper's Pattern = Photo.
 function usePhotoId(id, img, pre) {
   primePhoto(id, img);
+  if (typeof pre === 'function') { pre(id, img); return; }   // a caller of its own (the Symbol's photo layers, §3 step 3)
   ctrl('in-' + pre + '-photo').value = id;
   if (pre === 'element') ctrl('sel-element-fillmode').value = 'photo';
   else { live.paperPatternOn = true; if (hooks.paperSwatch) hooks.paperSwatch.setPattern(true); ctrl('sel-ground-pattern').value = 'photo'; syncGroundBlock(); }

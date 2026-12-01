@@ -1557,7 +1557,15 @@ sheet, any size, any turn, over or under the cells.
   `fvs/cursor-rotate.svg`. The arrow keys nudge by 1 % of the sheet (⇧ 10 %) before the board's own sheet nudge; a
   double press on the box edits the layer in context. The sheet redraws once per frame during a drag; Undo keeps the
   gesture as one settled edit.
-- Test: `scripts/test-fvs-symbol-free.mjs` (suite `symbol-free`). Next: photo / SVG layers through the Photo engine.
+- **Photo or SVG layers** (step 3): **Add photo or SVG…** in the Symbol floatbar (off with no grid) puts a file of your
+  own on top as a free layer — source `photo`, centred, half the sheet's shorter side on its longer side, in the file's
+  own proportion. It goes through the Photo engine (`usePhotoFile` → the `fvs-photo` store, its 2 MB SVG limit and its
+  messages; `photoPlan` / `photoImageTag` / `paintPhotoCanvas`): **Normal** keeps the file's colours (an SVG stays vector
+  in the export), **Tone** / **Dither** redraw it with the Palette (Dither: vector paths, one per ink, so plates). Panel:
+  Replace photo or SVG… (keeps the layer's width), Look, Algorithm and Dot size (Dither; Dot size in 1/100 of the
+  sheet's shorter side, so sizing the layer keeps the dots), Contrast (Tone, Dither). A photo stays a free layer: Back
+  to the grid skips it and says why; Delete removes it.
+- Test: `scripts/test-fvs-symbol-free.mjs` (suite `symbol-free`, 40 checks).
 
 ## 7. Libraries
 

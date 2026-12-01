@@ -736,6 +736,8 @@ export function syncCellProps(pre, t) {
     label = first.componentName ? (exists ? first.componentName + (first.colourway ? ' · recoloured' : '') : `⚠ ${first.componentName} (missing)`) : '—';
   } else if (first.source === 'empty') {
     label = 'Empty';
+  } else if (first.source === 'photo') {
+    label = 'Photo or SVG';
   } else if (first.seedType && SEED_TYPES[first.seedType]) {
     label = SEED_TYPES[first.seedType].label;
   }

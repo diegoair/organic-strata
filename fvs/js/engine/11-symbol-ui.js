@@ -466,7 +466,7 @@ export function attachFree(idxs) {
   const empty = new Set(state.symbolCells.slice(0, n).map((c, i) => (c && c.source === 'empty' ? i : -1)).filter(i => i >= 0));
   const placed = [], gone = [];
   let left = 0;
-  [...idxs].filter(i => state.symbolCells[i] && state.symbolCells[i].free).sort((a, b) => a - b).forEach(i => {
+  [...idxs].filter(i => state.symbolCells[i] && state.symbolCells[i].free && state.symbolCells[i].source !== 'photo').sort((a, b) => a - b).forEach(i => {   // a photo stays a free layer
     const cell = state.symbolCells[i], f = cell.free, x = f.x * F.w, y = f.y * F.h;
     let t = empty.has(f.from) ? f.from : -1, best = Infinity;
     if (t < 0) empty.forEach(k => { const c = centres[k], d = Math.hypot(F.bx + c.cx - x, F.by + c.cy - y); if (d < best) { best = d; t = k; } });
@@ -478,6 +478,16 @@ export function attachFree(idxs) {
   });
   gone.sort((a, b) => b - a).forEach(i => state.symbolCells.splice(i, 1));
   return { placed, left };
+}
+// Add photo or SVG… (step 3): the file as a free layer on top, centred, half the sheet's shorter side on its longer side,
+// in the file's own proportion (`aspect` = width / height). → its index, or -1 with no grid.
+export function addPhotoLayer(photoId, aspect) {
+  const grid = getSymbolGrid();
+  if (!grid) return -1;
+  const F = symbolFrame(grid), L = 0.5 * Math.min(F.w, F.h), a = Math.max(0.05, Math.min(20, +aspect || 1));
+  const w = a >= 1 ? L : L * a, h = a >= 1 ? L / a : L;
+  const z = Math.max(0, ...state.symbolCells.map(c => (c && c.z) || 0)) + 1;
+  return state.symbolCells.push({ ...emptySymbolCell(), source: 'photo', photoId, photoLook: 'normal', photoAlg: 'fs', photoDot: 1, photoContrast: 0, z, free: { x: 0.5, y: 0.5, w: w / F.w, h: h / F.h } }) - 1;
 }
 // A free layer emptied (Delete) has nothing left to hold: it goes. The selection keeps what is still there.
 export function pruneEmptyFree() {

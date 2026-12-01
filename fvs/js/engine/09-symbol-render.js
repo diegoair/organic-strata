@@ -16,7 +16,7 @@ import {
 } from './03-rules.js';
 import {
   DEFAULT_APPEARANCE, buildComponentItems, drawOrder, weaveCovers, paintPaperPatternCanvas, paperPatternSVG, resolveItemGeo,
-  getElementAppearance, withAppearance
+  getElementAppearance, paintPhotoCanvas, photoImageTag, photoPlan, withAppearance
 } from './04-appearance.js';
 import {
   applyElementStretchCanvas, clipToCellShapes, elementPathMarkup, latticeShapePath, nextDrawId,
@@ -413,6 +413,11 @@ export function buildSymbolItems() {
     // symmetric (a hexagon cut by the page margin, a triangle), which left an
     // uncovered strip. (Zero shift for symmetric cells and every Figure lattice.)
     if (!fb && (cell.fitMode === 'fill' || (cell.fitMode === 'repeat' && cell.source === 'component'))) { const off = polygonBoxOffset(grid, i); baseCx += off.x; baseCy += off.y; }
+    if (cell.source === 'photo') {   // a photo or an SVG of your own (§3 step 3): a free layer only, through the Photo engine
+      if (!fb) return null;
+      return { type: 'photo', index: i, free: fb, cx: fb.cx, cy: fb.cy, rotation: cell.rotation || 0, w: fb.w, h: fb.h,
+        scaleX: cell.flipH ? -1 : 1, scaleY: cell.flipV ? -1 : 1, photo: cell, dotK: Math.min(F.w, F.h) / Math.max(1e-6, Math.min(fb.w, fb.h)) };
+    }
     if (cell.source === 'empty') return null;   // a deliberate hole — nothing is drawn, the cell stays selectable
     if (cell.source === 'component') {
       const entry = library[cell.componentName];
@@ -477,6 +482,15 @@ export function buildSymbolItems() {
   const grown = grow === 1 ? items : items.map(it => ((it.type === 'seed' || it.type === 'component') && !it.aligned && !it.free ? { ...it, scaleX: it.scaleX * grow, scaleY: it.scaleY * grow } : it));
   return withCellOrder(shareComponentGridCells(grid, grown));
 }
+// A photo layer's plan: the Photo engine for its box (the box's own proportion, no crop when it keeps the file's); its
+// Dot size measured against the sheet's shorter side, so sizing the layer never coarsens its dots (DS consult). null while
+// the file decodes (live.onPhotoReady draws again).
+function freePhotoPlan(it) {
+  const c = it.photo;
+  return photoPlan({ photoId: c.photoId, photoLook: c.photoLook || 'normal', photoAlg: c.photoAlg || 'fs', photoContrast: c.photoContrast || 0,
+    photoDot: (c.photoDot || 1) * it.dotK, photoSize: 100, photoMx: 0, photoMy: 0 }, it.w / Math.max(1e-6, it.h));
+}
+const freePhotoTf = it => `translate(${it.cx.toFixed(2)},${it.cy.toFixed(2)}) rotate(${it.rotation}) scale(${it.scaleX},${it.scaleY}) translate(${(-it.w / 2).toFixed(2)},${(-it.h / 2).toFixed(2)})`;
 // A free layer's box on the sheet (§3), in the drawing's units: centre, size, turn (the cell's own Rotation).
 export function freeBox(cell, F) { const f = cell.free; return { cx: f.x * F.w, cy: f.y * F.h, w: f.w * F.w, h: f.h * F.h, rotation: cell.rotation || 0 }; }
 // …and the content's frame (fw × fh) stretched onto it; flips and the turn are the cell's, as in a grid cell.
@@ -612,6 +626,9 @@ export function symbolSVGFromItems(items) {
     let cellMarkup, paperMarkup = '', groundMarkup = '', later = null;   // groundMarkup: a Component's Paper texture alone (kept under Multiply)
     if (it.type === 'missing') {
       cellMarkup = missingComponentMarkupSVG(it.cx, it.cy, it.cellW, it.cellH);
+    } else if (it.type === 'photo') {
+      const plan = freePhotoPlan(it);
+      cellMarkup = plan ? `<g transform="${freePhotoTf(it)}">${photoImageTag(plan, it.w, it.h)}</g>` : '';
     } else if (it.type === 'seed') {
       const draw = () => seedMarkupSVG(it.cx, it.cy, it.rotation, it.scaleX, it.scaleY, it.geo, it.color);
       const own = onShapes.map(k => castSeed(it, k)).join('');
@@ -881,6 +898,14 @@ function drawSymbolCanvasBody(ctx) {
       ctx.moveTo(x + it.cellW, y); ctx.lineTo(x, y + it.cellH);
       ctx.stroke();
       ctx.restore();
+    } else if (it.type === 'photo') {
+      const plan = freePhotoPlan(it);
+      if (plan) {
+        ctx.save();
+        ctx.translate(it.cx, it.cy); ctx.rotate(it.rotation * Math.PI / 180); ctx.scale(it.scaleX, it.scaleY); ctx.translate(-it.w / 2, -it.h / 2);
+        paintPhotoCanvas(ctx, plan, it.w, it.h);
+        ctx.restore();
+      }
     } else if (it.type === 'seed') {
       if (look && look.interleave && it.ownPaper) {   // Normal: this Element's own Paper right under its ink
         ctx.save();

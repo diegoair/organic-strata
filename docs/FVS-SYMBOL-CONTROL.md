@@ -1,7 +1,7 @@
 # FVS Symbol — more control over what sits in it (plan)
 
 *Status: §1 Front / back planned Dec 1, 2026 (Diego: "Sì, scrivi il piano"); Q1–Q5 answered and built Dec 1, 2026 (`docs/FVS.md` §6f); Q2 (Suggest by place) to be tried by hand before it stays. §2 Fit and Clip per selection built Dec 1, 2026 (`docs/FVS.md` §6g).
-§3 Detach from the grid analysed and planned Dec 1, 2026 (model B, the SVG through the Photo engine — Diego); Q1–Q6 answered as proposed Dec 1, 2026; step 1 (Detach / Back to the grid) and step 2 (the handle) built Dec 1, 2026 (`docs/FVS.md` §6h); step 3 (photo / SVG layers) to do.*
+§3 Detach from the grid analysed and planned Dec 1, 2026 (model B, the SVG through the Photo engine — Diego); Q1–Q6 answered as proposed Dec 1, 2026; step 1 (Detach / Back to the grid) and step 2 (the handle) and step 3 (photo / SVG layers) built Dec 1, 2026 (`docs/FVS.md` §6h).*
 
 The backlog item has three asks. This file plans them one at a time; each section is self-contained.
 

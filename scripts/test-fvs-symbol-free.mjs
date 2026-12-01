@@ -118,6 +118,32 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   F.renderSymbol(); await w(700);
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, bubbles: true, cancelable: true })); await w(400);
   check('the handle never reaches the export', !/fvs-free-handle/.test(F.buildSymbolSVG()), 'in export');
+  // ── step 3: a photo or an SVG of your own ──
+  F.state.symbolCells = F.gridPart(F.state.symbolCells); F.state.symbolSelection.clear(); F.renderSymbol(); await w(100);
+  check('Add photo or SVG… is on with a grid', q('btn-symbol-add-photo').getAttribute('aria-disabled') !== 'true', q('btn-symbol-add-photo').getAttribute('aria-label'));
+  const svgText = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100"><rect width="100" height="100" fill="#000"/><rect x="100" width="100" height="100" fill="#fff"/></svg>';
+  const n0 = F.state.symbolCells.length, inp = q('file-symbol-photo'), dt = new DataTransfer();
+  dt.items.add(new File([svgText], 'two.svg', { type: 'image/svg+xml' })); inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true }));
+  for (let k = 0; k < 40 && F.state.symbolCells.length === n0; k++) await w(50);
+  const pi = F.state.symbolCells.length - 1, P0 = F.state.symbolCells[pi], Fr = F.symbolFrame(F.getSymbolGrid());
+  check('the file becomes a free layer on top, in its own proportion, selected', P0 && P0.source === 'photo' && P0.free && Math.abs(P0.free.w * Fr.w / (P0.free.h * Fr.h) - 2) < 1e-6 && F.state.symbolSelection.has(pi) && F.buildSymbolItems().slice(-1)[0].index === pi, JSON.stringify(P0 && P0.free));
+  await w(200); F.renderSymbol(); await w(100);
+  const sv = F.buildSymbolSVG();
+  check('…drawn in the SVG through the Photo engine', new RegExp('data-cell-index="' + pi + '">[^]*data-ph="').test(sv), 'no photo');
+  check('…Normal: the export keeps the SVG as vector', /<svg id="ph\\d+"/.test(F.exportablePhotoSVG(sv, true)), 'not vector');
+  check('the panel: the Photo rows, Back to the grid and Detach off, why', !q('sel-free-photo').hidden && q('btn-sel-attach').disabled && q('btn-sel-detach').disabled && /stays a free layer/.test(q('sel-grid-hint').textContent), q('sel-grid-hint').textContent);
+  q('seg-sel-photolook').querySelector('[data-look="dither"]').click(); await w(150);
+  const dv = F.exportablePhotoSVG(F.buildSymbolSVG(), true), ink = String(F.state.colors[0]).toLowerCase();
+  check('Dither: the Palette\\'s inks, as vector paths', F.state.symbolCells[pi].photoLook === 'dither' && dv.toLowerCase().includes('fill="' + ink + '"') && /<g id="ph\\d+"><path/.test(dv), ink);
+  check('…its Dot size and Algorithm show', !q('sel-photodot-row').hidden && !q('sel-photoalg-row').hidden, 'hidden');
+  { const b = document.createElement('canvas'); b.width = Fr.w; b.height = Fr.h; F.drawSymbolCanvas(b.getContext('2d'));
+    const d = b.getContext('2d').getImageData(Math.round(Fr.w * 0.4), Math.round(Fr.h * 0.5), 1, 1).data;
+    check('…and in the PNG', d[3] > 0, String([...d])); }
+  F.attachFree([pi]);
+  check('Back to the grid leaves a photo free', F.state.symbolCells[pi] && F.state.symbolCells[pi].source === 'photo' && F.state.symbolCells[pi].free, F.state.symbolCells.length);
+  F.state.symbolSelection = new Set([pi]);
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })); await w(100);
+  check('Delete removes it', !F.state.symbolCells.some(c => c.source === 'photo'), F.state.symbolCells.length);
   return rows;`);
 const fails = rows.filter(x => x.startsWith('✗'));
 for (const x of rows) console.log('  ' + x);
