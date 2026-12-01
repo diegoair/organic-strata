@@ -123,7 +123,7 @@ export function setTier(tier) {
     state.preFigureSnapshot = null;
   }
   state.activeTier = tier;
-  if (hooks.unbindSelection && tier !== 'symbol') hooks.unbindSelection();   // Symbol cells the Element panel was editing: the panel is the Element's again (11-symbol-edit)
+  if (hooks.exitSymbolEdit && tier !== 'symbol') hooks.exitSymbolEdit({ leaving: true });   // again, the step changed: the Palette swap's redraw above ran while the step was still Symbol and could bind the selection again (a selected Component's panel stayed open on the Element step — Dec 1, 2026); with no edit it lets the selection's Element panel go
   syncShadeEditor();   // Shadow › Cell edge: only where cells meet
   syncFigureTab();
   ctrl('tier-tabs').querySelectorAll('[data-tier]').forEach(t => t.setAttribute('aria-pressed', String(t.dataset.tier === tier)));
@@ -176,7 +176,7 @@ export function setTier(tier) {
 //     Double-click / "reset" = 100%.
 //   · the candidates on the board: galleryZoom sets their size (the --thumb-w/h vars, 2× on the board).
 // Keyboard shortcuts — list-only (each is handled by its own listener below); `?` shows them.
-[['⌘Z', 'Undo (Element, Component, Figure, Freehand)', 'Edit'], ['⌘⇧Z', 'Redo (Figure)', 'Edit'], ['⌥↑ / ⌥↓', 'Component Edit: bring forward / send backward', 'Edit'],
+[['⌘Z', 'Undo (Element, Component, Figure, Freehand)', 'Edit'], ['⌘⇧Z', 'Redo (Figure)', 'Edit'], ['⌥↑ / ⌥↓', 'Component Edit: bring forward / send backward', 'Edit'], ['⌥↑ / ⌥↓', 'Symbol: bring forward / send backward', 'Edit'],
  ['Space (hold)', 'Pan the board', 'View'], ['Shift+1', 'Fit the board', 'View'], ['Shift+2', 'Fit the selection', 'View'],
  ['Space', 'Figure: shuffle', 'Figure'], ['V', 'Figure: variations', 'Figure'], ['[ / ]', 'Figure: nudge size', 'Figure'],
  ['1–6', 'Figure: pick a paint tool', 'Figure'], ['R / m / M', 'Figure: rotate / mirror V / mirror H the handle target', 'Figure'],

@@ -353,7 +353,7 @@ export function buildCoverCropPreviewSVG() {
   let s = '<g fill="none" stroke="var(--tool)" stroke-width="1" stroke-dasharray="2 2" opacity="0.6">';
   state.symbolCells.forEach((cell, i) => {
     if (cell.fitMode !== 'cover') return;
-    const it = items[i];
+    const it = items.find(x => x.index === i);   // by cell, not by place: the list skips empty cells and follows the order
     if (!it || it.type === 'missing') return;
     let natural = 100;
     if (cell.source === 'component') {

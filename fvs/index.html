@@ -1977,6 +1977,13 @@
       <button class="mini-btn" id="btn-sel-asset" style="width:100%">Save as asset…</button>
       <div class="sub-label">Transform</div>
       <div id="sel-transform"></div>
+      <!-- Front / back (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §1): the selected cells over (under) every other cell, as in
+           Component Edit; the arrows are Diego's (Q3). The hint says why a button does nothing (Multiply) or what stays under (Paper under). -->
+      <div class="row-btns" id="row-sel-order">
+        <button type="button" class="mini-btn" id="btn-sel-forward" aria-keyshortcuts="Alt+ArrowUp" aria-describedby="sel-order-hint">Bring forward</button>
+        <button type="button" class="mini-btn" id="btn-sel-backward" aria-keyshortcuts="Alt+ArrowDown" aria-describedby="sel-order-hint">Send backward</button>
+      </div>
+      <p class="org-panel__hint" id="sel-order-hint" hidden></p>
       <!-- Look (Nov 30, 2026 — plan docs/FVS-IN-CONTEXT.md step 3, 11-symbol-edit.js): the selected cells' Style and stroke, on
            their own copy; Edit shape… opens the one selected cell in context -->
       <div class="sub-label">Look</div>

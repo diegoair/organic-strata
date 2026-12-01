@@ -12,7 +12,7 @@ import {
   live, pv, state
 } from './engine/00-core.js';
 import {
-  ELEMENT_LIB, savedElementThumb
+  ELEMENT_LIB, applyCellOrder, cellOrderState, planCellOrder, savedElementThumb
 } from './engine/04-appearance.js';
 import {
   savedElementEntrySVG
@@ -23,6 +23,9 @@ import {
 import {
   getSymbolGrid, symbolFrame, withPlacementDefaults
 } from './engine/08-symbol-grid.js';
+import {
+  currentSpanLayout
+} from './engine/09-symbol-render.js';
 import {
   SYMBOL_ARRANGE, componentThumbSVG, symbolCellContext
 } from './engine/10-suggest.js';
@@ -297,6 +300,7 @@ export function renderSelectionPanel() {
   ctrl('btn-sel-rename').hidden = !saved;
   ctrl('btn-sel-delete').hidden = !saved;
   ctrl('btn-sel-clear').setAttribute('aria-label', 'Clear ' + n + (n === 1 ? ' cell' : ' cells'));
+  syncSelOrder();
   // items
   const PL = poolLetters(items);
   ctrl('sel-items').innerHTML = items.length ? items.map((it, k) => `<div class="org-layer-card org-layer-card--flush fvs-sel-item" role="listitem"><div class="org-layer-card__head">
@@ -438,6 +442,41 @@ document.addEventListener('click', e => {
   if (b.dataset.saved != null) { openSaved(+b.dataset.saved); return; }
   if (state.selOpen) closeSelection(); else openSelection();
 }, true);
+// Front / back (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §1): the selected cells' own order (`z`), through the same
+// planCellOrder as Component Edit. Only the cells that draw take part (an empty cell, a cell a span covers do not); under
+// Blend › Multiply the order changes nothing, so both buttons are off and the hint says why. Undo: a settled edit.
+const ORDER_HINT = {
+  multiply: 'With Blend Multiply the order changes nothing: every ink shows through.',
+  under: 'With Paper under, every Paper stays under every ink. For a Paper that covers, choose Normal.',
+};
+const orderCounts = () => { const L = currentSpanLayout(); return i => { const c = state.symbolCells[i]; return !!c && c.source !== 'empty' && L.covered[i] == null; }; };
+function selOrder(d) {
+  if (state.symbolOverlap.blend === 'multiply' || (rt.symbolEdit && !rt.symbolEdit.soft)) return false;
+  const plan = planCellOrder(state.symbolCells, state.symbolSelection, d, orderCounts());
+  if (!plan) return false;
+  applyCellOrder(state.symbolCells, plan);
+  renderSymbolCanvasOnly(); syncSelOrder();
+  return true;
+}
+function syncSelOrder() {
+  const blend = state.symbolOverlap.blend, multiply = blend === 'multiply';
+  const st = multiply ? { forward: false, backward: false } : cellOrderState(state.symbolCells, state.symbolSelection, orderCounts());
+  ctrl('btn-sel-forward').disabled = !st.forward;
+  ctrl('btn-sel-backward').disabled = !st.backward;
+  const papers = blend === 'under' && state.symbolCells.some(c => c && c.source === 'component');   // a Paper to stay under
+  const hint = multiply ? ORDER_HINT.multiply : papers ? ORDER_HINT.under : '';
+  ctrl('sel-order-hint').textContent = hint; ctrl('sel-order-hint').hidden = !hint;
+}
+ctrl('btn-sel-forward').innerHTML = Organica.icons.get('arrow-up', { size: 'sm' }) + 'Bring forward';
+ctrl('btn-sel-backward').innerHTML = Organica.icons.get('arrow-down', { size: 'sm' }) + 'Send backward';
+ctrl('btn-sel-forward').addEventListener('click', () => selOrder(1));
+ctrl('btn-sel-backward').addEventListener('click', () => selOrder(-1));
+document.addEventListener('keydown', e => {   // ⌥↑ / ⌥↓ on the Symbol: Bring forward / Send backward (nothing while the button is off)
+  if (state.activeTier !== 'symbol' || e.defaultPrevented || !e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+  const t = e.target;
+  if (!state.symbolSelection.size || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) || (t.closest && t.closest('.org-modal, #symbol-content-overlay'))) return;
+  if (selOrder(e.key === 'ArrowUp' ? 1 : -1)) e.preventDefault();
+});
 document.addEventListener('keydown', e => {
   if (state.activeTier !== 'symbol' || e.defaultPrevented) return;
   const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);

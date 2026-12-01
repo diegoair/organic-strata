@@ -1424,7 +1424,10 @@ Plan and owner decisions: [`FVS-IN-CONTEXT.md`](FVS-IN-CONTEXT.md). Code: `fvs/j
   (`#fb-symbol-edit-actions`). Every Element-panel edit writes the cell (`seedParams`, `ownAppearance`) and redraws it.
   The other cells draw with the stashed look (`live.appearanceOverride`). The Symbol's Undo and Delete wait.
 - **Exit**: Done, Esc, a press on the sheet outside the cell, another step. The panel goes back to the Element step's
-  Element (stashed on entry; the Element board never snaps on the Symbol step). A cell that changed is kept in the Element
+  Element (stashed on entry; the Element board never snaps on the Symbol step), and the edited cell is let go — no
+  selection, the Symbol's own panel (Diego, Dec 1, 2026: the column is the Element's only while an Element cell is
+  selected or edited; it stayed selected before, so the Element panel stayed). A selected Component's panel (soft mode)
+  also ends with the step. A cell that changed is kept in the Element
   library: `‹the Element it came from›′` (`cell.elementName`, set by `railPatch`), or — on the next edit of the same cell —
   the entry its last edit made (`cell.elementMadeHere`), unless a Paper uses it. Notice: *Saved to the Library as ‹name›*.
   An empty cell starts from the Element step's Element.
@@ -1462,6 +1465,28 @@ Plan and owner decisions: [`FVS-IN-CONTEXT.md`](FVS-IN-CONTEXT.md). Code: `fvs/j
   ends when the selection changes (a press elsewhere goes on selecting) or on another step — the keys stay the
   selection's (Esc closes its section, ⌘Z its Undo); a changed Component is kept as `‹name› ′` and this Symbol's cells repointed, as on Done. Look ›
   Edit shape… turns it into the full mode (dim, Done).
+
+### 6f. Front / back — a cell's own order (Dec 1, 2026)
+
+Where the contents of two Symbol cells overlap (Overlap above 0, Fixed / Cover / a Scale above 1 with Clip to cell off,
+a span) the later cell in reading order is on top — unless a cell has an **own order**. **Selection › Transform › Bring
+forward · Send backward** (arrow icons, ⌥↑ / ⌥↓, shortcut list *Symbol: bring forward / send backward*) put the selected
+cells over (under) every other drawn cell, as Component Edit does: the same `planCellOrder` / `applyCellOrder` /
+`cellOrderState` (`engine/04-appearance.js`) serve both steps. `cell.z` (higher on top, 0 = no key); several selected
+keep their order among themselves; a locked cell keeps its own; empty cells and the cells a span covers take no part.
+Undo: a settled edit (⌘Z).
+- **Drawing**: `buildSymbolItems` ends with `withCellOrder` — a stable sort by (`z`, reading order), after Shared cells
+  has chosen (Drawn by keeps the reading order — Q1). With no `z` the list is the same object: byte-identical drawings.
+  The SVG and the canvas both walk the list, and the click follows the paint order.
+- **Blend**: Paper under keeps every Paper under every ink (the order sorts the inks; the hint says so when the Symbol
+  holds a Component); Normal / Shared cells: no hint; **Multiply**: both buttons off and the hint says why (the order
+  changes nothing).
+- **Layers**: with any own order a layered Component is drawn cell by cell (its layers together) instead of layer by layer
+  across the Symbol (`ownOrder` in `symbolSVGFromItems` / `drawSymbolCanvas`).
+- **Suggest** keeps the order **by place** (`cellsFromCand`: a rebuilt cell takes the previous cell's `z` there — Q2, to
+  be tried by hand). A grid change copies whole cells, so the order repeats with the motif.
+- Hard edit in context hides the row; plan and open questions: `docs/FVS-SYMBOL-CONTROL.md` §1. Test
+  `scripts/test-fvs-symbol-order.mjs`.
 
 ## 7. Libraries
 

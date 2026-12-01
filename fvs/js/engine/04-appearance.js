@@ -139,6 +139,29 @@ export function drawOrder(items) {
   out.sort((a, b) => drawRank(a.it, b.it) || a.i - b.i || (a.it.copy ? 1 : 0) - (b.it.copy ? 1 : 0));
   return out.map(x => x.it);
 }
+// Bring forward / Send backward (Component Edit, Oct 26, 2026; the Symbol, Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §1): the
+// picked cells one step over (or under) every other cell — their own order (`z`, higher on top) — several picked keep their
+// order among themselves (as Figma), a locked cell keeps its own, 0 is stored as nothing. `counts(i)`: the cells that take
+// part (a Symbol leaves out its empty and covered cells). Returns the new orders as [index, z] pairs, or null — the caller
+// snapshots its undo step, then applyCellOrder.
+export function planCellOrder(cells, picked, d, counts = () => true) {
+  const P = new Set([...picked].filter(i => cells[i] && counts(i)));
+  const others = cells.map((c, i) => (!c || P.has(i) || !counts(i) ? null : c.z || 0)).filter(v => v != null);
+  if (!P.size || !others.length) return null;
+  const ps = [...P].sort((a, b) => (cells[a].z || 0) - (cells[b].z || 0) || a - b), base = d > 0 ? Math.max(...others) + 1 : Math.min(...others) - ps.length;
+  const plan = ps.map((i, k) => [i, base + k]).filter(([i]) => !cells[i].locked);
+  return plan.length ? plan : null;
+}
+export function applyCellOrder(cells, plan) {
+  plan.forEach(([i, z]) => { if (z) cells[i].z = z; else delete cells[i].z; });
+}
+// …and whether each button has anything to do: Bring forward is off once the picked are over every other cell
+export function cellOrderState(cells, picked, counts = () => true) {
+  const P = [...picked].filter(i => cells[i] && counts(i)), zs = i => cells[i].z || 0;
+  const oz = cells.map((c, i) => i).filter(i => cells[i] && !picked.has(i) && counts(i)).map(zs), pz = P.map(zs);
+  if (!P.length || !oz.length) return { forward: false, backward: false };
+  return { forward: Math.min(...pz) <= Math.max(...oz), backward: Math.max(...pz) >= Math.min(...oz) };
+}
 // A cell made by hand (Component Edit, Tropism Phase 0 — Oct 14, 2026): Symbol's cell fields on a Component cell. Its own
 // colour (`color`), an empty cell (`empty` — nothing drawn, the cell stays selectable) and Symbol's placement — padding
 // (`pad` / `padding`), anchor (`anchorX/Y`), fit (`fitMode`: contain · fill · cover · fixed, `coverAxis`, `fixedSize`) — through

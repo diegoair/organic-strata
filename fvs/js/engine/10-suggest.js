@@ -396,9 +396,12 @@ export function choiceOfCell(c) {
 }
 export function candFromCells(cells) { return cells.map(choiceOfCell); }
 export function cellsFromCand(cand, fit, prevCells, CW, tpls) {
-  return cand.map((ch, i) => {
+  // a cell's own order (Front / back, Dec 1, 2026 — Q2) belongs to the place, not to what lands there
+  const byPlace = (cell, i) => { delete cell.z; const z = prevCells[i] && prevCells[i].z; if (z) cell.z = z; return cell; };
+  return cand.map((ch, i) => byPlace(fromChoice(ch, i), i));
+  function fromChoice(ch, i) {
     const prev = prevCells[i];
-    if (prev && prev.locked) return prev;
+    if (prev && prev.locked) return { ...prev };
     const tpl = tpls && tpls[ch.name];
     if (tpl) {   // a content of the Symbol: its own cell, turned / flipped — Cells, Fit, scale, padding, colour kept
       const cell = { ...tpl, rotation: ch.r, flipH: ch.fh, flipV: false, locked: false };
@@ -409,7 +412,7 @@ export function cellsFromCand(cand, fit, prevCells, CW, tpls) {
       fitMode: fit, fixedSize: 100, anchorX: 0, anchorY: 0, padding: 0, locked: false };
     if (ch.cw && CW) { const cw = CW[ch.name][ch.cw]; cell.colourway = { colors: cw.colors.slice(), paper: cw.paper }; }
     return cell;
-  });
+  }
 }
 // Recolour (test): the colourways a pool Component may take in a cell — the ones that
 // keep its number of inks and its colour rule, so the analysed mask stays valid and

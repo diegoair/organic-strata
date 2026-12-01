@@ -59,9 +59,9 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   check('Done ends it', !editing() && !q('symbol-frame').classList.contains('is-cell-editing') && !q('fb-symbol-actions').hidden, 'still editing');
   check('…the edited Element is kept in the library as ' + nm + '′', n1.length === n0 + 1 && n1.includes(nm + '′') && c[0].elementName === nm + '′', JSON.stringify(n1.slice(-2)) + ' / ' + c[0].elementName);
   check('…with its edit', F.ELEMENT_LIB.read()[nm + '′'].seed.arcSweep === 270, F.ELEMENT_LIB.read()[nm + '′'].seed.arcSweep);
-  check('…the cell stays selected: the Element panel still shows it', F.seedForSnapshot().arcSweep === 270 && !!F.symbolBind, F.seedForSnapshot().arcSweep);
+  check('…the cell is let go: no selection, the Symbol\\'s own panel is back (Diego, Dec 1, 2026)', !F.state.symbolSelection.size && !F.symbolBind && !document.querySelector('.tier-block[data-tier="element"]').classList.contains('active') && document.querySelector('.tier-block[data-tier="symbol"]').classList.contains('active'), F.state.symbolSelection.size + ' / ' + !!F.symbolBind);
   F.state.symbolSelection = new Set(); F.renderCellPropertiesPanel(); await w(50);
-  check('…with no Element cell selected, the panel is the Element step\\'s Element again', F.seedForSnapshot().arcSweep === panelSweep0 && q('sel-element-fillmode').value === styleBefore, [F.seedForSnapshot().arcSweep, q('sel-element-fillmode').value].join(' / '));
+  check('…the panel is the Element step\\'s Element again', F.seedForSnapshot().arcSweep === panelSweep0 && q('sel-element-fillmode').value === styleBefore, [F.seedForSnapshot().arcSweep, q('sel-element-fillmode').value].join(' / '));
   const elNow = F.state.elements.find(e => e.id === F.state.activeElement);
   check('…and the Element step\\'s Element was never touched', JSON.stringify(elNow.seed) === JSON.stringify(elBefore.seed), 'changed');
   check('…the cell keeps its edit', c[0].seedParams.arcSweep === 270, c[0].seedParams.arcSweep);
@@ -180,6 +180,14 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   F.state.symbolSelection = new Set([0]); F.renderCellPropertiesPanel(); await w(80);
   F.setTier('element'); await w(300);
   check('another step: the panel lets go', !F.symbolBind && F.seedForSnapshot().arcSweep === sweepEl, String(F.seedForSnapshot().arcSweep));
+  F.setTier('symbol'); await w(400);
+  // a selected Component's panel ends with the step (Dec 1, 2026: it stayed open on the Element step)
+  F.state.symbolCells = F.state.symbolCells.map(F.emptySymbolCell);
+  F.patchCell(F.state.symbolCells[0], { ...F.railPatch('component', CN), span: false }); F.renderSymbol();
+  F.state.symbolSelection = new Set([0]); F.renderCellPropertiesPanel(); await w(80);
+  const softOn = !!F.symbolEdit && F.symbolEdit.soft;
+  F.setTier('element'); await w(400);
+  check('a selected Component\\'s panel ends on another step', softOn && !F.symbolEdit && q('sce-cell-section').hidden && q('symbol-edit-state-section').hidden, [softOn, !!F.symbolEdit, q('sce-cell-section').hidden].join(' / '));
   F.setTier('symbol'); await w(400);
   return rows;`);
 const fails = rows.filter(x => x.startsWith('✗'));

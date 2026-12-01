@@ -15,7 +15,7 @@ import {
   SEED_ICONS, SYMBOL_SEED_DEFAULTS, seedForSnapshot
 } from './engine/02-seed-ui.js';
 import {
-  ELEMENT_LIB, buildComponentItems, getElementAppearance, orientedElementTile, savedElementBySig, tileSig, withAppearance
+  ELEMENT_LIB, applyCellOrder, buildComponentItems, cellOrderState, getElementAppearance, orientedElementTile, planCellOrder, savedElementBySig, tileSig, withAppearance
 } from './engine/04-appearance.js';
 import {
   buildSeedPreviewSVG, cropSvgToBox, seedPreviewStates, sheetScaleOf
@@ -929,20 +929,17 @@ const CE_CELLS = {
 // Bring forward / Send backward (Oct 26, 2026): the picked cells one step over (or under) every other cell — their own
 // order (`z`) always wins over Tile › On top (Diego); 0 is stored as nothing. One undo step.
 function ceOrder(d) {
-  const cells = ceCells(), picked = new Set(cePicked()), others = cells.map((c, i) => (picked.has(i) ? null : c.z || 0)).filter(v => v != null);
-  if (!picked.size || !others.length) return;
-  // several picked: they keep their order among themselves (as Figma), all over (under) the others
-  const ps = [...picked].sort((a, b) => (cells[a].z || 0) - (cells[b].z || 0) || a - b), base = d > 0 ? Math.max(...others) + 1 : Math.min(...others) - ps.length;
+  const plan = planCellOrder(ceCells(), new Set(cePicked()), d);
+  if (!plan) return;
   ceSnapshot();
-  ps.forEach((i, k) => { const c = cells[i]; if (!c.locked) { const z = base + k; if (z) c.z = z; else delete c.z; } });
+  applyCellOrder(ceCells(), plan);
   renderComponentEditCanvas();
   syncCeCellProps();
 }
 function syncCeOrderUI() {
-  const cells = ceCells(), picked = new Set(cePicked()), zs = i => cells[i].z || 0;
-  const pz = [...picked].map(zs), oz = cells.map((_, i) => i).filter(i => !picked.has(i)).map(zs);
-  ctrl('ce-btn-cellprop-forward').disabled = !oz.length || Math.min(...pz) > Math.max(...oz);   // already over every other cell
-  ctrl('ce-btn-cellprop-backward').disabled = !oz.length || Math.max(...pz) < Math.min(...oz);
+  const st = cellOrderState(ceCells(), new Set(cePicked()));
+  ctrl('ce-btn-cellprop-forward').disabled = !st.forward;   // already over every other cell
+  ctrl('ce-btn-cellprop-backward').disabled = !st.backward;
 }
 ctrl('ce-cell-props').innerHTML = cellPropsHTML('ce-', { component: true });
 bindCellProps('ce-', CE_CELLS);

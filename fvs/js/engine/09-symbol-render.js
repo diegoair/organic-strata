@@ -473,7 +473,15 @@ export function buildSymbolItems() {
   }).filter(Boolean);
   const grow = overlapGrowth();   // Overlap: each content grows past its cell (aligned Components grow their lattice instead)
   const grown = grow === 1 ? items : items.map(it => ((it.type === 'seed' || it.type === 'component') && !it.aligned ? { ...it, scaleX: it.scaleX * grow, scaleY: it.scaleY * grow } : it));
-  return shareComponentGridCells(grid, grown);
+  return withCellOrder(shareComponentGridCells(grid, grown));
+}
+// Front / back (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §1): a cell's own order (`z`, Bring forward / Send backward) — the
+// items drawn by (z, reading order). Shared cells has already chosen by reading order (Drawn by keeps the index — Q1). A
+// Symbol with no own order keeps the same list (byte-identical drawings).
+function withCellOrder(items) {
+  const zOf = it => (state.symbolCells[it.index] && state.symbolCells[it.index].z) || 0;
+  if (!items.some(it => zOf(it))) return items;
+  return items.map((it, k) => ({ it: zOf(it) ? { ...it, z: zOf(it) } : it, k })).sort((a, b) => (a.it.z || 0) - (b.it.z || 0) || a.k - b.k).map(x => x.it);
 }
 // Draw ink with `draw(g)`; with `multiply`, on its own layer first, then multiplied onto the page as one ink
 // (the canvas twin of an SVG mix-blend-mode group).
@@ -537,7 +545,7 @@ export function buildSymbolSVG() {
   return symbolSVGFromItems(buildSymbolItems());
 }
 export function symbolSVGFromItems(items) {
-  const drawId = nextDrawId();
+  const drawId = nextDrawId(), ownOrder = items.some(it => it && it.z);   // Front / back: cell by cell
   const grid = getSymbolGrid();
   if (!grid) return '';
   const F = symbolFrame(grid);
@@ -617,7 +625,7 @@ export function symbolSVGFromItems(items) {
       // across the whole Symbol (pass j of every cell before pass j+1) — and its own Clip to cell cutting each of its cells
       // within the Component: always (it looks as on its own step); across the Symbol's cells only with no Overlap look —
       // interleave (each Component's Paper right under its own ink) / Multiply keep the cell-by-cell order (Oct 13, 2026)
-      const passes = layerPasses(geo, it.nestedItems), across = passes && !look;
+      const passes = layerPasses(geo, it.nestedItems), across = passes && !look && !ownOrder;   // an own order: cell by cell (D2)
       // Interlace (Oct 27, 2026 — Diego: "fai funzionare Interlace dentro il Symbol"; gallery tiles 32–33): as on the
       // Component step, each cell cut by a mask of the neighbours over it, in the nested Component's own units
       const weave = !passes && it.nestedItems.length && it.nestedItems[0].ov && it.nestedItems[0].ov.top === 'weave';
@@ -748,7 +756,7 @@ function drawSymbolCanvasBody(ctx) {
   fillPaper(ctx, state.paperColor, 0, 0, F.w, F.h);
   paintPaperPatternCanvas(ctx, F.w, F.h);
   if (!grid) return;
-  const items = buildSymbolItems().filter(Boolean);
+  const items = buildSymbolItems().filter(Boolean), ownOrder = items.some(it => it.z);   // Front / back: cell by cell
   const bleed = state.symbolClipEnabled ? symbolBleed(F) : 0, centers = resolveGridCells(grid);   // see symbolSVGFromItems
   const look = symbolLook(grid);
   // "Clip to cell" mirror of buildSymbolSVG()'s <clipPath> (the same bled outline)
@@ -916,7 +924,7 @@ function drawSymbolCanvasBody(ctx) {
       live.appearanceOverride = { ...DEFAULT_APPEARANCE, ...(it.nestedAppearance || {}) };
       if (it.nestedColors && it.nestedColors.length) live.inkPaletteOverride = it.nestedColors;
       // layer by layer across the Symbol (no Overlap look), as the SVG: pass 0 here, passes 1… after every cell (Oct 12, 2026)
-      const passes = layerPasses(geo, it.nestedItems), across = passes && !look && !layer;
+      const passes = layerPasses(geo, it.nestedItems), across = passes && !look && !layer && !ownOrder;   // an own order: cell by cell (D2)
       if (across) laterCanvas.push({ it, passes });
       for (const pass of (passes && !across ? passes : [passes ? passes[0] : null])) for (const ni of it.nestedItems) {
         if (ni.empty) continue;

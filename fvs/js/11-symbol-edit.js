@@ -166,6 +166,9 @@ export function exitSymbolEdit(opts) {
   } else blocks(state.activeTier).forEach(b => b.classList.add('active'));
   ctrl('fb-symbol-edit-actions').hidden = true;
   ctrl('symbol-edit-state-section').hidden = true; ctrl('symbol-edit-state').textContent = '';
+  // Done / Esc / a press outside (Diego, Dec 1, 2026: the column is the Element's only while an Element is selected or
+  // edited): the edited cell is let go, so the Symbol's own panel is back — it no longer stays selected with the Element panel
+  if (!E.soft && !leaving) { state.symbolSelection = new Set(); if (hooks.selectionTouched) hooks.selectionTouched(null); }
   if (state.activeTier === 'symbol' && !leaving) { renderSymbol(); renderCellPropertiesPanel(); }
   if (name) Organica.notice(E.kind === 'component' ? `Saved to the Library as ${name}; this Symbol uses it now` : `Saved to the Library as ${name}`, { kind: 'info' });
 }
