@@ -779,8 +779,7 @@
       "icons",
       "header",
       "page",
-      "fvs-field",
-      "mobile-gate"
+      "fvs-field"
      ],
      "modules": false,
      "dark": true,
