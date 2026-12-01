@@ -81,12 +81,17 @@ export function enterSymbolEdit(i, opts) {
 // The panel: the Element block narrowed to the shape and its look (fvs.css .is-ce-shaping), or — a Component — its cells'
 // properties
 function showShaping() {
-  ctrl('sce-cell-section').hidden = true;
+  // a Component in context (Diego, Dec 1, 2026: a cell of it picked opens the Element column): its Cell properties stay
+  // above the Element panel — one panel for the picked cells; elsewhere (an Element cell) the Element panel alone
+  const E = rt.symbolEdit, comp = !!E && E.kind === 'component';
+  ctrl('sce-cell-section').hidden = !comp;
+  if (comp) { syncSceProps(); ctrl('sce-btn-cellprop-editshape').hidden = true; }   // its shape is the Element panel below now (Default stays)
   blocks('element').forEach(b => b.classList.add('active', 'is-ce-shaping'));
 }
 function showSceProps() {
   blocks('element').forEach(b => b.classList.remove('active', 'is-ce-shaping'));
   ctrl('sce-cell-section').hidden = false;
+  ctrl('sce-btn-cellprop-editshape').hidden = false;
   syncSceProps();
 }
 
@@ -245,8 +250,7 @@ export function symbolEditPress(e) {
     const k = parseInt(inner.getAttribute('data-inner-index'), 10);
     if (e.metaKey || e.ctrlKey || e.shiftKey) { if (E.picked.has(k) && E.picked.size > 1) E.picked.delete(k); else E.picked.add(k); }
     else E.picked = new Set([k]);
-    if (E.shaping) { E.shaping = false; showSceProps(); } else syncSceProps();
-    renderSymbolCanvasOnly();
+    sceEditShape();   // the picked cell's own shape in the Element panel at once (Dec 1, 2026), its Cell properties above
     return true;
   }
   const hit = e.target.closest && e.target.closest('[data-cell-index]'), own = !!hit && parseInt(hit.getAttribute('data-cell-index'), 10) === E.index;

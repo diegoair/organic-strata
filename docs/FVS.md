@@ -1435,8 +1435,9 @@ Plan and owner decisions: [`FVS-IN-CONTEXT.md`](FVS-IN-CONTEXT.md). Code: `fvs/j
   (`engine/07-library.js` `setEditComponent` — peek / read hand it out, write never stores it), so every cell of the
   Symbol that draws it shows the edit live. Its cells take presses on the sheet (`.sce-inner`, an overlay under the
   Symbol cell's own transform; ⌘ / Shift adds); the panel is Component Edit's Cell properties on the picked cells
-  (`cellPropsHTML('sce-', { component: true })`, no Bring forward / Send backward) and **Edit shape…** opens the Element
-  panel on them, as in Component Edit — a press on one of its cells brings the properties back. A Repeat cell draws as
+  (`cellPropsHTML('sce-', { component: true })`, no Bring forward / Send backward) and, below them, the Element panel on
+  the picked cell's own shape — at once on the pick (Diego, Dec 1, 2026: a picked element opens the Element column; until
+  then it took **Edit shape…**, now hidden here). A Repeat cell draws as
   Contain while it lasts (O3). The Symbol's Palette and shading hide meanwhile. On exit a changed Component is saved as
   `‹name› ′` (or, again, the entry this Symbol's last edit made while `componentUsage` finds it only in this Symbol's
   cells) and every cell of this Symbol that drew the old one draws it; other Symbols keep the original. Notice: *Saved to
