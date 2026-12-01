@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <!-- Size, left–right (FVS free layers' handle, Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §3): one family of cursors, a thin black
+       line on a white outline, as the system's own cursors, whatever the theme (ledger §3). Hotspot 12 12. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4.5 12h15M7.5 9 4.5 12l3 3M16.5 9l3 3-3 3" stroke="#fff" stroke-width="4"/>
+    <path d="M4.5 12h15M7.5 9 4.5 12l3 3M16.5 9l3 3-3 3" stroke="#000" stroke-width="1.5"/>
+  </g>
+</svg>

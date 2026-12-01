@@ -1553,8 +1553,9 @@ sheet, any size, any turn, over or under the cells.
   (one layer: its own box, turned with it; several: the box around them all), an HTML layer over the sheet, never in the
   export, on the light tokens of the work sheet in both themes. Drag inside = move (⇧ along one axis); a corner grip =
   size from the opposite corner (⇧ keeps the proportion; ⌥ held during the drag sizes from the centre — ⌥ at the press
-  pans the board); just outside a corner = turn (Diego: as Figma; ⇧ in 15° steps), with the turn cursor
-  `fvs/cursor-rotate.svg`. The arrow keys nudge by 1 % of the sheet (⇧ 10 %) before the board's own sheet nudge; a
+  pans the board); just outside a corner = turn (Diego: as Figma; ⇧ in 15° steps). Its lines are 1 px in the blue of
+  the sheet's % labels (`--track-accent`; Diego, Dec 1, 2026) and its cursors one family of its own
+  (`fvs/cursor-rotate.svg`, `fvs/cursor-resize-*.svg`). The arrow keys nudge by 1 % of the sheet (⇧ 10 %) before the board's own sheet nudge; a
   double press on the box edits the layer in context. The sheet redraws once per frame during a drag; Undo keeps the
   gesture as one settled edit.
 - **Photo or SVG layers** (step 3): **Add photo or SVG…** in the Symbol floatbar (off with no grid) puts a file of your

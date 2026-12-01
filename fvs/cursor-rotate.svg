@@ -1,10 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-  <!-- The free layers' turn cursor (FVS, Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §3): black on a white outline, as the
-       system's own cursors, whatever the theme. Hotspot 12 12. -->
+  <!-- Turn (FVS free layers' handle, Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §3): one family of cursors, a thin black
+       line on a white outline, as the system's own cursors, whatever the theme (ledger §3). Hotspot 12 12. -->
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M6.5 15.5A6.5 6.5 0 1 1 15.5 17.5" stroke="#fff" stroke-width="4.5"/>
-    <path d="M15.5 13.5v4h4" stroke="#fff" stroke-width="4.5"/>
-    <path d="M6.5 15.5A6.5 6.5 0 1 1 15.5 17.5" stroke="#000" stroke-width="1.75"/>
-    <path d="M15.5 13.5v4h4" stroke="#000" stroke-width="1.75"/>
+    <path d="M6.5 16.5A10 10 0 0 1 16.5 6.5M4 13.8l2.5 2.9 2.7-2.7M13.8 4l2.9 2.5-2.7 2.7" stroke="#fff" stroke-width="4"/>
+    <path d="M6.5 16.5A10 10 0 0 1 16.5 6.5M4 13.8l2.5 2.9 2.7-2.7M13.8 4l2.9 2.5-2.7 2.7" stroke="#000" stroke-width="1.5"/>
   </g>
 </svg>
