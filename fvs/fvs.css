@@ -795,7 +795,7 @@
     position: absolute; width: var(--hit-min); height: var(--hit-min); scale: var(--k);
     translate: calc(-50% + var(--u) * var(--hit-min) * var(--k)) calc(-50% + var(--v) * var(--hit-min) * var(--k));   /* past the grip's own reach, at any zoom */
   }
-  .fvs-free-handle__turn, body.fvs-free-dragging[data-free-act="turn"], body.fvs-free-dragging[data-free-act="turn"] * { cursor: url("cursor-rotate.svg") 12 12, alias; }
+  .fvs-free-handle__turn, body.fvs-free-dragging[data-free-act="turn"], body.fvs-free-dragging[data-free-act="turn"] * { cursor: url("cursor-rotate.svg") 12 12, grab; }
   .fvs-free-handle__grip.is-nwse, body.fvs-free-dragging[data-free-act="nwse"], body.fvs-free-dragging[data-free-act="nwse"] * { cursor: url("cursor-resize-nwse.svg") 12 12, nwse-resize; }
   .fvs-free-handle__grip.is-nesw, body.fvs-free-dragging[data-free-act="nesw"], body.fvs-free-dragging[data-free-act="nesw"] * { cursor: url("cursor-resize-nesw.svg") 12 12, nesw-resize; }
   .fvs-free-handle__grip.is-ew, body.fvs-free-dragging[data-free-act="ew"], body.fvs-free-dragging[data-free-act="ew"] * { cursor: url("cursor-resize-ew.svg") 12 12, ew-resize; }
