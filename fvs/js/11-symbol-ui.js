@@ -27,7 +27,7 @@ import {
   LIBRARY, buildComponentSVGWithPaper, fillPaper, hexKey, libraryNames
 } from './engine/07-library.js';
 import {
-  STORY_SAFE, getSymbolGrid, isStoryCanvas, polyOrient, snapPose, symbolCanvasOf, symbolFrame, symbolHasContent, withPlacementDefaults
+  STORY_SAFE, cellClips, getSymbolGrid, isStoryCanvas, polyOrient, snapPose, symbolCanvasOf, symbolFrame, symbolHasContent, withPlacementDefaults
 } from './engine/08-symbol-grid.js';
 import {
   buildSymbolSVG, cellOverflowInfo, cellSpanMode, currentSpanLayout, drawSymbolCanvas, symbolLattice
@@ -704,7 +704,7 @@ export const SYMBOL_CELLS = {
   colors: () => state.colors,
   apply: patch => applyToSelection(patch),
   refresh: () => renderCellPropertiesPanel(),
-  overflow: () => !state.symbolClipEnabled && cellOverflowInfo(Math.min(...state.symbolSelection)),
+  overflow: () => { const i = Math.min(...state.symbolSelection); return !cellClips(state.symbolCells[i]) && cellOverflowInfo(i); },
   // no choose(): the Symbol step has no Choose content window (Oct 28, 2026) — the Library rail places content
   lock: true,
   spans: true,   // the Cells row: a Component over several cells (Compose places its own way)

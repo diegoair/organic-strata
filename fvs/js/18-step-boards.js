@@ -44,7 +44,7 @@ import {
 } from './11-symbol-ui.js';
 import { ANCHOR_POSITIONS, buildSymbolLibraryEntry, symbolEntryThumbSVG } from './engine/11-symbol-ui.js';
 import { emptySymbolCell, symbolCanvasOf, withPlacementDefaults } from './engine/08-symbol-grid.js';
-import { applySymbolCanvasToUI, syncOverlapSection } from './08-symbol-grid.js';
+import { applySymbolCanvasToUI, guardOff, setOff, syncOverlapSection } from './08-symbol-grid.js';
 import { renderSuggestGallery, renderSymbolPool } from './10-suggest.js';
 import { showGroundControls } from './04-appearance.js';
 import {
@@ -894,7 +894,7 @@ function openChooseForCells() {
 // withCellPlace draws them; absent = as before).
 const ceCells = () => state.componentEditCells || [];
 const cePicked = () => [...rt.cePicked].filter(i => ceCells()[i]);
-const ceTargets = () => (rt.cePicked.size ? cePicked() : ceCells().map((_, i) => i));
+const ceTargets = () => cePicked();   // Fit / Anchor: the picked cells only — every cell only when every cell is picked (Dec 1, 2026, one rule with the Symbol)
 // what the Symbol block reads, from a Component cell
 function ceView(c) {
   const sd = state.componentEditDefaultSeed || {};
@@ -985,17 +985,17 @@ export function syncCeCellProps() {
 const CE_FITS = ['contain', 'fill', 'cover', 'fixed'];
 function syncCeFitAnchor() {
   const t = ceTargets().map(i => ceCells()[i]).filter(c => !c.empty), n = rt.cePicked.size;
-  const who = n ? `${n} selected cell${n === 1 ? '' : 's'}` : 'all cells', none = !t.length;
+  const none = !t.length, why = n ? ' — nothing to fit (empty)' : ' — select cells first (⌘A selects every cell)', lab = name => (n ? `${name} · ${n} selected cell${n === 1 ? '' : 's'}` : name) + (none ? why : '');
   const shared = fn => (t.length && t.every(c => fn(c) === fn(t[0])) ? fn(t[0]) : null);
   const fit = shared(c => c.fitMode || 'contain'), ax = shared(c => c.anchorX || 0), ay = shared(c => c.anchorY || 0);
   CE_FITS.forEach(f => {
     const b = ctrl('btn-ce-fit-' + f);
     b.setAttribute('aria-pressed', String(fit === f));
-    b.setAttribute('aria-label', b.dataset.fitName + ' · ' + who + (none ? ' — nothing to fit (empty)' : ''));
-    b.disabled = none;
+    b.setAttribute('aria-label', lab(b.dataset.fitName));
+    setOff(b, none, !n);
   });
-  ctrl('btn-ce-anchor').setAttribute('aria-label', 'Anchor · ' + who);
-  ctrl('btn-ce-anchor').disabled = none;
+  ctrl('btn-ce-anchor').setAttribute('aria-label', lab('Anchor'));
+  setOff(ctrl('btn-ce-anchor'), none, !n);
   ctrl('ce-anchor-grid').querySelectorAll('.fvs-flyout__tool').forEach(b => { b.dataset.on = String(ax != null && ay != null && +b.dataset.ax === ax && +b.dataset.ay === ay); });
   const mark = ax != null && ay != null ? `<circle cx="${8 + ax * 3}" cy="${8 + ay * 3}" r="1.5" fill="currentColor"/>` : '<path d="M6 8h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>';
   ctrl('ico-ce-anchor').innerHTML = '<rect x="2.5" y="2.5" width="11" height="11" rx="1" stroke="currentColor" stroke-width="1.3"/>' + mark;
@@ -1009,6 +1009,7 @@ CE_FITS.forEach(f => ctrl('btn-ce-fit-' + f).addEventListener('click', () => {
   ceWrite(ceTargets(), patch);
   syncCeCellProps();
 }));
+guardOff(ctrl('btn-ce-anchor'));   // before the popover's own click (capture)
 const ceAnchorPop = Organica.popover(ctrl('btn-ce-anchor'), ctrl('ce-anchor-popover'));
 ctrl('ce-anchor-grid').innerHTML = ANCHOR_POSITIONS.map(([ax, ay]) =>
   `<button type="button" class="fvs-flyout__tool" data-on="false" data-ax="${ax}" data-ay="${ay}" aria-label="Anchor ${ax < 0 ? 'left' : ax > 0 ? 'right' : 'centre'} ${ay < 0 ? 'top' : ay > 0 ? 'bottom' : 'middle'}"><span></span></button>`).join('');

@@ -385,6 +385,10 @@ export function symbolLook(grid) {
   if (o.blend === 'shared') return { shared: true };
   return { interleave: o.blend === 'normal', multiply: o.blend === 'multiply' };
 }
+// Clip to cell per cell (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §2): a cell's own `clip` (true / false), else the
+// Symbol's value (state.symbolClipEnabled — the default: a saved Symbol's, a new polygon grid's), so a Symbol with no
+// `cell.clip` draws as before.
+export const cellClips = cell => !!cell && (cell.clip != null ? !!cell.clip : !!state.symbolClipEnabled);
 // Overlap: each cell's content grows past its cell, about its own centre (aligned Components: see alignedPlacements).
 export function overlapGrowth() { return 1 + Math.max(0, state.symbolOverlap.amount) / 100; }
 // ── The empty Symbol: the panel's grid with every cell empty ──
@@ -451,7 +455,8 @@ export function symbolMedianCellSize() {
   const cells = resolveGridCells(grid);
   return cells.length ? Math.round(median(cells.map(c => Math.min(c.cellW, c.cellH)))) || 100 : 100;
 }
-export const fitTargetIndices = () => (state.symbolSelection.size ? [...state.symbolSelection] : state.symbolCells.map((_, i) => i)).filter(i => state.symbolCells[i]);
+// the selected cells only — every cell only when every cell is selected (⌘A) (Diego, Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §2)
+export const fitTargetIndices = () => [...state.symbolSelection].filter(i => state.symbolCells[i]);
 // The label names the target; a button is pressed only when EVERY target cell holds that value (mixed = none).
 // What a Fit button would write into a cell — the one definition the buttons and their enabled state share.
 export function fitPatch(fitMode) {

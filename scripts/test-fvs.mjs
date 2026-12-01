@@ -41,6 +41,7 @@ const JOBS = {
   'symbol-repeat':      node('test-fvs-symbol-repeat.mjs'),   // Fit › Repeat: a Component's copies along a long cell (Nov 26, 2026, backlog 1.4)
   'symbol-in-context':  node('test-fvs-symbol-in-context.mjs'),   // a Symbol cell's Element edited in place (Nov 30, 2026, docs/FVS-IN-CONTEXT.md)
   'symbol-order':       node('test-fvs-symbol-order.mjs'),   // front / back in a Symbol (Dec 1, 2026, docs/FVS-SYMBOL-CONTROL.md §1)
+  'symbol-clip':        node('test-fvs-symbol-clip.mjs'),   // Fit / Anchor / Clip to cell on the selection, Clip per cell (Dec 1, 2026, docs/FVS-SYMBOL-CONTROL.md §2)
   'symbol-suggest':     node('test-fvs-symbol-suggest.mjs'),   // Suggest / More like this from the Symbol's own contents (Oct 27, 2026)
   'symbol-boards':      node('test-fvs-symbol-boards.mjs'),   // several Symbols on the Symbol board, Delete + Undo, reload, `current` read forward (Oct 27, 2026)
   'zones':              node('test-fvs-zones.mjs'),   // engine/11-zones: named selectors, whenFromCells, applyZones (Oct 27, 2026)

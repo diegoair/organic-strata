@@ -197,6 +197,9 @@
 /* On state: a pressed toggle keeps its own wash (the travelling pill is hover / open only). Hovering a
    pressed button stacks the two — a darker pressed-hover, never the state flickering off. */
 .org-floatbar__btn[aria-pressed="true"] { background: var(--pane-thumb); }
+/* Mixed (Dec 1, 2026 — FVS Clip to cell over a selection where only some cells clip; ledger): the full glyph, no wash —
+   between off (the glyph dimmed) and on (the wash). */
+.org-floatbar__btn[aria-pressed="mixed"] > svg, .org-floatbar__btn[aria-pressed="mixed"] > span { opacity: 1; }
 /* .is-stale — "clicking makes something new": the settings changed since this action last ran (FVS's Generate
    components, Oct 15, 2026 — O-74). A dot on the top-right corner (::before — ::after is the tooltip), in --active (green);
    the accessible name says it too ("… — the rule changed"). It fades in at --dur-fast (1 ms under reduced motion). */

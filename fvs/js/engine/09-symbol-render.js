@@ -26,7 +26,7 @@ import {
   LIBRARY, fillPaper, isPaperNone
 } from './07-library.js';
 import {
-  alignedPlacements, getSymbolGrid, overlapGrowth, symbolFrame, symbolLook, withPlacementDefaults
+  alignedPlacements, cellClips, getSymbolGrid, overlapGrowth, symbolFrame, symbolLook, withPlacementDefaults
 } from './08-symbol-grid.js';
 import { provide } from '../hooks.js';
 // Names earlier files reach at run time (hooks.*) — live getters.
@@ -553,7 +553,7 @@ export function symbolSVGFromItems(items) {
   // out the same hair) decides where it stops, so neighbours overlap instead of leaving a seam. Unclipped there is
   // nothing to stop it — the Symbol's reach and the nested Component's add up, and every cell is drawn about 0.2%
   // of the page too large, over its neighbours and past the grid. So unclipped content is drawn at its true size.
-  const bleed = state.symbolClipEnabled ? symbolBleed(F) : 0, centers = resolveGridCells(grid);
+  const B0 = symbolBleed(F), bleedOf = it => (cellClips(state.symbolCells[it.index]) ? B0 : 0), centers = resolveGridCells(grid);
   // A cell's own Paper the same colour as the Symbol's, under a Symbol Paper pattern, is not painted (Oct 27, 2026 — Diego:
   // "su symbol ho provato a cambiare il pattern ma non lo visualizza"): it adds nothing but covers the Symbol's pattern
   // (a photo, an Element tile, lines), so a Symbol full of Components hid it everywhere. A different Paper stays its own.
@@ -595,7 +595,7 @@ export function symbolSVGFromItems(items) {
     for (const k of kinds.filter(q => q.fall === 'paper')) for (const it of items) {
       if (it.type === 'seed') casts += castSeed(it, k);
       else if (it.type === 'component') {
-        const geo = SEED_TYPES[it.nestedSeed.type].geometry(it.nestedSeed), nb = nestedBleed(it, bleed);
+        const geo = SEED_TYPES[it.nestedSeed.type].geometry(it.nestedSeed), nb = nestedBleed(it, bleedOf(it));
         const m = it.nestedItems.filter(ni => !ni.empty).map(ni => castNested(it, ni, k, geo, null, nb)).join('');
         if (m) casts += `<g transform="${nestedTf(it)}">${m}</g>`;
       }
@@ -620,7 +620,7 @@ export function symbolSVGFromItems(items) {
     } else {
       const geo = SEED_TYPES[it.nestedSeed.type].geometry(it.nestedSeed);
       const nhx = it.nestedW / 2, nhy = it.nestedH / 2;
-      const nBleed = nestedBleed(it, bleed);
+      const nBleed = nestedBleed(it, bleedOf(it));
       // As on the Component step (Oct 12, 2026): the Component's layers drawn layer by layer — and, with no Overlap look,
       // across the whole Symbol (pass j of every cell before pass j+1) — and its own Clip to cell cutting each of its cells
       // within the Component: always (it looks as on its own step); across the Symbol's cells only with no Overlap look —
@@ -700,8 +700,8 @@ export function symbolSVGFromItems(items) {
     // referenced as a clipPath instead. Off restores the pre-feature
     // free-overflow behaviour (a deliberate bleed effect stays possible).
     let clipAttr = '';
-    if ((state.symbolClipEnabled || (it.region && it.region.cut)) && cellPts) {   // a cut block (Cells › Its grid size) always stops at its cells
-      const o = bleedCellOutline(grid, rawCell, F, CLIP_REACH * bleed);
+    if ((cellClips(state.symbolCells[it.index]) || (it.region && it.region.cut)) && cellPts) {   // a cut block (Cells › Its grid size) always stops at its cells
+      const o = bleedCellOutline(grid, rawCell, F, CLIP_REACH * bleedOf(it));
       const clipShape = o.poly ? `<polygon points="${o.poly.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' ')}"/>`
         : `<rect x="${o.x.toFixed(2)}" y="${o.y.toFixed(2)}" width="${o.w.toFixed(2)}" height="${o.h.toFixed(2)}"/>`;
       defs += `<clipPath id="clip-cell-${it.index}-${drawId}">${clipShape}</clipPath>`;
@@ -712,7 +712,7 @@ export function symbolSVGFromItems(items) {
     if (c && it.type !== 'missing') {
       const ox = F.bx + c.cx, oy = F.by + c.cy;
       const wrapK = k => m => `<g transform="translate(${ox.toFixed(2)},${oy.toFixed(2)}) scale(${k.kx.toFixed(5)},${k.ky.toFixed(5)}) translate(${(-ox).toFixed(2)},${(-oy).toFixed(2)})">${m}</g>`;
-      const wrap = wrapK(cellBleed(c, bleed));
+      const wrap = wrapK(cellBleed(c, bleedOf(it)));
       cellMarkup = wrap(cellMarkup);
       if (groundMarkup) groundMarkup = wrapK(cellBleed(c, symbolBleed(F)))(groundMarkup);
       // the papers painted under all ink always reach past the cell (Oct 26, 2026 — Diego: a 1 px line between every cell
@@ -757,16 +757,16 @@ function drawSymbolCanvasBody(ctx) {
   paintPaperPatternCanvas(ctx, F.w, F.h);
   if (!grid) return;
   const items = buildSymbolItems().filter(Boolean), ownOrder = items.some(it => it.z);   // Front / back: cell by cell
-  const bleed = state.symbolClipEnabled ? symbolBleed(F) : 0, centers = resolveGridCells(grid);   // see symbolSVGFromItems
+  const B0 = symbolBleed(F), bleedOf = it => (cellClips(state.symbolCells[it.index]) ? B0 : 0), centers = resolveGridCells(grid);   // see symbolSVGFromItems
   const look = symbolLook(grid);
   // "Clip to cell" mirror of buildSymbolSVG()'s <clipPath> (the same bled outline)
   // and the same bled content, so preview/PNG and SVG export can't disagree.
-  const enter = (it, d = bleed, noClip) => {   // d: how far past the cell it reaches — the papers under all ink always symbolBleed (see symbolSVGFromItems)
+  const enter = (it, d = bleedOf(it), noClip) => {   // d: how far past the cell it reaches — the papers under all ink always symbolBleed (see symbolSVGFromItems)
     const rawCell = (it.region && it.region.raw) || grid.cells[it.index];   // a spanning Component: its whole block
-    const clipping = !noClip && (state.symbolClipEnabled || (it.region && it.region.cut)) && rawCell;
+    const clipping = !noClip && (cellClips(state.symbolCells[it.index]) || (it.region && it.region.cut)) && rawCell;
     ctx.save();
     if (clipping) {
-      const o = bleedCellOutline(grid, rawCell, F, CLIP_REACH * bleed);
+      const o = bleedCellOutline(grid, rawCell, F, CLIP_REACH * bleedOf(it));
       ctx.beginPath();
       if (o.poly) { o.poly.forEach((p, i) => (i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]))); ctx.closePath(); }
       else ctx.rect(o.x, o.y, o.w, o.h);
@@ -840,10 +840,10 @@ function drawSymbolCanvasBody(ctx) {
   if (kinds) {
     for (const k of kinds.filter(q => q.fall === 'paper')) for (const it of items) {
       if (it.type !== 'seed' && it.type !== 'component') continue;
-      enter(it, bleed, true);
+      enter(it, bleedOf(it), true);
       if (it.type === 'seed') castSeedCanvas(ctx, it, k);
       else {
-        const geo = SEED_TYPES[it.nestedSeed.type].geometry(it.nestedSeed), nb = nestedBleed(it, bleed);
+        const geo = SEED_TYPES[it.nestedSeed.type].geometry(it.nestedSeed), nb = nestedBleed(it, bleedOf(it));
         const prevOverride = live.appearanceOverride, prevInks = live.inkPaletteOverride;
         live.appearanceOverride = { ...DEFAULT_APPEARANCE, ...(it.nestedAppearance || {}) };
         if (it.nestedColors && it.nestedColors.length) live.inkPaletteOverride = it.nestedColors;
@@ -919,7 +919,7 @@ function drawSymbolCanvasBody(ctx) {
         withEntryInks(it.nestedColors, () => withAppearance(it.nestedAppearance, () => paintPaperPatternCanvas(g, it.nestedW, it.nestedH, true)));
         g.restore();
       }
-      const nBleed = nestedBleed(it, bleed);
+      const nBleed = nestedBleed(it, bleedOf(it));
       const prevOverride = live.appearanceOverride, prevInks = live.inkPaletteOverride;
       live.appearanceOverride = { ...DEFAULT_APPEARANCE, ...(it.nestedAppearance || {}) };
       if (it.nestedColors && it.nestedColors.length) live.inkPaletteOverride = it.nestedColors;
@@ -958,7 +958,7 @@ function drawSymbolCanvasBody(ctx) {
     if (!passes[j]) continue;
     enter(it);
     ctx.save(); nestedFrame(it);
-    const nhx = it.nestedW / 2, nhy = it.nestedH / 2, nBleed = nestedBleed(it, bleed);
+    const nhx = it.nestedW / 2, nhy = it.nestedH / 2, nBleed = nestedBleed(it, bleedOf(it));
     const prevOverride = live.appearanceOverride, prevInks = live.inkPaletteOverride;
     live.appearanceOverride = { ...DEFAULT_APPEARANCE, ...(it.nestedAppearance || {}) };
     if (it.nestedColors && it.nestedColors.length) live.inkPaletteOverride = it.nestedColors;

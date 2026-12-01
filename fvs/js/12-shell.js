@@ -5,6 +5,7 @@ import { rt } from './rt.js';
 import {
   DEFAULT_COLOR_RULE, live, pv, state, val
 } from './engine/00-core.js';
+import { cellClips } from './engine/08-symbol-grid.js';
 import {
   BASE_GEOMETRY, CELL_SHAPES, SEED_TYPES, elementBox, frameDims, shapeHasCorners
 } from './engine/01-geometry.js';
@@ -58,7 +59,7 @@ import {
   renderLayersUI, renderLibrary, restoreComponentElementState, syncColourGroupRules, layersChanged
 } from './07-library.js';
 import {
-  buildEmptySymbolGrid, buildFitAllAnchorGrid, exportFvsGrid, handleSymbolGridUpload, runComponentArrival, syncFitAnchorUI
+  buildEmptySymbolGrid, buildFitAllAnchorGrid, exportFvsGrid, handleSymbolGridUpload, runComponentArrival, setOff, syncFitAnchorUI, syncOverlapSection
 } from './08-symbol-grid.js';
 import {
   generateSymbolCells, renderSymbolPool
@@ -796,10 +797,17 @@ ctrl('file-loom-grid').addEventListener('change', e => {
 // The floatbar's View toggles. Three are preview overlays (state.symbolView); Clip to cell is the Symbol's own
 // setting (state.symbolClipEnabled — it is in the export and saved with the Symbol), kept in the same row
 // because it is switched the same way.
+// Clip to cell (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §2): per cell, on the selected cells only (⌘A = every cell);
+// pressed when every selected cell with content clips, "mixed" when some do, off with nothing selected.
+const clipTargets = () => [...state.symbolSelection].map(i => state.symbolCells[i]).filter(c => c && c.source !== 'empty');
 export function syncSymbolViewUI() {
   document.querySelectorAll('#fb-symbol-actions [data-view]').forEach(b => {
     const k = b.dataset.view;
-    b.setAttribute('aria-pressed', String(!!(k === 'clip' ? state.symbolClipEnabled : state.symbolView[k])));
+    if (k !== 'clip') { b.setAttribute('aria-pressed', String(!!state.symbolView[k])); return; }
+    const n = state.symbolSelection.size, t = clipTargets(), on = t.filter(cellClips).length;
+    b.setAttribute('aria-pressed', !t.length ? 'false' : on === t.length ? 'true' : on ? 'mixed' : 'false');
+    setOff(b, !t.length, !n);
+    b.setAttribute('aria-label', !n ? 'Clip to cell — select cells first (⌘A selects every cell)' : `Clip to cell · ${n} selected cell${n === 1 ? '' : 's'}${t.length ? '' : ' — nothing to clip (empty)'}`);
   });
 }
 ctrl('btn-component-view-guides').addEventListener('click', e => {
@@ -820,7 +828,7 @@ ctrl('btn-component-view-outline').addEventListener('click', e => {
 });
 document.querySelectorAll('#fb-symbol-actions [data-view]').forEach(b => b.addEventListener('click', () => {
   const k = b.dataset.view;
-  if (k === 'clip') state.symbolClipEnabled = !state.symbolClipEnabled;
+  if (k === 'clip') { const t = clipTargets(); if (!t.length) return; const all = t.every(cellClips); applyToSelection({ clip: !all }); syncOverlapSection(); }   // from mixed: every one on; the Overlap note counts the clipped cells
   else state.symbolView[k] = !state.symbolView[k];
   syncSymbolViewUI();
   renderSymbolCanvasOnly();

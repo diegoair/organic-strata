@@ -8,6 +8,7 @@ import { rt } from './rt.js';
 import { hooks, provide } from './hooks.js';
 import { bindCellProps, cellPropsHTML, openCellContentOverlay, syncCellProps, syncStartSegs } from './11-symbol-ui.js';
 import { setTier, syncExportButton } from './12-shell.js';
+import { guardOff, setOff } from './08-symbol-grid.js';
 import { syncRailTier } from './15-export-library-view.js';
 import { exportablePhotoSVG } from './04-appearance.js';
 import { RHYTHM_DEFAULTS } from './engine/03-rules.js';
@@ -1803,24 +1804,26 @@ function buildComposeFloatbar() {
     <button class="org-floatbar__btn" id="btn-fgc-view-outline" aria-pressed="false" aria-label="Show grid">${Organica.icons.get('fvs-grid')}</button>
     <button class="org-floatbar__btn" id="btn-fgc-view-clip" aria-pressed="true" aria-label="Clip to cell">${Organica.icons.get('fvs-clip')}</button></span>
     <span class="org-floatbar__sep" aria-hidden="true"></span>`);
+  guardOff(ctrl('btn-fgc-anchor'));   // before the popover's own click (capture)
   const pop = Organica.popover(ctrl('btn-fgc-anchor'), ctrl('fgc-anchor-popover'));
   FITS.forEach(([k]) => ctrl('btn-fgc-fit-' + k).addEventListener('click', () => {
-    if (!composing) return; const all = !composing.sel.size, first = COMPOSE_CELLS.first();
-    COMPOSE_CELLS.apply({ fitMode: k, ...(k === 'cover' ? { coverAxis: 'auto' } : k === 'fixed' ? { fixedSize: first.fixedSize || 100 } : {}) }, all); renderComposeInspector();
+    if (!composing || !composing.sel.size) return; const first = COMPOSE_CELLS.first();   // the selection only (Dec 1, 2026)
+    COMPOSE_CELLS.apply({ fitMode: k, ...(k === 'cover' ? { coverAxis: 'auto' } : k === 'fixed' ? { fixedSize: first.fixedSize || 100 } : {}) }, false); renderComposeInspector();
   }));
-  ctrl('fgc-anchor-popover').addEventListener('click', e => { const b = e.target.closest('[data-ax]'); if (!b || !composing) return; COMPOSE_CELLS.apply({ anchorX: +b.dataset.ax, anchorY: +b.dataset.ay }, !composing.sel.size); pop.close(); renderComposeInspector(); });
+  ctrl('fgc-anchor-popover').addEventListener('click', e => { const b = e.target.closest('[data-ax]'); if (!b || !composing) return; if (!composing.sel.size) return; COMPOSE_CELLS.apply({ anchorX: +b.dataset.ax, anchorY: +b.dataset.ay }, false); pop.close(); renderComposeInspector(); });
   ctrl('btn-fgc-view-outline').addEventListener('click', e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); ctrl('fg-compose-stage').classList.toggle('is-outlined', on); });
   ctrl('btn-fgc-view-clip').addEventListener('click', () => { const fig = composing && NC.findNode(ctl.model, composing.fig); if (!fig) return; fig.params.clip = fig.params.clip === false; ctl.touch(fig.id); ctl.commit('compose'); save(); syncComposeFloatbar(); });
 }
 function syncComposeFloatbar() {
   if (!composing || !ctrl('btn-fgc-fit-contain')) return;
   const f = figureValue(composing.fig), cs = (f && f.compose && f.compose.cells) || [], n = composing.sel.size;
-  const who = n ? `${n} selected cell${n === 1 ? '' : 's'}` : 'all cells', idx = n ? [...composing.sel] : cs.map((_, i) => i);
+  const idx = [...composing.sel];   // the selection only (Dec 1, 2026 — one rule with the Symbol)
   const cells = idx.map(i => cs[i]).filter(c => c && c.source !== 'empty'), nothing = !cells.length;
+  const lab = name => (n ? `${name} · ${n} selected cell${n === 1 ? '' : 's'}` : name) + (nothing ? (n ? ' — nothing to fit (empty)' : ' — select cells first (⌘A selects every cell)') : '');
   const shared = fn => cells.length && cells.every(c => fn(c) === fn(cells[0])) ? fn(cells[0]) : null;
   const fit = shared(c => c.fitMode || 'contain'), ax = shared(c => c.anchorX || 0), ay = shared(c => c.anchorY || 0);
-  FITS.forEach(([k]) => { const b = ctrl('btn-fgc-fit-' + k); b.setAttribute('aria-pressed', String(fit === k)); b.setAttribute('aria-label', `${b.dataset.fitName} · ${who}${nothing ? ' — nothing to fit (empty)' : ''}`); b.disabled = nothing; });
-  const a = ctrl('btn-fgc-anchor'); a.setAttribute('aria-label', 'Anchor · ' + who + (nothing ? ' — nothing to fit (empty)' : '')); a.disabled = nothing;
+  FITS.forEach(([k]) => { const b = ctrl('btn-fgc-fit-' + k); b.setAttribute('aria-pressed', String(fit === k)); b.setAttribute('aria-label', lab(b.dataset.fitName)); setOff(b, nothing, !n); });
+  const a = ctrl('btn-fgc-anchor'); a.setAttribute('aria-label', lab('Anchor')); setOff(a, nothing, !n);
   ctrl('fgc-anchor-popover').querySelectorAll('[data-ax]').forEach(b => { b.dataset.on = String(ax != null && ay != null && +b.dataset.ax === ax && +b.dataset.ay === ay); });
   ctrl('ico-fgc-anchor').innerHTML = '<rect x="2.5" y="2.5" width="11" height="11" rx="1" stroke="currentColor" stroke-width="1.3"/>' + (ax != null && ay != null ? `<circle cx="${8 + ax * 3}" cy="${8 + ay * 3}" r="1.5" fill="currentColor"/>` : '<path d="M6 8h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>');
   const fig = NC.findNode(ctl.model, composing.fig); ctrl('btn-fgc-view-clip').setAttribute('aria-pressed', String(!fig || fig.params.clip !== false));
@@ -1870,6 +1873,10 @@ function initCompose() {
     }
     const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
     if (mod && (k === 'z' || k === 'y')) { e.preventDefault(); e.stopPropagation(); (k === 'y' || e.shiftKey) ? ctl.redo() : ctl.undo(); drawCompose(); renderComposeInspector(); return; }
+    if (mod && k === 'a') {   // ⌘A: every cell — Fit / Anchor act on the selection only (Dec 1, 2026), so this is "all"
+      const f = figureValue(composing.fig), ctxs = f && f.compose ? f.compose.ctxs : [];
+      e.preventDefault(); e.stopPropagation(); composing.when = null; composing.sel = new Set(ctxs.map(c => c.index)); drawCompose(); renderComposeInspector(); announceSelection(); return;
+    }
     const cell = e.target.closest && e.target.closest('#fg-compose-stage .fg-cell');
     if (cell) {   // the keyboard path: arrows move between cells, Space / Enter select (Shift / ⌘ add)
       const f = figureValue(composing.fig), ctxs = f && f.compose ? f.compose.ctxs : [], i = +cell.dataset.i, c = ctxs[i];

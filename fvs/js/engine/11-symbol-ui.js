@@ -17,7 +17,7 @@ import {
   LIBRARY
 } from './07-library.js';
 import {
-  emptySymbolCell, getSymbolGrid, symbolFrame
+  cellClips, emptySymbolCell, getSymbolGrid, symbolFrame
 } from './08-symbol-grid.js';
 import {
   buildSymbolItems, buildSymbolSVG, cellOverflowInfo, symbolCellBoxes, symbolSpanLayout
@@ -317,12 +317,12 @@ export function buildEmptyCellHitsSVG() {
 // docs already state (clipping already makes the question moot).
 export function buildOverflowOutlineSVG() {
   const grid = getSymbolGrid();
-  if (!grid || state.symbolClipEnabled) return '';
+  if (!grid) return '';   // per cell: a cell that clips is skipped (Dec 1, 2026)
   const F = symbolFrame(grid);
   const resolvedCells = symbolCellBoxes(grid), L = symbolSpanLayout(grid, state.symbolCells);
   let s = '<g fill="none" stroke="var(--danger)" stroke-width="2.5" stroke-dasharray="5 3">';
   grid.cells.forEach((c0, i) => {
-    if (!cellOverflowInfo(i, resolvedCells)) return;
+    if (cellClips(state.symbolCells[i]) || !cellOverflowInfo(i, resolvedCells)) return;
     const c = L.region[i] ? L.region[i].raw : c0;
     if (grid.cellShape === 'polygon') {
       const pts = c.points.map(p => `${F.X(p[0]).toFixed(2)},${F.Y(p[1]).toFixed(2)}`).join(' ');
@@ -347,12 +347,12 @@ export function buildOverflowOutlineSVG() {
 // is on — that's exactly when the crop is otherwise invisible.
 export function buildCoverCropPreviewSVG() {
   const grid = getSymbolGrid();
-  if (!grid || !state.symbolClipEnabled) return '';
+  if (!grid || !state.symbolCells.some(cellClips)) return '';   // the cells that clip (Dec 1, 2026)
   const library = LIBRARY.read();
   const items = buildSymbolItems();
   let s = '<g fill="none" stroke="var(--tool)" stroke-width="1" stroke-dasharray="2 2" opacity="0.6">';
   state.symbolCells.forEach((cell, i) => {
-    if (cell.fitMode !== 'cover') return;
+    if (cell.fitMode !== 'cover' || !cellClips(cell)) return;
     const it = items.find(x => x.index === i);   // by cell, not by place: the list skips empty cells and follows the order
     if (!it || it.type === 'missing') return;
     let natural = 100;

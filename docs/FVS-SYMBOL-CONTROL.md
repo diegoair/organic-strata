@@ -136,3 +136,110 @@ up / down arrows** (`arrow-up` / `arrow-down` from `shared/icons.js` before each
 
 A detached Element / Component will need a place in the same stack. With `z` as the Symbol's one ordering key, a free
 layer later joins it (it gets a `z` too) instead of a second, parallel order.
+
+---
+
+## 2. Fit and Clip to cell per cell or per selection
+
+*Planned Dec 1, 2026 (Diego: "Sì, scrivi il piano" — Q1–Q4 answered as proposed); Q5–Q7 answered as proposed ("Sì, costruisci") and built the same day — `docs/FVS.md` §6g.*
+
+### Why
+
+Diego (Nov 30, 2026): *"Voglio poter decidere il clip to cell individuale o sulla selezione, quindi funziona su tutto solo se
+seleziono tutto. lo stesso per stretch, fixed etc etc"*. Fit, Anchor and Clip to cell act on the selected cells; on the whole
+Symbol only when everything is selected (⌘A).
+
+### What exists (Dec 1, 2026)
+
+| Piece | Where | What it does today |
+|---|---|---|
+| Fit (Contain · Stretch · Cover · Repeat · Fixed size · Match cell) | floatbar `#btn-symbol-fit-all-*`; `08-symbol-grid.js` `applyFitToAllCells`, `syncFitAnchorUI`; data `cell.fitMode` (+ `fixedSize`, `coverAxis`) | already per cell in the data; the buttons write the **selection**, or **every cell when nothing is selected** (`fitTargetIndices`, `engine/08-symbol-grid.js:454`; `fitTargetWrite`, `08-symbol-grid.js:414`); the `aria-label` names the target (*Cover · 3 selected cells* / *· all cells*). |
+| Anchor | floatbar `#btn-symbol-anchor` + flyout; `applyAnchorToAllCells`; `cell.anchorX/Y` | the same target rule as Fit. |
+| Clip to cell | floatbar View group `#btn-symbol-view-clip` (`data-view="clip"`), `12-shell.js` `syncSymbolViewUI`; `state.symbolClipEnabled` | **one switch for the whole Symbol**: saved with it (`clipEnabled`), in the export, in the Figure (`first.clip`, `engine/13-figure-engine.js:160`, `engine/16-figure-eval.js:130, 186`); on by default on a new polygon grid (`clipByDefaultForShape`); turned off when Overlap goes above 0 (`onSymbolOverlapInput`). |
+| Clip in the drawing | `engine/09-symbol-render.js` — SVG `symbolSVGFromItems` (:556 bleed, :703 clip path), canvas `drawSymbolCanvas` (:760 bleed, :766 clip) | one `bleed` for every cell: clipped, each content is drawn a hair past its cell and the clip (pushed out twice that) stops it, so neighbours never leave a seam; unclipped, true size. A cut span block (`region.cut`) always clips. |
+| Overlays that read the clip | `engine/11-symbol-ui.js` `buildOverflowOutlineSVG` (:320, off when clipped), the Cover outline (:350, on when clipped); `11-symbol-ui.js:707` the overflow note | per Symbol today. |
+
+### Owner decisions (Diego, Dec 1, 2026 — Q1–Q4 as proposed)
+
+- **Q1 — No selection: Fit, Anchor and Clip to cell are off**, their label saying why (*Select cells — ⌘A selects all*). ⌘A
+  makes them act on every cell.
+- **Q2 — The Symbol's value stays, as the hidden default**: a cell with no own `clip` follows `state.symbolClipEnabled`
+  (saved Symbols, the Figure, the polygon default all unchanged — byte-identical drawings). No migration.
+- **Q3 — Overlap above 0 turns off only the default**; a cell whose Clip was switched on by hand keeps it.
+- **Q4 — The control stays in the floatbar** (the View group's Clip to cell), following the selection; no new panel row.
+
+### The design
+
+**Fit and Anchor (Q1).** `fitTargetIndices` returns the selection only — `[]` with nothing selected. `syncFitAnchorUI`
+already turns every button off with no targets (`nothing`); its reason becomes *Select cells — ⌘A selects all* (copy:
+CONSULT) instead of *— nothing to fit (empty)* when the grid has cells but no selection. `fitTargetWrite` writes the
+selection only (`applyToAllCells` leaves this path). Cell properties' own Fit / Anchor already act on the selection.
+
+**Clip to cell (Q2–Q4).**
+- Data: `cell.clip` — `true` / `false`, absent = the Symbol's `state.symbolClipEnabled`. One reader:
+  `cellClips(cell, it) = (cell.clip ?? state.symbolClipEnabled) || (it.region && it.region.cut)` in the engine, used
+  everywhere the drawing reads `state.symbolClipEnabled` today.
+- Drawing: the bleed becomes per item — `bleedOf(it) = cellClips(…) ? symbolBleed(F) : 0` — in both drawers (the SVG's
+  clip path and `nestedBleed`, the canvas's `enter`). With no `cell.clip` anywhere every value is the one it is today
+  (regression baselines must not move).
+- The button: target = the selection (Q1); pressed when every target clips, `aria-pressed="mixed"` when some do; a press
+  writes `clip: !allClip` on the targets (`applyToSelection`). Off with no selection. It reads and writes the cells only —
+  the hidden Symbol value is set by nothing in the UI any more (new grid: `clipByDefaultForShape`; a saved Symbol: its
+  `clipEnabled`).
+- Overlap (Q3): `onSymbolOverlapInput` keeps turning the default off; cells with `clip: true` keep it. With Overlap > 0
+  and some cells clipped, a one-line note in Overlap & blend says so (copy: CONSULT).
+- Overlays: `buildOverflowOutlineSVG` skips the cells that clip, the Cover outline shows on the cells that clip;
+  `cellOverflowInfo` / the overflow note read the cell.
+- Saved Symbol, board, Figure: `cell.clip` travels with the cells (saved as they are; the Figure's Symbol snapshot copies
+  them); `clipEnabled` stays saved as the default. `carrySymbolCells` copies whole cells, so it repeats with the motif.
+- Undo: a settled edit, as every cell write.
+
+### Order of work — two local commits
+
+1. **Fit and Anchor on the selection only** (small): `fitTargetIndices`, the labels, `fitTargetWrite`; update the suites
+   that press a Fit button with nothing selected (`test-fvs-symbol-*`, boards, regression's UI cases if any — find them
+   with a grep for `btn-symbol-fit-all`).
+2. **Clip per cell** (medium): `cellClips` / `bleedOf` in `engine/09-symbol-render.js`, the overlays, the floatbar button
+   (pressed / mixed / off), Overlap's note; CONSULT brief first, REVIEW before committing, `ds-audit --diff` clean.
+3. Test `scripts/test-fvs-symbol-clip.mjs` (new, in `test-fvs.mjs` + the pre-commit hook):
+   - nothing selected → Fit, Anchor, Clip off, with the reason; ⌘A → on, writing every cell;
+   - Clip on two of four overlapping cells (Overlap 40 %): those two stop at their cell (pixel probe, SVG and PNG), the
+     others spill; the button reads mixed on a selection of one clipped + one not;
+   - a Symbol with no `cell.clip`: SVG byte-identical, the regression baseline unchanged;
+   - Overlap above 0: the default goes off, a cell clipped by hand keeps it;
+   - save → reload, the Figure draws it, Undo takes it back.
+   Then `scripts/test-fvs.sh`.
+4. Docs: `docs/FVS.md` §6 (Fit / Clip targets), this file's status, the DS DOCUMENT pass.
+
+### Risks
+
+- **Seams**: a clipped cell next to an unclipped one — the clipped one overdraws a hair, the other is true size; check by
+  eye on square and polygon grids, both themes' export PNG.
+- **Habit**: with nothing selected the Fit buttons used to act on every cell; now they are off. The label says why, and
+  ⌘A is one key.
+- **Tests** that relied on "no selection = all cells" need a ⌘A first.
+
+### Open questions for Diego
+
+- **Q5 — The Fit / Anchor / Clip state with nothing selected**: off and showing nothing pressed (proposed), or off but
+  showing what most cells have?
+- **Q6 — Clip's mixed look** (from the consult): `aria-pressed="mixed"` is right, but the shared floatbar styles only
+  `"true"`, so mixed looks unpressed. *Proposed*: `.org-floatbar__btn[aria-pressed="mixed"] > svg { opacity: 1 }` — the
+  full glyph, no wash: between off (glyph at 0.6) and on (the wash); no new token; a `#floatbar` entry in
+  `/design-system/`. A shared-component change — Diego's. Alternatives: a glyph swap (as Anchor's dash), or none.
+- **Q7 — Figure Compose and Component Edit** have the same Fit / Anchor buttons with "nothing selected = every cell"
+  (`17-figure-graph.js:1822`, `18-step-boards.js:994`). Follow the selection-only rule too (*proposed*: yes, one rule for
+  one button) or keep theirs?
+
+### Design-system brief (CONSULT, Dec 1, 2026)
+
+- **Labels with nothing selected** — the existing form, name then ` — reason`, and no `· all cells` (it would name a
+  target the button no longer has): *‹Fit name› — select cells first (⌘A selects every cell)*, *Anchor — select cells
+  first (⌘A selects every cell)*, *Clip to cell — select cells first (⌘A selects every cell)* ("Select cells first" and
+  "select every cell" exist already: `17-figure-graph.js:1662`, `12-shell.js:183`). A selection of empty cells keeps
+  *Cover · 2 selected cells — nothing to fit (empty)*.
+- **Mixed**: `aria-pressed="mixed"`; a press from mixed turns every target on (`!allClip`). Look: Q6. Not the `.is-stale`
+  dot (it means "settings changed").
+- **Overlap note**: `<p class="panel-note">` in Overlap & blend, hidden otherwise — *Clip to cell is on for 2 cells —
+  Overlap stops at their edge* (*1 cell* for one).
+- **DOCUMENT after shipping**: UI-COPY:90 (Clip to cell is no longer a whole-Symbol view toggle), the ledger.

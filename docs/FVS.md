@@ -1507,6 +1507,25 @@ Undo: a settled edit (⌘Z).
 - Hard edit in context hides the row; plan and open questions: `docs/FVS-SYMBOL-CONTROL.md` §1. Test
   `scripts/test-fvs-symbol-order.mjs`.
 
+### 6g. Fit, Anchor and Clip to cell on the selection (Dec 1, 2026)
+
+Diego: *"il clip to cell individuale o sulla selezione, quindi funziona su tutto solo se seleziono tutto. lo stesso per
+stretch, fixed etc"* (plan `docs/FVS-SYMBOL-CONTROL.md` §2, Q1–Q7). The floatbar's **Fit** buttons, **Anchor** and **Clip to
+cell** act on the **selected cells only**: with nothing selected they are off, their `aria-label` saying *‹name› — select
+cells first (⌘A selects every cell)*; ⌘A makes them act on every cell (`fitTargetIndices`, `fitTargetWrite`). The same
+rule in Figure Compose (which gets ⌘A) and Component Edit (`ceTargets`).
+- **Clip to cell per cell**: `cell.clip` (`true` / `false`; absent = the Symbol's `state.symbolClipEnabled`, which stays the
+  hidden default — a saved Symbol's `clipEnabled`, a new polygon grid's on). One reader, `cellClips(cell)`
+  (`engine/08-symbol-grid.js`); the drawers take the clip **and** the anti-seam bleed per cell (`bleedOf(it)` in
+  `symbolSVGFromItems` / `drawSymbolCanvas`); the overflow and Cover outlines and the overflow note read the cell. No
+  `cell.clip` anywhere = byte-identical drawings.
+- **The button** (`12-shell.js` `syncSymbolViewUI`): pressed when every selected cell with content clips, `aria-pressed=
+  "mixed"` when some do (shared `floatbar.css`: the full glyph, no wash), off with nothing selected; a press writes
+  `clip: !allClip` on the selection (from mixed: every one on).
+- **Overlap** above 0 turns off only the Symbol's value; cells clipped by hand keep it, and Overlap & blend says *Clip to
+  cell is on for ‹n› cells — Overlap stops at their edge*.
+- Test `scripts/test-fvs-symbol-clip.mjs`.
+
 ## 7. Libraries
 
 The saved Elements, Components and Symbols live in one place: the **Library rail**, the

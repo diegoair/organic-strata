@@ -21,7 +21,7 @@ import {
 } from './engine/07-library.js';
 import {
   GEN_ARRIVE, PX_PER_MM, SYMBOL_CELL_CAP, SYMCANVAS_PRESETS, SYMGRID_GENS, carrySymbolCells, buildFvsGridSVG, cellNaturalSize, symbolGridModel,
-  defaultSymbolCells, emptySymbolCell, fitPatch, fitTargetIndices, getFvsGrid,
+  cellClips, defaultSymbolCells, emptySymbolCell, fitPatch, fitTargetIndices, getFvsGrid,
   getSymbolGrid, readSymgridParams, samePlacement, symbolGenerateBlock, symbolHasAlignedComponents,
   symbolHasContent
 } from './engine/08-symbol-grid.js';
@@ -191,6 +191,8 @@ state.symbolOverlap = { amount: 0, blend: 'under', drawnBy: 'nearest' };
 export function syncOverlapSection() {
   const o = state.symbolOverlap, rg = ctrl('rg-symbol-overlap');
   rg.value = o.amount; ctrl('v-symbol-overlap').textContent = o.amount + '%';
+  { const k = o.amount > 0 ? (state.symbolCells || []).filter(c => c && c.source !== 'empty' && cellClips(c)).length : 0, note = ctrl('symbol-overlap-clip-note');
+    note.hidden = !k; note.textContent = k ? `Clip to cell is on for ${k} cell${k === 1 ? '' : 's'} — Overlap stops at their edge` : ''; }
   const blend = ctrl('sel-symbol-blend'), sharedOk = symbolHasAlignedComponents();
   const so = blend.querySelector('option[value="shared"]');
   so.disabled = !sharedOk; so.title = sharedOk ? '' : 'Only with Components that have a Grid shape, set to Match cell';
@@ -411,9 +413,18 @@ ctrl('btn-symbol-generate').addEventListener('click', () => {
 // on every cell when there is none — one control for both, the label says which.
 // (Cell properties → Fit / Anchor write the same fields, on the selection.)
 rt.symbolAnchorPopover = null;   // the floatbar Anchor popover (set at boot)
-export const fitTargetWrite = patch => (state.symbolSelection.size ? hooks.applyToSelection : hooks.applyToAllCells)(patch);
+export const fitTargetWrite = patch => { if (state.symbolSelection.size) hooks.applyToSelection(patch); };   // the selection only (⌘A = every cell)
+export const SELECT_FIRST = ' — select cells first (⌘A selects every cell)';
+// off: `disabled`; off because nothing is selected — the usual resting state — `aria-disabled`, so the reason stays readable
+// (the floatbar hides a :disabled button's tooltip and takes it out of the tab order) (DS REVIEW, Dec 1, 2026)
+export function setOff(b, off, soft) {
+  if (b.disabled !== (off && !soft)) b.disabled = off && !soft;
+  if (off && soft) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
+}
+// a trigger whose popover must not open while it reads aria-disabled
+export const guardOff = b => b.addEventListener('click', e => { if (b.getAttribute('aria-disabled') === 'true') { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 export function syncFitAnchorUI() {
-  const n = state.symbolSelection.size, who = n ? `${n} selected cell${n === 1 ? '' : 's'}` : 'all cells';
+  const n = state.symbolSelection.size, who = `${n} selected cell${n === 1 ? '' : 's'}`;
   // Fit and Anchor are about a CONTENT in its cell. They read (pressed state, anchor position) and
   // are enabled from the target cells that hold something, and each control is on only when using
   // it would actually change the drawing of at least one of them:
@@ -426,7 +437,8 @@ export function syncFitAnchorUI() {
   const targets = fitTargetIndices().map(i => ({ cell: state.symbolCells[i], box: res[i], nat: cellNaturalSize(state.symbolCells[i], lib), poly: L0.region[i] ? null : cellPolygon(grid, i) })).filter(t => t.box && t.nat);
   const cells = targets.map(t => t.cell);
   const nothing = cells.length === 0;
-  const why = nothing ? (state.symbolGrid ? ' — nothing to fit (empty)' : ' — no grid yet') : '';
+  const why = nothing ? (!state.symbolGrid ? ' — no grid yet' : n ? ' — nothing to fit (empty)' : SELECT_FIRST) : '';
+  const named = (name, rest) => (n ? name + ' · ' + who + rest : name + rest);   // nothing selected: no target to name
   const placeOf = (t, patch) => placeInBox(t.box, t.nat, { ...t.cell, ...(patch || {}) }, t.poly, t.poly ? cellSeedOutline(t.cell) : null);
   const shared = fn => (cells.length && cells.every(c => fn(c) === fn(cells[0])) ? fn(cells[0]) : null);
   const fit = shared(c => c.fitMode || 'contain'), ax = shared(c => c.anchorX || 0), ay = shared(c => c.anchorY || 0);
@@ -438,10 +450,10 @@ export function syncFitAnchorUI() {
     if (f === 'repeat') {
       const none = !nothing && !comps.length, done = !!comps.length && comps.every(t => t.cell.fitMode === 'repeat');
       const off = nothing || none || done, pressed = !nothing && fit === 'repeat';
-      const label = b.dataset.fitName + ' · ' + who + (nothing ? why : none ? ' — Components only' : done ? ' — same result as now' : comps.length < targets.length ? ' — Components only' : '');
+      const label = named(b.dataset.fitName, nothing ? why : none ? ' — Components only' : done ? ' — same result as now' : comps.length < targets.length ? ' — Components only' : '');
       if (b.getAttribute('aria-pressed') !== String(pressed)) b.setAttribute('aria-pressed', String(pressed));
       if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
-      if (b.disabled !== off) b.disabled = off;
+      setOff(b, off, nothing && !n);
       return;
     }
     // Fixed is never "the same": even when it starts at the size the content already has, it changes
@@ -450,17 +462,17 @@ export function syncFitAnchorUI() {
     const aligns = f === 'match' && targets.some(t => t.cell.source === 'component' && lib[t.cell.componentName] && lib[t.cell.componentName].grid && lib[t.cell.componentName].grid.lattice);
     const same = !nothing && f !== 'fixed' && fit !== f && !aligns && targets.every(t => samePlacement(placeOf(t), placeOf(t, patch)));
     if (b.getAttribute('aria-pressed') !== String(fit === f)) b.setAttribute('aria-pressed', String(fit === f));
-    const label = b.dataset.fitName + ' · ' + who + (nothing ? why : same ? ' — same result as now' : '');
+    const label = named(b.dataset.fitName, nothing ? why : same ? ' — same result as now' : '');
     if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
-    if (b.disabled !== (nothing || same)) b.disabled = nothing || same;
+    setOff(b, nothing || same, nothing && !n);
   });
   // Anchor (floatbar button + flyout): the icon is the position itself — a dot in a cell, a dash
   // when the target cells differ.
   const still = !nothing && targets.every(t => samePlacement(placeOf(t, { anchorX: -1, anchorY: -1 }), placeOf(t, { anchorX: 1, anchorY: 1 })));
   const anchorOff = nothing || still;
-  const aLabel = 'Anchor · ' + who + (nothing ? why : still ? ' — no effect: the content is exactly its cell' : '');
+  const aLabel = named('Anchor', nothing ? why : still ? ' — no effect: the content is exactly its cell' : '');
   if (ctrl('btn-symbol-anchor').getAttribute('aria-label') !== aLabel) ctrl('btn-symbol-anchor').setAttribute('aria-label', aLabel);
-  if (ctrl('btn-symbol-anchor').disabled !== anchorOff) ctrl('btn-symbol-anchor').disabled = anchorOff;
+  setOff(ctrl('btn-symbol-anchor'), anchorOff, nothing && !n);
   if (anchorOff && rt.symbolAnchorPopover) rt.symbolAnchorPopover.close();
   ctrl('symbol-fitall-anchor-grid').querySelectorAll('.fvs-flyout__tool').forEach(b => {
     const on = String(ax != null && ay != null && +b.dataset.ax === ax && +b.dataset.ay === ay);
@@ -471,6 +483,7 @@ export function syncFitAnchorUI() {
     : '<path d="M6 8h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>';
   const ico = '<rect x="2.5" y="2.5" width="11" height="11" rx="1" stroke="currentColor" stroke-width="1.3"/>' + mark;
   if (ctrl('ico-symbol-anchor').innerHTML !== ico) ctrl('ico-symbol-anchor').innerHTML = ico;
+  if (hooks.syncSymbolViewUI) hooks.syncSymbolViewUI();   // Clip to cell follows the selection too
 }
 export function applyFitToAllCells(fitMode) {
   if (!state.symbolGrid) return;
@@ -490,6 +503,7 @@ export function applyAnchorToAllCells(ax, ay) {
   fitTargetWrite({ anchorX: ax, anchorY: ay });
   hooks.renderCellPropertiesPanel();
 }
+guardOff(ctrl('btn-symbol-anchor'));
 export function buildFitAllAnchorGrid() {
   const wrap = ctrl('symbol-fitall-anchor-grid');
   wrap.innerHTML = ANCHOR_POSITIONS.map(([ax, ay]) =>
