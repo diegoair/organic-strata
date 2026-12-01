@@ -1,7 +1,7 @@
 # Organica — Design System
 
 > Studio Rann · Organica · Typography, tokens, and the Figma mapping
-> Last updated: December 1, 2026 (DOCUMENT, the compact site menu) — the header's site links and, below 900 px, the compact site menu (`.org-header__nav--links` + `.org-header__menu`, `Organica.popover`) — new section *Header — site links and the compact site menu*, `/design-system/#header`; no token changed. Before: December 1, 2026 (DOCUMENT, FVS free layers + the Selection as icons) — icons **148 drawings** (11 new, `trash` / `mirror` / `mirror-vertical` redrawn suite-wide); the icon-only hover name also on `.org-btn--icon[data-icon-slot]`; the floatbar's `aria-pressed="mixed"`; the **Cursors** rule — all under *Icons, motion tokens and behaviours*; no token changed. Before: December 1, 2026 — `--dim-opacity` (0.3, both themes; FVS edit in context, ledger §2 2026-11-30 O5) named under *Icons, motion tokens and behaviours*. Earlier entries: **Revision history** at the end of this file.
+> Last updated: December 1, 2026 (DOCUMENT, the responsive home) — the breakpoint scale written down (600 · 820 · 900 · 1100, + 768 the tools' gate) — new section *Breakpoints*; the home laid out mobile first, without the mobile gate (ledger §2, §3); no token changed. Earlier entries: **Revision history** at the end of this file.
 >
 > **Source of truth: `shared/tokens.css`** — what the browser runs.
 > `shared/tokens.json` is its mirror for Figma (ledger §2, O-2, Oct 13, 2026);
@@ -680,6 +680,22 @@ The header is one component (`shared/header.css` + `header.js`, live reference `
 
 **Below 900 px the links fold into the compact site menu** (Diego, Dec 1, 2026; ledger §2). `header.js` (`mountLinksMenu`) puts the shared nav button first in the header — `.org-header__nav.org-header__nav--links`, the `menu-icon` hamburger (an X while open), `aria-label="Menu"` — and builds `nav.org-header__menu` from the page's own links. The dropdown is the account menu's (`.org-account__menu` rules extended to `.org-header__menu`: `--panel`, `--border-strong`, the shared open / close motion), anchored left under the button, its links in the display face at `--fs-medium`. Behaviour is `Organica.popover`: one dropdown open at a time (the account menu closes it), Esc closes and returns focus, focus goes to the first link on open; a link click closes it (*How it works* stays on the page), and widening past 900 px closes it. Above 900 px neither the button nor the dropdown shows. Test: `scripts/test-header-links-menu.mjs`.
 
+## Breakpoints (Dec 1, 2026)
+
+The suite's viewport widths. **Documentation, not tokens**: a custom property cannot be read inside `@media`, so the scale lives here and in the sheets that use it (ledger §2, 2026-12-01).
+
+| Width | What changes there | Where |
+|---|---|---|
+| **600** | Phone ↔ large phone / small tablet: the header tightens (smaller pattern dots); the home goes from one column to two where content pairs | `shared/header.css` `max-width: 600px`; `index.html` |
+| **768** | The tools' **mobile gate** (Tool template only; a page opts in) | `shared/mobile-gate.css` |
+| **820** | The header's gutter widens; the home's side margins follow | `shared/header.css` `max-width: 820px`; `index.html` |
+| **900** | The header's site links fold into the compact site menu below it; the home's desktop layout (three columns, the five steps in a row, the demo beside its controls) | `shared/header.css` `max-width: 900px`; `index.html` |
+| **1100** | The tools mega menu re-flows | `shared/header.css` `max-width: 1100px` |
+
+- **How to write them.** A shared sheet states a step as `max-width: N` (applies at ≤ N). A page laid out **mobile first** — the base is a phone, each step adds — steps up at `min-width: N + 1` (601, 821, 901), so it changes at the same pixel as the header.
+- **Only these.** A new width is a question for Diego, as a token would be. Known off-scale values: `shared/floatbar.css` 480, `shared/header.css` 640 (ledger §4).
+- **Mobile first** is the home's layout (Dec 1, 2026), not yet a suite rule: the tools are desktop-only behind the gate, the other pages are one column already.
+
 ## Logo mark and favicon
 
 **The logo mark is the 0rganic4 monogram** (Nov 24, 2026; designed on the *0rganic4 — animated logotype* canvas, page *Monogram 04*). At rest it is the circle the header always had — 24px, `--ink`, so it follows the theme. Hovered (or reached with the keyboard, `:focus-visible`) through its `.org-header__logo` link it plays one loop of about 2.1 s and keeps looping while hovered; on leave it finishes the loop and rests on the circle. The loop is one Element of Overprint, a round-capped stroke (a circle at length 0, a pill when stretched): **1** the circle · **2** shrinks to a smaller red circle and, without stopping, **3** stretches into a teal pill · **4** the pill copies itself, the six copies open about the centre in six riso inks, overprinted, and turn once, fast · **5** they close straight back into the circle.
@@ -696,6 +712,8 @@ The header is one component (`shared/header.css` + `header.js`, live reference `
 ## Revision history
 
 The "Last updated" chain as it stood until October 13, 2026, moved here verbatim (ledger §2, 2026-10-13: the line at the top is one entry; the history lives here). Newer entries are added at the top of this list.
+
+> Last updated: December 1, 2026 (DOCUMENT, the compact site menu) — the header's site links and, below 900 px, the compact site menu (`.org-header__nav--links` + `.org-header__menu`, `Organica.popover`) — new section *Header — site links and the compact site menu*, `/design-system/#header`; no token changed. Before: December 1, 2026 (DOCUMENT, FVS free layers + the Selection as icons) — icons **148 drawings** (11 new, `trash` / `mirror` / `mirror-vertical` redrawn suite-wide); the icon-only hover name also on `.org-btn--icon[data-icon-slot]`; the floatbar's `aria-pressed="mixed"`; the **Cursors** rule — all under *Icons, motion tokens and behaviours*; no token changed. Before: December 1, 2026 — `--dim-opacity` (0.3, both themes; FVS edit in context, ledger §2 2026-11-30 O5) named under *Icons, motion tokens and behaviours*. Earlier entries: **Revision history** at the end of this file.
 
 > Last updated: November 25, 2026 — the readout `.org-out` gets its reference entry (`/design-system/#readout`, O-72) and is described in §5d; `.org-cpick` and `.org-monogram-host` named in their entries; no token changed.
 

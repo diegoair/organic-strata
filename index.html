@@ -14,7 +14,6 @@
   <link rel="stylesheet" href="/shared/header.css">
   <link rel="stylesheet" href="/shared/page.css">
   <link rel="stylesheet" href="/shared/fvs-field.css">
-  <link rel="stylesheet" href="/shared/mobile-gate.css">
   <style>
     /* ═══════════════════════════════════════════════════════════
        Home (Nov 24, 2026) — the public home, for the launch of the
@@ -37,24 +36,32 @@
     a { color: inherit; }
     body > [role="banner"] { position: sticky; top: 0; z-index: 20; background: var(--paper); }   /* the home scrolls; the header stays */
 
+    /* Mobile first (Diego, Dec 1, 2026: "breakpoint mobile first e rendila responsiva — solo la home"): the base is a
+       phone; each step up adds what the wider screen affords. Steps = the header's own breakpoints (header.css):
+       601 · 821 (the header's gutter widens) · 901 (its site links come back) — one past each of the
+       header's max-width steps, which include their boundary pixel. Design-system CONSULT. */
+
     /* the home's buttons: the shared button, one step larger */
     .home-btn { --btn-h: var(--space-9); padding: 0 var(--space-7); font-size: var(--fs-large); text-decoration: none; }
     .home-btn--on-ink { border-color: var(--paper); color: var(--paper); }
 
+    /* the canvas-pattern dots set a pattern this page has no canvas for: off on a phone (the header's own ≤ 600 range),
+       where the bar is short of room — a rule that only hides, so header.css keeps its own display */
+    @media (max-width: 600px) { body > [role="banner"] .org-pattern { display: none; } }
+
     /* ── 1. hero carousel: the big inset picture ── */
-    .hero { position: relative; margin: 0 var(--space-7); height: calc(100svh - var(--header-h) - var(--space-7));
-      min-height: calc(var(--space-9) * 10); border-radius: var(--radius-lg); overflow: hidden; background: var(--panel); isolation: isolate; }
-    .hero__stage { position: absolute; inset: 0; z-index: 0; cursor: pointer; }
+    .hero { position: relative; margin: 0 var(--space-4); height: calc(100svh - var(--header-h) - var(--space-4));
+      min-height: calc(var(--space-9) * 8); border-radius: var(--radius-lg); overflow: hidden; background: var(--panel); isolation: isolate; }
+    .hero__stage { position: absolute; inset: 0; z-index: 0; }
     /* the controls sit on the picture: paper on a black scrim, the same in both themes (the hero is a light surface) */
-    .hero__ui { position: absolute; z-index: 3; left: var(--space-6); right: var(--space-6); bottom: var(--space-6);
-      display: flex; align-items: center; gap: var(--space-5); color: var(--paper); font-family: var(--font-display); }
+    .hero__ui { position: absolute; z-index: 3; left: var(--space-4); right: var(--space-4); bottom: var(--space-4);
+      display: flex; align-items: center; gap: var(--space-3); color: var(--paper); font-family: var(--font-display); }
     .hero__count { font-size: var(--fs-medium); letter-spacing: var(--ls-wide); font-variant-numeric: tabular-nums;
-      background: rgba(0, 0, 0, .6); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); }
+      background: rgba(0, 0, 0, .6); padding: var(--space-1) var(--space-3); border-radius: var(--radius-md); }
     .hero__bars { display: flex; gap: var(--space-2); flex: 1; max-width: calc(var(--space-8) * 10); }
     .hero__bars button { flex: 1; height: calc(var(--space-2) / 2); border: 0; padding: 0; cursor: pointer; background: color-mix(in srgb, var(--paper) 40%, transparent);
-      border-radius: var(--radius-sm); overflow: hidden; position: relative; }
+      border-radius: var(--radius-sm); overflow: visible; position: relative; }
     .hero__bars button::before { content: ''; position: absolute; inset: calc(var(--space-4) * -1) 0; }   /* a taller hit area (--hit-min) */
-    .hero__bars button { overflow: visible; }
     .hero__bars button i { position: absolute; inset: 0; border-radius: inherit; background: var(--paper); transform-origin: left; transform: scaleX(0); }
     .hero__bars button.is-done i { transform: scaleX(1); }
     .hero__nav { margin-left: auto; display: flex; gap: var(--space-2); }
@@ -62,41 +69,45 @@
       border: 0; cursor: pointer; border-radius: var(--radius-md); background: rgba(0, 0, 0, .45); color: var(--paper);
       transition: background-color var(--dur-fast) var(--ease-standard); }
     .hero__nav button svg { width: var(--icon-lg); height: var(--icon-lg); }
-    @media (hover: hover) { .hero__nav button:hover { background: rgba(0, 0, 0, .7); } }
+    @media (hover: hover) {
+      .hero__stage { cursor: pointer; }   /* a click plays the loop again; on touch a tap does the same, with no pointer to show */
+      .hero__nav button:hover { background: rgba(0, 0, 0, .7); }
+    }
 
     /* ── page sections ── */
     .wrap { --home-col-w: calc(var(--space-4) * 124);   /* 1240px: the home's column, named once (O-100, ledger §3) */
-      max-width: var(--home-col-w); margin: 0 auto; padding: 0 var(--space-7); }
-    .sec { padding: var(--space-9) 0; border-top: 1px solid var(--border); }
+      max-width: var(--home-col-w); margin: 0 auto; padding: 0 var(--space-4); }
+    .sec { padding: var(--space-8) 0; border-top: 1px solid var(--border); }
     .sec:first-of-type { border-top: 0; }
     .eyebrow { font-size: var(--t-h6-size); font-weight: var(--t-h6-weight); letter-spacing: var(--ls-widest); text-transform: uppercase; color: var(--mid); margin-bottom: var(--space-6); }
     .display { font-family: var(--font-display); font-size: var(--t-display-size); font-weight: var(--t-display-weight);
-      line-height: var(--t-display-lh); letter-spacing: var(--t-display-ls); }
-    .h2 { font-family: var(--font-display); font-size: var(--t-h1-size); font-weight: var(--t-h1-weight); line-height: var(--t-h1-lh); letter-spacing: var(--t-h1-ls); }
+      line-height: var(--t-display-lh); letter-spacing: var(--t-display-ls); text-wrap: balance; }
+    .h2 { font-family: var(--font-display); font-size: var(--t-h1-size); font-weight: var(--t-h1-weight); line-height: var(--t-h1-lh); letter-spacing: var(--t-h1-ls); text-wrap: balance; }
     .h3 { font-family: var(--font-display); font-size: var(--t-h4-size); font-weight: var(--w-semibold); line-height: var(--lh-heading); margin-bottom: var(--space-3); }
     .lead { font-size: var(--t-body-lg-size); max-width: 60ch; color: var(--ink); }
     .muted { color: var(--mid); }
-    .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-8); }
-    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-7); }
-    .split { display: grid; grid-template-columns: 5fr 7fr; gap: var(--space-9); align-items: start; }
-    .card { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-7); background: var(--paper); }
+    .grid2, .grid3, .split { display: grid; grid-template-columns: 1fr; }
+    .grid2 { gap: var(--space-7); }
+    .grid3 { gap: var(--space-7); }
+    .split { gap: var(--space-6); align-items: start; }
+    .card { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-6); background: var(--paper); }
     .home-num { font-family: var(--font-display); font-variant-numeric: tabular-nums; font-size: var(--fs-medium); color: var(--mid); letter-spacing: var(--ls-wide); display: block; margin-bottom: var(--space-5); }
     .hl { background: var(--ink); color: var(--paper); }
     .hl .muted, .hl .home-num { color: color-mix(in srgb, var(--paper) 70%, var(--ink)); }   /* on the ink ground: ≥ 4.5:1 in both themes */
 
-    /* steps strip */
-    .steps { display: grid; grid-template-columns: repeat(4, 1fr) 1.15fr; gap: var(--space-3); margin-top: var(--space-8); }
-    .step { padding: var(--space-6); border-radius: var(--radius-lg); background: var(--panel); min-height: calc(var(--space-4) * 22); display: flex; flex-direction: column; }
-    .step svg { width: calc(var(--space-7) * 3); height: calc(var(--space-7) * 3); margin-bottom: auto; display: block; }
-    .step__pal { display: flex; height: calc(var(--space-7) * 3); border-radius: var(--radius-md); overflow: hidden; margin-bottom: auto; }
-    .step h4 { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: var(--w-semibold); margin: var(--space-6) 0 var(--space-1); }
+    /* steps strip: two by two on a phone, the colour step across the foot */
+    .steps { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); margin-top: var(--space-7); }
+    .step { padding: var(--space-5); border-radius: var(--radius-lg); background: var(--panel); display: flex; flex-direction: column; }
+    .step svg { width: calc(var(--space-7) * 2); height: calc(var(--space-7) * 2); margin-bottom: auto; display: block; }
+    .step__pal { display: flex; height: calc(var(--space-7) * 2); border-radius: var(--radius-md); overflow: hidden; margin-bottom: auto; }
+    .step h4 { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: var(--w-semibold); margin: var(--space-5) 0 var(--space-1); }
     .step p { font-size: var(--fs-small); color: var(--mid); line-height: var(--lh-snug); }
-    .step--colour { background: var(--ink); color: var(--paper); }
+    .step--colour { background: var(--ink); color: var(--paper); grid-column: 1 / -1; }
     .step--colour p { color: color-mix(in srgb, var(--paper) 70%, var(--ink)); }
 
-    /* the rule demo */
-    .demo { display: grid; grid-template-columns: calc(var(--space-4) * 30) 1fr; gap: var(--space-8); align-items: start; margin-top: var(--space-8); }
-    .demo__ctl { display: flex; flex-direction: column; gap: var(--space-7); }
+    /* the rule demo: the controls above the stage */
+    .demo { display: grid; grid-template-columns: 1fr; gap: var(--space-7); align-items: start; margin-top: var(--space-7); }
+    .demo__ctl { display: flex; flex-direction: column; gap: var(--space-6); }
     .demo__ctl h5 { font-size: var(--fs-small); letter-spacing: var(--ls-widest); text-transform: uppercase; color: var(--mid); margin-bottom: var(--space-3); font-weight: var(--w-bold); }
     .demo__from { text-transform: none; letter-spacing: var(--ls-normal); font-weight: var(--w-regular); }
     .demo__more { font-size: var(--fs-small); }
@@ -115,18 +126,44 @@
     .tool { border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--border); display: flex; flex-direction: column; }
     .tool__pic { aspect-ratio: 16 / 9; position: relative; background: var(--panel); }
     .tool__pic .org-fvs-field { position: absolute; inset: 0; z-index: 0; }
-    .tool__body { padding: var(--space-7); display: flex; flex-direction: column; gap: var(--space-3); flex: 1; }
+    .tool__body { padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-3); flex: 1; }
     .tool__body .eyebrow { margin: 0; }
     .tool__body .home-btn { align-self: flex-start; margin-top: auto; }
     .tool__pal { display: flex; height: 100%; }
     .tool__pal div { flex: 1; display: flex; flex-direction: column; }
     .tool__pal div i { flex: 1; }
 
-    .home-foot { margin-top: 0; padding: var(--space-9) var(--space-7) var(--space-8); border-top: 1px solid var(--border); }
+    .home-foot { margin-top: 0; padding: var(--space-8) var(--space-4); border-top: 1px solid var(--border); }
 
-    @media (max-width: 900px) {
-      .grid2, .grid3, .split, .demo, .steps { grid-template-columns: 1fr; }
-      .hero { margin: 0 var(--space-6); }
+    /* ── ≥ 601: a large phone on its side, a small tablet — two columns where the content pairs ── */
+    @media (min-width: 601px) {
+      .hero { min-height: calc(var(--space-9) * 10); }
+      .hero__ui { left: var(--space-6); right: var(--space-6); bottom: var(--space-6); gap: var(--space-5); }
+      .hero__count { padding: var(--space-2) var(--space-4); }
+      .grid2, .grid3 { grid-template-columns: repeat(2, 1fr); }
+      .card, .tool__body { padding: var(--space-7); }
+      .step { padding: var(--space-6); }
+    }
+    /* ── ≥ 821: the header's gutter widens (header.css ≤ 820); the page follows it ── */
+    @media (min-width: 821px) {
+      .hero { margin: 0 var(--space-7); height: calc(100svh - var(--header-h) - var(--space-7)); }
+      .wrap { padding: 0 var(--space-7); }
+      .home-foot { padding: var(--space-9) var(--space-7) var(--space-8); }
+    }
+    /* ── ≥ 901: the desktop layout (the header's site links are back) ── */
+    @media (min-width: 901px) {
+      .sec { padding: var(--space-9) 0; }
+      .grid2 { gap: var(--space-8); }
+      .grid3 { grid-template-columns: repeat(3, 1fr); }
+      .split { grid-template-columns: 5fr 7fr; gap: var(--space-9); }
+      .demo { grid-template-columns: calc(var(--space-4) * 30) 1fr; gap: var(--space-8); margin-top: var(--space-8); }
+      .demo__ctl { gap: var(--space-7); }
+      .steps { grid-template-columns: repeat(4, 1fr) 1.15fr; margin-top: var(--space-8); }
+      .step { min-height: calc(var(--space-4) * 22); }
+      .step svg { width: calc(var(--space-7) * 3); height: calc(var(--space-7) * 3); }
+      .step__pal { height: calc(var(--space-7) * 3); }
+      .step h4 { margin-top: var(--space-6); }
+      .step--colour { grid-column: auto; }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
@@ -136,8 +173,6 @@
 <script src="/shared/pattern-init.js"></script>
 </head>
 <body>
-
-  <div class="mobile-gate"><p>Organica is designed for desktop. Please open this link on a laptop or desktop browser for the full experience.</p></div>
 
   <header class="org-header" role="banner">
     <a class="org-header__logo" href="/"><span class="org-header__mark" aria-hidden="true"></span><b>Organica</b></a>
