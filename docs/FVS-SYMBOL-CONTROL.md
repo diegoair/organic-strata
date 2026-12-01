@@ -219,7 +219,7 @@ selection only (`applyToAllCells` leaves this path). Cell properties' own Fit / 
   ⌘A is one key.
 - **Tests** that relied on "no selection = all cells" need a ⌘A first.
 
-### Open questions for Diego
+### Open questions for Diego — answered Dec 1, 2026 (*"Sì, costruisci"*: Q5–Q7 as proposed)
 
 - **Q5 — The Fit / Anchor / Clip state with nothing selected**: off and showing nothing pressed (proposed), or off but
   showing what most cells have?

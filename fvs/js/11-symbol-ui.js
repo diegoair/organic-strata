@@ -546,8 +546,8 @@ function componentCellPropsHTML(I) {
             <span class="ctrl-val" id="${I('v-cellprop-move-y')}">0</span>
           </div>
           <div class="row-btns" id="${I('row-cellprop-order')}">
-            <button type="button" class="mini-btn" id="${I('btn-cellprop-forward')}" aria-keyshortcuts="Alt+ArrowUp">${Organica.icons.get('arrow-up', { size: 'sm' })}Bring forward</button>
-            <button type="button" class="mini-btn" id="${I('btn-cellprop-backward')}" aria-keyshortcuts="Alt+ArrowDown">${Organica.icons.get('arrow-down', { size: 'sm' })}Send backward</button>
+            <button type="button" class="mini-btn" id="${I('btn-cellprop-forward')}" aria-keyshortcuts="Alt+ArrowUp">${Organica.icons.get('bring-forward', { size: 'sm' })}Bring forward</button>
+            <button type="button" class="mini-btn" id="${I('btn-cellprop-backward')}" aria-keyshortcuts="Alt+ArrowDown">${Organica.icons.get('send-backward', { size: 'sm' })}Send backward</button>
           </div>
           <div class="ctrl-row" id="${I('row-cellprop-coveraxis')}" hidden>
             <div class="ctrl-label">Cover axis</div>

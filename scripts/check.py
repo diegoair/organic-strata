@@ -12,6 +12,7 @@ Fast, no dependencies beyond python3 + node. Exits 1 on any failure.
   4d. templates    — every page's skeleton matches its template; design-system/templates.json is current
   5. icons         — every <svg data-icon> equals its shared/icons.js drawing; no new bare 16-grid <svg>
   6. css-lint      — scripts/css-lint.py must be clean
+  5a. cursors      — every cursor: url(…) is a repo SVG, black on white, with a hotspot and a keyword fallback
   7. session log   — docs/SESSION-LOG.md is append-only: never fewer notes than at HEAD
   8. docs          — CLAUDE.md stays small (size budget, ≤ 3 inline session notes); doc paths that do not resolve are reported
 """
@@ -226,6 +227,47 @@ if r.returncode:
     fail("css-lint failed:\n" + "\n".join("      " + l for l in (r.stdout + r.stderr).strip().split("\n")[-12:]))
 else:
     ok("clean")
+
+# 5a. Custom cursors (Diego, Dec 1, 2026 — docs/DESIGN-SYSTEM.md "Cursors"): every `cursor: url(…)` in a tracked CSS, HTML
+# or JS file (a stylesheet, a <style>, an inline style, el.style.cursor) names an SVG file that exists, a hotspot, and a
+# cursor keyword after it, so a browser that cannot draw the image still says what the gesture does. The SVG carries its
+# width / height (Firefox needs them), at most 32 px, and paints only the cursor colours (#000 over #fff), never a token.
+print("cursors")
+cur_n, cur_files, cur_fails0 = 0, set(), len(fails)
+CUR_RE = re.compile(r'cursor\s*[:=]\s*[\'"`]?\s*url\(\s*[\\]?["\']?([^"\')\\]+)[\\]?["\']?\s*\)([^;}"\'`]*)')
+for f in tracked(".css", ".html", ".js"):
+    if f.startswith(("archive/", "explorations/", "scripts/")):
+        continue
+    for m in CUR_RE.finditer(open(f, encoding="utf-8", errors="ignore").read()):
+        src, rest = m.group(1).split("?")[0].split("#")[0], m.group(2)
+        if "…" in src or "<" in src or "$" in src:   # prose or a template (url(…), url(${x})), not a cursor
+            continue
+        if src.startswith("data:"):
+            fail(f"{f}: a cursor as a data: URL — draw it as an SVG file")
+            continue
+        cur_n += 1
+        path = src.lstrip("/") if src.startswith("/") else os.path.normpath(os.path.join(os.path.dirname(f), src))
+        if not src.endswith(".svg") or not os.path.exists(path):
+            fail(f"{f}: cursor {src} — not an SVG file in the repo")
+            continue
+        if not re.match(r'\s*\d+\s+\d+\s*,\s*[a-z-]+\s*(!important\s*)?$', rest):
+            fail(f"{f}: cursor {src} — needs a hotspot and a keyword fallback: url(…) <x> <y>, <keyword>")
+        if path not in cur_files:
+            cur_files.add(path)
+            svg = open(path, encoding="utf-8").read()
+            paints = set(re.findall(r'(?:stroke|fill)\s*[=:]\s*["\']?\s*(#[0-9a-fA-F]{3,8}|[a-zA-Z]+\([^)]*\)|[a-zA-Z]+)', svg))
+            bad = {c for c in paints if c.lower() not in ("#000", "#000000", "#fff", "#ffffff", "none", "black", "white")}
+            if bad or "var(" in svg or "currentColor" in svg:
+                fail(f"{path}: a cursor paints #000 over #fff only (found {', '.join(sorted(bad)) or 'a token'})")
+            root = re.search(r'<svg\b[^>]*>', svg)
+            w = re.search(r'\bwidth="(\d+(?:\.\d+)?)"', root.group(0) if root else "")
+            h = re.search(r'\bheight="(\d+(?:\.\d+)?)"', root.group(0) if root else "")
+            if not (w and h):
+                fail(f"{path}: a cursor SVG needs width and height on <svg>")
+            elif float(w.group(1)) > 32 or float(h.group(1)) > 32:
+                fail(f"{path}: a cursor is 32 px at most (browsers drop bigger ones near their own UI)")
+if len(fails) == cur_fails0:
+    ok(f"{cur_n} custom cursors, {len(cur_files)} files — SVG, ≤ 32 px, hotspot, keyword fallback, black on white")
 
 # 5b. FVS engine stays engine — fvs/js/engine/*.js is model + logic with no DOM UI (docs/FVS.md
 # §11). It may import only other engine files and ../hooks.js / ../rt.js, never a UI file, and use
