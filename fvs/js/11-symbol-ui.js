@@ -613,7 +613,7 @@ export function cellPropsHTML(pre, opts = {}) {
               <option value="none">None</option><option value="h">Horizontal</option><option value="v">Vertical</option><option value="hv">Both</option>
             </select>
           </div>
-          <div class="ctrl-row"><div class="ctrl-label">Fit</div>
+          <div class="ctrl-row" id="${I('row-cellprop-fit')}"><div class="ctrl-label">Fit</div>
             <select class="panel-select" id="${I('sel-cellprop-fit')}">
               <option value="contain">Contain</option>
               <option value="fill">Stretch</option>
@@ -720,6 +720,7 @@ export function renderCellPropertiesPanel() {
   if (hooks.syncSelLook) hooks.syncSelLook();   // Look: Style · Stroke width · Edit shape… (11-symbol-edit)
   if (!hasSelection) return;
   syncCellProps('', SYMBOL_CELLS);
+  if (hooks.syncSelFree) hooks.syncSelFree();   // free layers selected: their own place rows (11-selection-ui, §3)
 }
 const standIn = () => document.createElement('select');   // a row a variant leaves out: read / written harmlessly
 export function syncCellProps(pre, t) {

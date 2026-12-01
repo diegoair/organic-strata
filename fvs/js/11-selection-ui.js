@@ -21,7 +21,7 @@ import {
   LIBRARY
 } from './engine/07-library.js';
 import {
-  getSymbolGrid, symbolFrame, withPlacementDefaults
+  getSymbolGrid, gridPart, symbolFrame, withPlacementDefaults
 } from './engine/08-symbol-grid.js';
 import {
   currentSpanLayout
@@ -30,7 +30,7 @@ import {
   SYMBOL_ARRANGE, componentThumbSVG, symbolCellContext
 } from './engine/10-suggest.js';
 import {
-  ASSET_LIBRARY, SYMBOL_LIBRARY, SYMBOL_RULES, assetPastePlan, buildAssetEntry, contentKey, symbolLetterKeys, symbolPastePlan
+  ASSET_LIBRARY, SYMBOL_LIBRARY, SYMBOL_RULES, assetPastePlan, attachFree, buildAssetEntry, contentKey, detachCells, symbolLetterKeys, symbolPastePlan
 } from './engine/11-symbol-ui.js';
 import {
   SEL_ARRANGE, SEL_SEQS, SEL_WALKS, ZONE_FOLLOW, applyZones, arrangeLetters, contentOfCell, contentPatch, whenFromCells, zoneCells, zoneContexts,
@@ -51,7 +51,7 @@ provide({
   applySelectionsNow: () => applySelectionsNow, renderSelectionPanel: () => renderSelectionPanel, selectionOverlay: () => selectionOverlay,
   selectionLettersSVG: () => selectionLettersSVG, symbolLettersSVG: () => symbolLettersSVG, selectionDrop: () => selectionDrop, symbolPaste: () => symbolPaste, assetPaste: () => assetPaste,
   selectionRuleEdit: () => selectionRuleEdit, selectionTouched: () => selectionTouched, selectionTakeDos: () => selectionTakeDos,
-  heldBySelections: () => heldBySelections
+  heldBySelections: () => heldBySelections, syncSelFree: () => syncSelFree
 });
 
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -300,7 +300,7 @@ export function renderSelectionPanel() {
   ctrl('btn-sel-rename').hidden = !saved;
   ctrl('btn-sel-delete').hidden = !saved;
   ctrl('btn-sel-clear').setAttribute('aria-label', 'Clear ' + n + (n === 1 ? ' cell' : ' cells'));
-  syncSelOrder();
+  syncSelOrder(); syncSelFree();
   // items
   const PL = poolLetters(items);
   ctrl('sel-items').innerHTML = items.length ? items.map((it, k) => `<div class="org-layer-card org-layer-card--flush fvs-sel-item" role="listitem"><div class="org-layer-card__head">
@@ -467,6 +467,63 @@ function syncSelOrder() {
   const hint = multiply ? ORDER_HINT.multiply : papers ? ORDER_HINT.under : '';
   ctrl('sel-order-hint').textContent = hint; ctrl('sel-order-hint').hidden = !hint;
 }
+// Free layers (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §3; words: Diego + the DS consult): Detach takes the selected cells'
+// contents off the grid where they are drawn (their cells are left empty); Back to the grid puts each free layer in its own
+// cell if still empty, else the nearest empty one. Only free layers selected: X · Y · Width · Height · Rotation (% of the
+// sheet) instead of the rows that place a content in its cell. Undo: a settled edit.
+const GRID_HINT = {
+  empty: 'Nothing to detach: the selected cells are empty.',
+  locked: 'Locked cells stay on the grid.',
+  free: 'The selected layers are free already.',
+  noRoom: 'No empty cell to go back to: clear a cell first.',
+};
+const FREE_HIDES = ['row-cellprop-rotation', 'row-cellprop-fit', 'row-cellprop-scale', 'row-cellprop-fixedsize', 'row-cellprop-overflow', 'row-cellprop-span', 'note-cellprop-span-cut', 'note-cellprop-turn', 'cellprop-pad', 'row-cellprop-move-x', 'row-cellprop-move-y', 'note-cellprop-repeat', 'row-cellprop-coveraxis'];
+const selCells = () => [...state.symbolSelection].map(i => [i, state.symbolCells[i]]).filter(([, c]) => c);
+function syncSelFree() {
+  const all = selCells(), free = all.filter(([, c]) => c.free), grid = all.filter(([, c]) => !c.free);
+  const detachable = grid.filter(([, c]) => c.source !== 'empty' && !c.locked);
+  const emptyCells = gridPart(state.symbolCells).some(c => c && c.source === 'empty');
+  const dHint = detachable.length ? '' : !grid.length && free.length ? GRID_HINT.free : grid.length && grid.every(([, c]) => c.source === 'empty') ? GRID_HINT.empty : grid.length ? GRID_HINT.locked : '';
+  const aHint = free.length && !emptyCells ? GRID_HINT.noRoom : '';
+  ctrl('btn-sel-detach').disabled = !detachable.length;
+  ctrl('btn-sel-attach').disabled = !free.length || !emptyCells;
+  const hint = !detachable.length && dHint ? dHint : !free.length ? '' : aHint;
+  ctrl('sel-grid-hint').textContent = hint; ctrl('sel-grid-hint').hidden = !hint;
+  const only = free.length > 0 && !grid.length;
+  ctrl('sel-free-place').hidden = !only;
+  ctrl('note-sel-free-mixed').hidden = !(free.length && grid.length);
+  if (only) {
+    FREE_HIDES.forEach(id => { const el = ctrl(id); if (el) el.hidden = true; });
+    const pad = ctrl('sel-cells') && ctrl('sel-cells').querySelector('.fvs-sel-padlabel'); if (pad) pad.hidden = true;
+    const f = free[0][1], put = (k, v) => { ctrl('rg-cellprop-free-' + k).value = v; ctrl('v-cellprop-free-' + k).textContent = v; };
+    put('rot', Math.round(((f.rotation || 0) + 540) % 360 - 180));
+    put('x', +(f.free.x * 100).toFixed(1)); put('y', +(f.free.y * 100).toFixed(1)); put('w', +(f.free.w * 100).toFixed(1)); put('h', +(f.free.h * 100).toFixed(1));
+  } else {   // rows syncCellProps does not set itself come back
+    const lab = ctrl('sel-cells') && ctrl('sel-cells').querySelector('.fvs-sel-padlabel');
+    if (lab) lab.hidden = false;
+    ['cellprop-pad', 'row-cellprop-fit'].forEach(id => { const el = ctrl(id); if (el) el.hidden = false; });
+  }
+}
+['x', 'y', 'w', 'h', 'rot'].forEach(k => ctrl('rg-cellprop-free-' + k).addEventListener('input', e => {
+  const v = +e.target.value;
+  ctrl('v-cellprop-free-' + k).textContent = v;
+  selCells().forEach(([, c]) => { if (!c.free || c.locked) return; if (k === 'rot') c.rotation = v; else c.free[k] = v / 100; });
+  renderSymbolCanvasOnly();
+}));
+ctrl('btn-sel-detach').addEventListener('click', () => {
+  const made = detachCells([...state.symbolSelection]);
+  if (!made.length) return;
+  state.symbolSelection = new Set(made); selectionTouched(made[made.length - 1]);
+  Organica.notice(made.length === 1 ? 'Detached: now a free layer. Its cell is empty.' : `Detached: now ${made.length} free layers. Their cells are empty.`, { kind: 'info' });
+  renderSymbol(); renderCellPropertiesPanel(); renderSelectionPanel();
+});
+ctrl('btn-sel-attach').addEventListener('click', () => {
+  const r = attachFree([...state.symbolSelection]);
+  if (!r.placed.length && !r.left) return;
+  state.symbolSelection = new Set(r.placed); selectionTouched(r.placed.length ? r.placed[r.placed.length - 1] : null);
+  Organica.notice(r.left ? `${r.placed.length} back on the grid; ${r.left} ${r.left === 1 ? 'stays a free layer' : 'stay free layers'}: no empty cell left.` : r.placed.length === 1 ? 'Back on the grid.' : 'Back on the grid, each in its own cell or the nearest empty one.', { kind: 'info' });
+  renderSymbol(); renderCellPropertiesPanel(); renderSelectionPanel();
+});
 ctrl('btn-sel-forward').innerHTML = Organica.icons.get('arrow-up', { size: 'sm' }) + 'Bring forward';
 ctrl('btn-sel-backward').innerHTML = Organica.icons.get('arrow-down', { size: 'sm' }) + 'Send backward';
 ctrl('btn-sel-forward').addEventListener('click', () => selOrder(1));

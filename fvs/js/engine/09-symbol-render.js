@@ -340,7 +340,7 @@ export function symbolSpanLayout(grid, cells) {
   if (!lat) return out;
   const taken = {}, centers = resolveGridCells(grid);
   cells.forEach((cell, i) => {
-    if (!cell || taken[i] != null || cell.source !== 'component') return;
+    if (!cell || cell.free || taken[i] != null || cell.source !== 'component') return;
     const mode = cellSpanMode(cell);
     if (mode === 'one') return;
     const sp = componentSpanOf(cell.componentName, cell.rotation, mode);
@@ -400,7 +400,9 @@ export function buildSymbolItems() {
   const items = state.symbolCells.map((rawCell, i) => {
     if (L.covered[i] != null) return null;   // inside another cell's Component block
     const reg = L.region[i];
-    const c = reg ? reg.c : centers[i];
+    // a free layer (§3): its own box on the sheet instead of a grid place
+    const fb = rawCell && rawCell.free ? freeBox(rawCell, F) : null;
+    const c = fb ? { cx: fb.cx - F.bx, cy: fb.cy - F.by, cellW: fb.w, cellH: fb.h, cellSize: Math.min(fb.w, fb.h) } : reg ? reg.c : centers[i];
     if (!c || !rawCell) return null;
     // A cell missing a field (an older entry, a hand-built one) draws with the
     // defaults instead of writing "rotate(undefined)" into the SVG.
@@ -410,7 +412,7 @@ export function buildSymbolItems() {
     // centre too — a polygon cell's centroid is off-centre when the cell is not
     // symmetric (a hexagon cut by the page margin, a triangle), which left an
     // uncovered strip. (Zero shift for symmetric cells and every Figure lattice.)
-    if (cell.fitMode === 'fill' || (cell.fitMode === 'repeat' && cell.source === 'component')) { const off = polygonBoxOffset(grid, i); baseCx += off.x; baseCy += off.y; }
+    if (!fb && (cell.fitMode === 'fill' || (cell.fitMode === 'repeat' && cell.source === 'component'))) { const off = polygonBoxOffset(grid, i); baseCx += off.x; baseCy += off.y; }
     if (cell.source === 'empty') return null;   // a deliberate hole — nothing is drawn, the cell stays selectable
     if (cell.source === 'component') {
       const entry = library[cell.componentName];
@@ -439,16 +441,16 @@ export function buildSymbolItems() {
       else registerEntryShades(own.colors, shadesFollow(entry.colors || state.colors, entry.inkShades || state.inkShades, own.colors));
       let nestedItems = buildComponentItems({ cells: entry.component.cells }, entry.grid).map(entryItemInk(own, own !== entry ? entry.colors : null));
       // Fit › Repeat: the Component as a strip of copies along the cell, then stretched to close it
-      const rep = cell.fitMode === 'repeat';
+      const rep = !fb && cell.fitMode === 'repeat';
       let rW = nestedW, rH = nestedH, rSize = nestedSize;
       if (rep) { const st = repeatStrip(nestedItems, nestedW, nestedH, c.cellW, c.cellH, cell.rotation); nestedItems = st.items; rW = st.w; rH = st.h; rSize = Math.max(rW, rH); }
       if (reg) nestedItems = modulesToBlockCells(nestedItems, rW, rH, reg, cell);
       // A cell-shape Component set to Match cell sits on the Symbol's shared small-cell lattice (alignedPlacements).
-      const al = AL.get(i);
+      const al = fb ? null : AL.get(i);
       if (!reg && !al) nestedItems = drawOrder(nestedItems);   // its Overlap: who is on top, a Seamless repeat's copies (Oct 26, 2026)
-      const place = al || (rep ? repeatPlacement(c, rW, rH, cell) : placeInBox(c, nestedW === nestedH ? nestedSize : { w: nestedW, h: nestedH }, cell, reg ? null : cellPolygon(grid, i)));
+      const place = fb ? freePlace(fb, nestedW, nestedH) : al || (rep ? repeatPlacement(c, rW, rH, cell) : placeInBox(c, nestedW === nestedH ? nestedSize : { w: nestedW, h: nestedH }, cell, reg ? null : cellPolygon(grid, i)));
       return {
-        type: 'component', index: i, region: reg || null, cx: baseCx + place.offsetX, cy: baseCy + place.offsetY, rotation: place.rotate != null ? place.rotate : cell.rotation,
+        type: 'component', index: i, region: reg || null, ...(fb ? { free: fb } : {}), frameW: nestedW, frameH: nestedH, cx: baseCx + place.offsetX, cy: baseCy + place.offsetY, rotation: place.rotate != null ? place.rotate : cell.rotation,
         scaleX: place.scaleX * (!al && cell.flipH ? -1 : 1), scaleY: place.scaleY * (!al && cell.flipV ? -1 : 1), aligned: !!al,
         nestedItems, nestedSeed: entry.seed, nestedSize: rSize, nestedW: rW, nestedH: rH, repeat: rep || undefined, nestedBlend: entry.blend === 'multiply', nestedClip: !!entry.clip, nestedPaper: own.paperColor, nestedColors: own.colors, nestedAppearance: { ...entry.appearance, ...(live.variantAppearance || {}), ...(cell.appearancePatch || {}) },
       };
@@ -458,9 +460,9 @@ export function buildSymbolItems() {
     // a Rectangle Element is placed by its box, not the 0..100 square (Oct 23, 2026): Contain fills the cell's matching side,
     // Stretch / Cover / Fixed read its width × height
     const ea = cellAspectOf(cell.seedParams), eb = ea !== 1 ? elementBox(ea) : null;
-    const place = placeInBox(c, eb ? { w: eb.w, h: eb.h } : 100, cell, cellPolygon(grid, i), cellPolygon(grid, i) && cell.fitMode === 'contain' ? seedOutline(geo) : null);
+    const place = fb ? freePlace(fb, 100, 100) : placeInBox(c, eb ? { w: eb.w, h: eb.h } : 100, cell, cellPolygon(grid, i), cellPolygon(grid, i) && cell.fitMode === 'contain' ? seedOutline(geo) : null);
     return {
-      type: 'seed', index: i, cx: baseCx + place.offsetX, cy: baseCy + place.offsetY, rotation: place.rotate != null ? place.rotate : cell.rotation,
+      type: 'seed', index: i, ...(fb ? { free: fb } : {}), cx: baseCx + place.offsetX, cy: baseCy + place.offsetY, rotation: place.rotate != null ? place.rotate : cell.rotation,
       scaleX: place.scaleX * (cell.flipH ? -1 : 1), scaleY: place.scaleY * (cell.flipV ? -1 : 1),
       color: cellInk(cell, i), geo, inks: registerEntryShades(cellOwnInks(cell), cell.ownShades), cellShape: cellShapeOf(cell.seedParams),   // inks: a saved Element's own palette (Colour by → Palette in order, `own`)
       // …and its own Paper (colour + texture), drawn under it in the Element's 0..100 frame, like a Component's paper
@@ -472,9 +474,13 @@ export function buildSymbolItems() {
     };
   }).filter(Boolean);
   const grow = overlapGrowth();   // Overlap: each content grows past its cell (aligned Components grow their lattice instead)
-  const grown = grow === 1 ? items : items.map(it => ((it.type === 'seed' || it.type === 'component') && !it.aligned ? { ...it, scaleX: it.scaleX * grow, scaleY: it.scaleY * grow } : it));
+  const grown = grow === 1 ? items : items.map(it => ((it.type === 'seed' || it.type === 'component') && !it.aligned && !it.free ? { ...it, scaleX: it.scaleX * grow, scaleY: it.scaleY * grow } : it));
   return withCellOrder(shareComponentGridCells(grid, grown));
 }
+// A free layer's box on the sheet (§3), in the drawing's units: centre, size, turn (the cell's own Rotation).
+export function freeBox(cell, F) { const f = cell.free; return { cx: f.x * F.w, cy: f.y * F.h, w: f.w * F.w, h: f.h * F.h, rotation: cell.rotation || 0 }; }
+// …and the content's frame (fw × fh) stretched onto it; flips and the turn are the cell's, as in a grid cell.
+function freePlace(fb, fw, fh) { return { offsetX: 0, offsetY: 0, scaleX: fb.w / Math.max(1e-6, fw), scaleY: fb.h / Math.max(1e-6, fh) }; }
 // Front / back (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §1): a cell's own order (`z`, Bring forward / Send backward) — the
 // items drawn by (z, reading order). Shared cells has already chosen by reading order (Drawn by keeps the index — Q1). A
 // Symbol with no own order keeps the same list (byte-identical drawings).
@@ -693,6 +699,9 @@ export function symbolSVGFromItems(items) {
         hit = `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${rawCell.width.toFixed(2)}" height="${rawCell.height.toFixed(2)}" fill="transparent"/>`;
         cellPts = `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${rawCell.width.toFixed(2)}" height="${rawCell.height.toFixed(2)}"/>`;
       }
+    } else if (it.free) {   // a free layer answers a click anywhere in its box (§3)
+      const b = it.free;
+      hit = `<rect x="${(-b.w / 2).toFixed(2)}" y="${(-b.h / 2).toFixed(2)}" width="${b.w.toFixed(2)}" height="${b.h.toFixed(2)}" fill="transparent" transform="translate(${b.cx.toFixed(2)},${b.cy.toFixed(2)}) rotate(${b.rotation})"/>`;
     }
     // "Clip to cell" (state.symbolClipEnabled, default off): each cell's
     // content can't bleed past its own real boundary — reuses the exact

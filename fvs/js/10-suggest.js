@@ -6,7 +6,7 @@ import {
   pv, state
 } from './engine/00-core.js';
 import {
-  getSymbolGrid
+  freeTail, getSymbolGrid, gridPart, keepFree
 } from './engine/08-symbol-grid.js';
 import {
   buildSymbolSVG, currentSpanLayout
@@ -41,8 +41,8 @@ export function generateSymbolCells() {
   const pal = symbolSource();
   if (!pal.length) { setStatus('error', 'Save a Component or an Element first'); return; }
   state.symbolSelection.clear();
-  state.symbolCells = arrangeCells(grid, state.symbolCells, pal, pv('sel-sym-arrange'),
-    parseInt(pv('num-symbol-seed'), 10) || 0, pv('sel-sym-arrange-fit'));
+  state.symbolCells = keepFree(arrangeCells(grid, gridPart(state.symbolCells), pal, pv('sel-sym-arrange'),
+    parseInt(pv('num-symbol-seed'), 10) || 0, pv('sel-sym-arrange-fit')), state.symbolCells);   // free layers stay (§3)
   hooks.renderSymbol();
 }
 
@@ -127,7 +127,9 @@ export function runSuggest(more, keep, fill) {   // keep: apply nothing (the fal
   if (!state.symbolGrid) return;
   // the Symbol's own contents (Oct 27, 2026): what its cells hold, weighted by count; none yet (an empty grid, the
   // placeholder triangles) = the library pool, as Fill the grid
-  const L = currentSpanLayout(), own0 = symbolContentPool(state.symbolCells, L.covered);
+  // free layers (§3) stay out of the search and come back in every variation as they are
+  const all = state.symbolCells, tail = freeTail(all), withTail = cells => (tail.length ? cells.concat(tail.map(c => structuredClone(c))) : cells);
+  const L = currentSpanLayout(), own0 = symbolContentPool(gridPart(all), L.covered);
   const own = rt.sugSource && rt.sugSource.own.length && rt.sugSource.cells === asPut(state.symbolCells) ? rt.sugSource.own : own0;
   if (!own.length && !poolEntries().length) {
     if (elementPool().length) { generateSymbolCells(); ctrl('sug-hint').textContent = 'Suggest reads saved Components — with Elements only the cells were arranged.'; return; }
@@ -136,7 +138,7 @@ export function runSuggest(more, keep, fill) {   // keep: apply nothing (the fal
   // held for the search and kept in every variation: the cells outside a selection (Diego, Oct 27, 2026: the variations
   // change only the selected cells), and — from the Symbol's contents — the empty cells, the cells under a block and a
   // missing Component (a hole stays a hole)
-  const sel = state.symbolSelection.size ? new Set(state.symbolSelection) : null, real = state.symbolCells;
+  const selG = [...state.symbolSelection].filter(i => !(all[i] && all[i].free)), sel = selG.length ? new Set(selG) : null, real = gridPart(all);
   // a saved selection holds its cells (Oct 28, 2026); the selection on show is open: Suggest proposes what it could do, by
   // geometry too (suggestZoned: Symmetry, Continuity, Field, the Arrange classes). No selection: the Symbol's own turns
   // and contents, as before (⌘A opens every cell to the geometry).
@@ -149,7 +151,7 @@ export function runSuggest(more, keep, fill) {   // keep: apply nothing (the fal
   const base = more ? candFromCells(real) : null;
   if (more && base.some((c, i) => !c && !held[i])) { runSuggest(false); return; }
   setStatus('active', 'Suggesting…');
-  if (held.some(Boolean)) state.symbolCells = real.map((c, i) => (held[i] ? { ...c, locked: true } : c));
+  if (held.some(Boolean) || tail.length) state.symbolCells = real.map((c, i) => (held[i] ? { ...c, locked: true } : c));
   const surprise = (+pv('rg-sug-surprise') || 0) / 100, seed = parseInt(pv('num-sug-seed'), 10) || 0;
   // Use generated components (Oct 27, 2026): the Elements' Generated components nobody saved join the pool, in memory
   // only — a variation that uses one says so, and applying it saves them (confirmed) to the Library
@@ -158,12 +160,12 @@ export function runSuggest(more, keep, fill) {   // keep: apply nothing (the fal
   try {
     state.symbolSuggestions = more ? suggestSymbols({ base, ...(pool ? { pool } : {}) })
       : suggestZoned({ ...(pool ? { pool } : {}), open, surprise, seed });
-  } finally { state.symbolCells = real; }
+  } finally { state.symbolCells = all; }
   rt.sugOwn = own;   // a variation picked from this run keeps these contents
   state.symbolSuggestions.forEach(sg => { sg.gen = generatedIn(sg.cells); });
-  state.symbolSuggestions.forEach(sg => { sg.cells = sg.cells.map((c, i) => (held[i] ? real[i] : c)); if (sel) { sg.sel = true; sg.selIdx = [...sel]; } });
+  state.symbolSuggestions.forEach(sg => { sg.cells = withTail(sg.cells.slice(0, real.length).map((c, i) => (held[i] ? real[i] : c))); if (sel) { sg.sel = true; sg.selIdx = [...sel]; } });
   // the Symbol as it is is never one of its own variations, nor two the same (what each cell holds, its turn and flip)
-  const seenLook = new Set([look(real)]);
+  const seenLook = new Set([look(all)]);
   state.symbolSuggestions = state.symbolSuggestions.filter(sg => { const k = look(sg.cells); if (seenLook.has(k)) return false; seenLook.add(k); return true; });
   // More like this found too few that differ (a small selection, few contents): a fresh Suggest instead (Oct 28, 2026 —
   // Diego saw one variation, the Symbol itself, and read it as nine the same)

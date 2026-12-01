@@ -1,0 +1,105 @@
+#!/usr/bin/env node
+// FVS Symbol › off the grid (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §3): a cell's content detached from the grid is a free
+// layer at the tail of the cells (`free: { x, y, w, h }` in fractions of the sheet), drawn where it was — the same place,
+// size and turn — on top; its cell is left empty. A grid change, Arrange, Suggest and the Zones leave it as it is; Clear
+// takes it away; Back to the grid puts it in its own cell (or the nearest empty one); Delete removes it; Fit / Clip skip it.
+// Usage: node --experimental-websocket --no-warnings scripts/test-fvs-symbol-free.mjs — exits 1 on a failure.
+import { openChrome } from './lib/chrome-page.mjs';
+
+const P = await openChrome({ timeoutMs: 4 * 60 * 1000 });
+await P.goto('/fvs/', 'window.__fvs && window.__fvs.isReady');
+const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms));
+  const set = (id, v) => { const e = q(id); e.value = v; e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); };
+  const rows = [], check = (n, ok, got) => rows.push((ok ? '✓ ' : '✗ ') + n + (ok ? '' : ' — ' + got));
+  F.setTier('element'); await w(400);
+  set('sel-element-fillmode', 'fill'); await w(80);
+  const nm = F.saveElementVariant(0, false, false, '0°', 'Free test ' + Date.now().toString(36));
+  F.setTier('symbol'); await w(700);
+  set('sel-symcanvas-preset', 'Square 1:1'); set('sel-symgrid-gen', 'rectangular'); await w(400);
+  set('symgen-cols', 3); set('symgen-rows', 2); await w(450);
+  F.state.symbolCells = F.state.symbolCells.map(F.emptySymbolCell);
+  let C = F.state.symbolCells;
+  ['#ff0000', '#0000ff', '#00ff00', '#000000'].forEach((col, i) => { F.patchCell(C[i], F.railPatch('element', nm)); C[i].color = col; });
+  C[1].rotation = 30; C[1].scale = 0.7; C[1].flipH = true;
+  F.state.symbolClipEnabled = false; F.state.symbolOverlap.amount = 0;
+  F.renderSymbol(); await w(200);
+  const n = F.state.symbolCells.length;
+  const itemOf = i => F.buildSymbolItems().find(it => it.index === i);
+  const before = itemOf(1);
+  // Detach cell 1
+  const made = F.detachCells([1]); C = F.state.symbolCells; F.renderSymbol(); await w(100);
+  const after = itemOf(made[0]);
+  check('Detach: one free layer at the tail, its cell empty', made.length === 1 && made[0] === n && C.length === n + 1 && C[1].source === 'empty' && !!C[n].free, JSON.stringify(made) + ' / ' + C.length);
+  const near = (a, b) => Math.abs(a - b) < 1e-6;
+  check('…drawn where it was: place, size, turn, flip', after && near(after.cx, before.cx) && near(after.cy, before.cy) && near(after.scaleX, before.scaleX) && near(after.scaleY, before.scaleY) && after.rotation === before.rotation, JSON.stringify([before.cx, before.cy, before.scaleX, before.rotation]) + ' → ' + JSON.stringify(after && [after.cx, after.cy, after.scaleX, after.rotation]));
+  check('…on top (drawn last)', F.buildSymbolItems().slice(-1)[0].index === n, F.buildSymbolItems().map(it => it.index).join(','));
+  const svg = F.buildSymbolSVG();
+  check('…in the SVG, with a click area of its own', new RegExp('data-cell-index="' + n + '"><rect [^>]*transform="translate').test(svg), 'no hit rect');
+  // selection outline + marquee bounds
+  F.state.symbolSelection = new Set([n]); F.renderSymbolCanvasOnly();
+  check('selected: its own box outlined', /sym-free-box/.test(F.buildSelectionOutlineSVG()), 'no box');
+  check('the marquee reaches it (symbolCellBounds)', F.symbolCellBounds().some(b => b.index === n && b.free), 'not in bounds');
+  // Fit / Clip skip it
+  check('Fit and Clip to cell skip a free layer', F.fitTargetIndices().length === 0 && !F.cellClips(C[n]), F.fitTargetIndices().join(','));
+  // a grid change keeps it as it is, once
+  const keep = JSON.stringify(C[n]);
+  set('symgen-cols', 4); await w(600);
+  C = F.state.symbolCells;
+  const tails = C.filter(c => c && c.free);
+  check('a grid change: the free layer stays, once, as it was', tails.length === 1 && JSON.stringify(tails[0]) === keep && C.indexOf(tails[0]) === C.length - 1, tails.length + ' / ' + C.length);
+  // Zones / the Figure's rules leave it
+  const z = F.applyZones(C, F.getSymbolGrid(), [{ when: {}, do: { empty: true } }]);
+  check('a rule over every cell leaves the free layer', z.cells.filter(c => c.free).length === 1 && z.cells.filter(c => c.free)[0].source !== 'empty', JSON.stringify(z.cells.slice(-1)));
+  // Arrange keeps it
+  F.state.symbolSelection.clear();
+  F.generateSymbolCells(); await w(150);
+  check('Arrange: the free layer stays', F.state.symbolCells.filter(c => c.free).length === 1 && F.state.symbolCells.slice(-1)[0].free, F.state.symbolCells.length);
+  // Back to the grid: its own cell if empty, else the nearest empty one
+  C = F.state.symbolCells; const fi = C.length - 1, own = C[fi].free.from;
+  C.forEach((c, i) => { if (i < fi) C[i] = F.emptySymbolCell(); });
+  const r = F.attachFree([fi]); C = F.state.symbolCells;
+  check('Back to the grid: into its own cell, the tail gone', r.placed[0] === own && !C.some(c => c.free) && C[own].source !== 'empty' && C[own].free == null && C[own].z == null, JSON.stringify(r));
+  const d2 = F.detachCells([own]); C = F.state.symbolCells;
+  F.patchCell(C[own], F.railPatch('element', nm));
+  const r2 = F.attachFree(d2);
+  check('…its cell taken: the nearest empty cell', r2.placed.length === 1 && r2.placed[0] !== own && F.state.symbolCells[r2.placed[0]].source !== 'empty', JSON.stringify(r2));
+  // no empty cell: it stays off the grid
+  F.state.symbolCells.forEach((c, i) => { if (c.source === 'empty') F.patchCell(c, F.railPatch('element', nm)); });
+  const d3 = F.detachCells([0]); F.patchCell(F.state.symbolCells[0], F.railPatch('element', nm));
+  const r3 = F.attachFree(d3);
+  check('…no empty cell: it stays, counted', r3.placed.length === 0 && r3.left === 1 && F.state.symbolCells.slice(-1)[0].free, JSON.stringify(r3));
+  // Delete: an emptied free layer goes
+  const fl = F.state.symbolCells.length - 1;
+  F.state.symbolSelection = new Set([fl]);
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })); await w(100);
+  check('Delete removes a free layer', !F.state.symbolCells.some(c => c.free) && F.state.symbolSelection.size === 0, F.state.symbolCells.length);
+  // saved and read back (the working Symbol), Clear takes it away
+  F.detachCells([2]); F.renderSymbol(); await w(700);
+  const entry = F.buildSymbolLibraryEntry();
+  check('the library entry carries it', entry.cells.filter(c => c.free).length === 1, entry.cells.length);
+  await F.loadFigureTier(); const lvl = F.symbolLevelFromLiveState();
+  check('…and the Figure\\'s Symbol level', lvl.cells.filter(c => c.free).length === 1, lvl.cells.length);
+  q('btn-symbol-clear').click(); await w(60); if (F.state.symbolCells.some(c => c.free)) { q('btn-symbol-clear').click(); } await w(150);
+  check('Clear: the free layers go, every grid cell empty', !F.state.symbolCells.some(c => c.free) && F.state.symbolCells.every(c => c.source === 'empty'), F.state.symbolCells.length);
+  // the panel: Detach / Back to the grid, the place rows, the Fit / Clip reasons
+  C = F.state.symbolCells;
+  [0, 1].forEach(i => F.patchCell(C[i], F.railPatch('element', nm)));
+  F.state.symbolSelection = new Set([0, 1]); F.state.selOpen = true; F.renderSymbolCanvasOnly(); F.renderCellPropertiesPanel(); F.renderSelectionPanel(); await w(80);
+  check('two grid cells: Detach on, Back to the grid off, no place rows', !q('btn-sel-detach').disabled && q('btn-sel-attach').disabled && q('sel-free-place').hidden, [q('btn-sel-detach').disabled, q('btn-sel-attach').disabled, q('sel-free-place').hidden].join(','));
+  q('btn-sel-detach').click(); await w(150);
+  const sel = [...F.state.symbolSelection];
+  check('Detach: the selection is the two free layers', sel.length === 2 && sel.every(i => F.state.symbolCells[i].free), JSON.stringify(sel));
+  check('…their place rows show, Scale and Padding hide', !q('sel-free-place').hidden && q('row-cellprop-scale').hidden && q('cellprop-pad').hidden && !q('btn-sel-attach').disabled && q('btn-sel-detach').disabled, [q('sel-free-place').hidden, q('row-cellprop-scale').hidden, q('cellprop-pad').hidden].join(','));
+  check('…Fit and Clip say there is no cell', /free layers \\(no cell to fit\\)/.test(q('btn-symbol-fit-all-cover').getAttribute('aria-label')) && /free layers \\(no cell to clip to\\)/.test(q('btn-view-clip') ? '' : q('btn-symbol-view-clip').getAttribute('aria-label')), q('btn-symbol-fit-all-cover').getAttribute('aria-label') + ' / ' + q('btn-symbol-view-clip').getAttribute('aria-label'));
+  set('rg-cellprop-free-x', 20); set('rg-cellprop-free-rot', 45); await w(80);
+  check('X and Rotation move and turn them', sel.every(i => Math.abs(F.state.symbolCells[i].free.x - 0.2) < 1e-9 && F.state.symbolCells[i].rotation === 45), JSON.stringify(sel.map(i => [F.state.symbolCells[i].free.x, F.state.symbolCells[i].rotation])));
+  q('btn-sel-attach').click(); await w(150);
+  check('Back to the grid: both in cells, nothing free, Scale back', !F.state.symbolCells.some(c => c.free) && [...F.state.symbolSelection].every(i => F.state.symbolCells[i].source !== 'empty') && !q('row-cellprop-scale').hidden && q('sel-free-place').hidden, F.state.symbolCells.length);
+  return rows;`);
+const fails = rows.filter(x => x.startsWith('✗'));
+for (const x of rows) console.log('  ' + x);
+const errs = P.errors.filter(e => !/Failed to load resource/.test(e));
+if (errs.length) console.log('  console: ' + errs.slice(0, 3).join(' | '));
+const ok = !fails.length && !errs.length;
+console.log(`\nFVS symbol free: ${ok ? 'PASS' : 'FAIL'} — ${rows.length} checks${fails.length ? `, ${fails.length} failed` : ''}`);
+await P.close(ok ? 0 : 1);

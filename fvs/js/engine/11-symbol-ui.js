@@ -20,7 +20,7 @@ import {
   cellClips, emptySymbolCell, getSymbolGrid, symbolFrame
 } from './08-symbol-grid.js';
 import {
-  buildSymbolItems, buildSymbolSVG, cellOverflowInfo, symbolCellBoxes, symbolSpanLayout
+  buildSymbolItems, buildSymbolSVG, cellOverflowInfo, freeBox, symbolCellBoxes, symbolSpanLayout
 } from './09-symbol-render.js';
 import { hooks, provide } from '../hooks.js';
 // Names earlier files reach at run time (hooks.*) — live getters.
@@ -85,9 +85,20 @@ export function symbolCellBounds() {
   const grid = getSymbolGrid();
   if (!grid) return [];
   const F = symbolFrame(grid);
-  return resolveGridCells(grid).map((c, i) => ({
+  const out = resolveGridCells(grid).map((c, i) => ({
     index: i, x: F.bx + c.cx - c.cellW / 2, y: F.by + c.cy - c.cellH / 2, w: c.cellW, h: c.cellH,
   }));
+  state.symbolCells.forEach((cell, i) => { if (cell && cell.free) out.push({ index: i, free: true, ...freeBounds(freeBox(cell, F)) }); });   // §3: the marquee reaches free layers too
+  return out;
+}
+// A free layer's box as corners on the sheet, and the axis-aligned box around them.
+export function freeCorners(b) {
+  const a = b.rotation * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a);
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => { const x = u * b.w / 2, y = v * b.h / 2; return [b.cx + x * cos - y * sin, b.cy + x * sin + y * cos]; });
+}
+export function freeBounds(b) {
+  const P = freeCorners(b), xs = P.map(p => p[0]), ys = P.map(p => p[1]), x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
 }
 // Show letters (Diego, Oct 28, 2026): one letter per content on the whole Symbol — A, B, C… — the same in the Selection's
 // items and Arrange. What a cell holds, whatever its turn: a Component by name, an Element by its settings.
@@ -288,6 +299,10 @@ export function buildSelectionOutlineSVG() {
       s += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${c.width.toFixed(2)}" height="${c.height.toFixed(2)}"/>`;
     }
   });
+  state.symbolSelection.forEach(i => {   // a free layer: its own box, turned (§3)
+    const cell = state.symbolCells[i]; if (!cell || !cell.free) return;
+    s += `<polygon class="sym-free-box" points="${freeCorners(freeBox(cell, F)).map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' ')}"/>`;
+  });
   return s + '</g>';
 }
 // An EMPTY cell draws nothing, so buildSymbolSVG gives it no <g data-cell-index> and a click or a drop
@@ -412,6 +427,66 @@ export function symbolEntryThumbSVG(entry) {
 // + asset.idxs (the cells it keeps); its thumbnail is cropped to them; placed on a cell, it is pasted with its top-left
 // cell there (what falls outside the grid is cut). A store of its own, so the Symbols list stays the Symbols.
 export const ASSET_LIBRARY = Organica.presetStore('fvs-assets');
+// ── Free layers (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §3) ──
+// Detach: each selected cell's content leaves its cell (which is left empty) and becomes a free layer where it was drawn —
+// the same place, size, turn and flips — on top of everything (a new `z`). → the free layers' indices.
+export function detachCells(idxs) {
+  const grid = getSymbolGrid();
+  if (!grid) return [];
+  const F = symbolFrame(grid), byIdx = new Map(buildSymbolItems().map(it => [it.index, it])), boxes = symbolCellBoxes(grid);
+  let z = Math.max(0, ...state.symbolCells.map(c => (c && c.z) || 0));
+  const made = [];
+  [...idxs].sort((a, b) => a - b).forEach(i => {
+    const cell = state.symbolCells[i], it = byIdx.get(i);
+    if (!cell || cell.free || cell.locked || cell.source === 'empty' || !it || (it.type !== 'seed' && it.type !== 'component')) return;
+    const fw = it.type === 'component' ? it.frameW : 100, fh = it.type === 'component' ? it.frameH : 100;
+    let w = Math.abs(it.scaleX) * fw, h = Math.abs(it.scaleY) * fh;
+    if (it.repeat || it.region || it.aligned) {   // a strip, a block or the shared lattice: the Component itself, contained in its box
+      const b = boxes[i] || { cellW: fw, cellH: fh }, k = Math.min(b.cellW / fw, b.cellH / fh); w = fw * k; h = fh * k;
+    }
+    const free = structuredClone(cell);
+    ['clip', 'span', 'coverAxis'].forEach(k => delete free[k]);
+    Object.assign(free, {
+      fitMode: 'contain', anchorX: 0, anchorY: 0, padding: 0, scale: 1, rotation: it.rotation,
+      flipH: it.scaleX < 0, flipV: it.scaleY < 0, z: ++z,
+      free: { x: it.cx / F.w, y: it.cy / F.h, w: w / F.w, h: h / F.h, from: i },
+    });
+    state.symbolCells[i] = emptySymbolCell();
+    made.push(state.symbolCells.push(free) - 1);
+  });
+  return made;
+}
+// Back to the grid: each free layer into its own cell if that is still empty, else the nearest empty cell; Fit Contain,
+// its turn and flips kept. → { placed: [grid indices], left: n with no empty cell }.
+export function attachFree(idxs) {
+  const grid = getSymbolGrid();
+  if (!grid) return { placed: [], left: 0 };
+  const F = symbolFrame(grid), centres = resolveGridCells(grid), n = centres.length;
+  const empty = new Set(state.symbolCells.slice(0, n).map((c, i) => (c && c.source === 'empty' ? i : -1)).filter(i => i >= 0));
+  const placed = [], gone = [];
+  let left = 0;
+  [...idxs].filter(i => state.symbolCells[i] && state.symbolCells[i].free).sort((a, b) => a - b).forEach(i => {
+    const cell = state.symbolCells[i], f = cell.free, x = f.x * F.w, y = f.y * F.h;
+    let t = empty.has(f.from) ? f.from : -1, best = Infinity;
+    if (t < 0) empty.forEach(k => { const c = centres[k], d = Math.hypot(F.bx + c.cx - x, F.by + c.cy - y); if (d < best) { best = d; t = k; } });
+    if (t < 0) { left++; return; }
+    const back = structuredClone(cell);
+    delete back.free; delete back.z;
+    Object.assign(back, { fitMode: 'contain', anchorX: 0, anchorY: 0, padding: 0, scale: 1 });
+    state.symbolCells[t] = back; empty.delete(t); placed.push(t); gone.push(i);
+  });
+  gone.sort((a, b) => b - a).forEach(i => state.symbolCells.splice(i, 1));
+  return { placed, left };
+}
+// A free layer emptied (Delete) has nothing left to hold: it goes. The selection keeps what is still there.
+export function pruneEmptyFree() {
+  const drop = state.symbolCells.map((c, i) => (c && c.free && c.source === 'empty' ? i : -1)).filter(i => i >= 0);
+  if (!drop.length) return false;
+  const keep = [...state.symbolSelection].filter(i => !drop.includes(i)).map(i => i - drop.filter(d => d < i).length);
+  drop.sort((a, b) => b - a).forEach(i => state.symbolCells.splice(i, 1));
+  state.symbolSelection = new Set(keep);
+  return true;
+}
 export function buildAssetEntry(idxs) {
   const e = buildSymbolLibraryEntry(), keep = new Set(idxs);
   if (!e || !keep.size) return null;

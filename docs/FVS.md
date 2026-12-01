@@ -1526,6 +1526,32 @@ rule in Figure Compose (which gets ⌘A) and Component Edit (`ceTargets`).
   cell is on for ‹n› cells — Overlap stops at their edge*.
 - Test `scripts/test-fvs-symbol-clip.mjs`.
 
+### 6h. Free layers — Detach from the grid (Dec 1, 2026)
+
+Plan and decisions: `docs/FVS-SYMBOL-CONTROL.md` §3. A **free layer** is a content off the grid: placed anywhere on the
+sheet, any size, any turn, over or under the cells.
+
+- **Model**: a cell at the tail of `state.symbolCells`, after the grid's places, with `free: { x, y, w, h, from }` in
+  fractions of the sheet (x, y the centre; w, h the size of the content's own frame — 100 × 100 for an Element, the
+  Component's frame for a Component; `from` the cell it left). Its turn is the cell's `rotation`, its flips the cell's.
+  Being a cell, it travels with every copy of the cells: the working Symbol, Undo, the library entry, the Figure's sealed
+  Symbol level, the `.fvs` file. Helpers in `engine/08-symbol-grid.js`: `isFreeCell`, `freeTail`, `gridPart`, `keepFree`.
+- **Drawing** (`engine/09-symbol-render.js`): `buildSymbolItems` places it from `freeBox` (its frame stretched onto its box),
+  with no Fit, Anchor, Padding, span, Overlap growth or Clip to cell; the margin clips it as any content; `z` orders it
+  with the cells (a new free layer goes on top). In the SVG it has a click area of its own (a turned rect).
+- **What leaves it alone**: a grid change (`carrySymbolCells` keeps the tail as it is, once), Arrange, Suggest (searches
+  the grid's cells, puts the tail back in every variation), the Zones and the Figure's rules (`applyZones`). **Clear**
+  takes the free layers away with the contents.
+- **Selection › Transform**: **Detach** (`detachCells`: the selected cells' contents become free layers where they are
+  drawn — same place, size, turn, flips — on top; their cells are left empty; locked and empty cells stay) and **Back to
+  the grid** (`attachFree`: its own cell if still empty, else the nearest empty cell, Fit Contain; with no empty cell it
+  stays, and the notice counts it). With only free layers selected: **X · Y · Width · Height · Rotation** (% of the
+  sheet) instead of Rotation › menu, Scale, Size, Padding, Cells and Overflow; a mixed selection says when they show.
+  Fit, Anchor and Clip to cell skip free layers (*— free layer (no cell to fit)*, *— grid cells only*). Delete removes an
+  emptied free layer; ⌘A selects them too; the marquee reaches them.
+- Test: `scripts/test-fvs-symbol-free.mjs` (suite `symbol-free`). Next: the handle on the sheet (move, size, turn from
+  outside the corners), then photo / SVG layers through the Photo engine.
+
 ## 7. Libraries
 
 The saved Elements, Components and Symbols live in one place: the **Library rail**, the

@@ -335,7 +335,7 @@ export const SQ3 = Math.sqrt(3);
 export function alignedPlacements(grid, centers, F, lib, L) {
   const out = new Map(), groups = {};
   state.symbolCells.forEach((cell, i) => {
-    if (!cell || cell.source !== 'component' || cell.fitMode !== 'match' || L.covered[i] != null || L.region[i]) return;
+    if (!cell || cell.free || cell.source !== 'component' || cell.fitMode !== 'match' || L.covered[i] != null || L.region[i]) return;
     const e = lib[cell.componentName], c = centers[i];
     if (!e || !e.grid || !e.grid.lattice || !c) return;
     const B = latticeBasisOf(e), d = frameDims(e.grid), nat = d.w === d.h ? frameSize(e.grid) : { w: d.w, h: d.h };
@@ -388,7 +388,15 @@ export function symbolLook(grid) {
 // Clip to cell per cell (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §2): a cell's own `clip` (true / false), else the
 // Symbol's value (state.symbolClipEnabled — the default: a saved Symbol's, a new polygon grid's), so a Symbol with no
 // `cell.clip` draws as before.
-export const cellClips = cell => !!cell && (cell.clip != null ? !!cell.clip : !!state.symbolClipEnabled);
+export const cellClips = cell => !!cell && !cell.free && (cell.clip != null ? !!cell.clip : !!state.symbolClipEnabled);
+// Free layers (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §3): a cell after the grid's places, `free: { x, y, w, h, rotation }`
+// in fractions of the sheet (x, y the centre; w, h the size of the content's own frame — 100 × 100 for an Element, the
+// Component's frame for a Component). Always at the tail of state.symbolCells, so every grid index stays a grid place;
+// whatever rebuilds the grid's cells keeps the tail apart (gridPart) and puts it back (keepFree).
+export const isFreeCell = c => !!(c && c.free);
+export const freeTail = cells => (cells || []).filter(isFreeCell);
+export const gridPart = cells => (cells || []).some(isFreeCell) ? cells.filter(c => !isFreeCell(c)) : (cells || []);
+export const keepFree = (cells, from) => { const t = freeTail(from); return t.length ? cells.concat(t.map(c => structuredClone(c))) : cells; };
 // Overlap: each cell's content grows past its cell, about its own centre (aligned Components: see alignedPlacements).
 export function overlapGrowth() { return 1 + Math.max(0, state.symbolOverlap.amount) / 100; }
 // ── The empty Symbol: the panel's grid with every cell empty ──
@@ -397,7 +405,10 @@ export const symbolHasContent = () => (state.symbolCells || []).some(c => c && c
 // The grid changed live (Oct 27, 2026 — Diego: the contents repeat): the new cells take the old ones as a repeating
 // motif — on Columns × Rows grids by row and column, wrapped (cell r, c takes the old r mod rows, c mod columns), on the
 // others by order, wrapped. A grid that shrinks keeps its first rows and columns.
-export function carrySymbolCells(oldGrid, oldCells, newGrid) {
+export function carrySymbolCells(oldGrid, allCells, newGrid) {
+  return keepFree(carryGridCells(oldGrid, gridPart(allCells), newGrid), allCells);   // free layers stay as they are (§3)
+}
+function carryGridCells(oldGrid, oldCells, newGrid) {
   const oc = oldGrid.cells, nc = newGrid.cells, n = oldCells.length;
   if (!n) return nc.map(emptySymbolCell);
   const take = i => structuredClone(oldCells[((i % n) + n) % n] || emptySymbolCell());
@@ -456,7 +467,7 @@ export function symbolMedianCellSize() {
   return cells.length ? Math.round(median(cells.map(c => Math.min(c.cellW, c.cellH)))) || 100 : 100;
 }
 // the selected cells only — every cell only when every cell is selected (⌘A) (Diego, Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §2)
-export const fitTargetIndices = () => [...state.symbolSelection].filter(i => state.symbolCells[i]);
+export const fitTargetIndices = () => [...state.symbolSelection].filter(i => state.symbolCells[i] && !state.symbolCells[i].free);   // a free layer has no cell to fit in (§3)
 // The label names the target; a button is pressed only when EVERY target cell holds that value (mixed = none).
 // What a Fit button would write into a cell — the one definition the buttons and their enabled state share.
 export function fitPatch(fitMode) {

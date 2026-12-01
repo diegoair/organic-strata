@@ -20,7 +20,7 @@ import {
   LIBRARY, buildLibraryEntry, hexKey, isPaperNone, libraryNames
 } from './engine/07-library.js';
 import {
-  GEN_ARRIVE, PX_PER_MM, SYMBOL_CELL_CAP, SYMCANVAS_PRESETS, SYMGRID_GENS, carrySymbolCells, buildFvsGridSVG, cellNaturalSize, symbolGridModel,
+  GEN_ARRIVE, PX_PER_MM, SYMBOL_CELL_CAP, SYMCANVAS_PRESETS, SYMGRID_GENS, carrySymbolCells, gridPart, buildFvsGridSVG, cellNaturalSize, symbolGridModel,
   cellClips, defaultSymbolCells, emptySymbolCell, fitPatch, fitTargetIndices, getFvsGrid,
   getSymbolGrid, readSymgridParams, samePlacement, symbolGenerateBlock, symbolHasAlignedComponents,
   symbolHasContent
@@ -287,7 +287,7 @@ ctrl('sel-symbol-drawnby').addEventListener('change', e => { state.symbolOverlap
 // Clear: every cell empty again, the grid kept — the Symbol is back to its empty grid with Generate over it.
 ctrl('btn-symbol-clear').addEventListener('click', () => {
   if (genArrivalStop) genArrivalStop();
-  state.symbolCells = (state.symbolCells || []).map(emptySymbolCell);   // the grid stays (borders dragged by hand too); every cell is empty again
+  state.symbolCells = gridPart(state.symbolCells).map(emptySymbolCell);   // the grid stays (borders dragged by hand too); every cell is empty again, the free layers go (§3)
   state.symbolSuggestions = []; hooks.renderSuggestGallery();
   state.symbolSelection.clear();
   state.symbolMarqueeRect = null;
@@ -437,8 +437,10 @@ export function syncFitAnchorUI() {
   const targets = fitTargetIndices().map(i => ({ cell: state.symbolCells[i], box: res[i], nat: cellNaturalSize(state.symbolCells[i], lib), poly: L0.region[i] ? null : cellPolygon(grid, i) })).filter(t => t.box && t.nat);
   const cells = targets.map(t => t.cell);
   const nothing = cells.length === 0;
-  const why = nothing ? (!state.symbolGrid ? ' — no grid yet' : n ? ' — nothing to fit (empty)' : SELECT_FIRST) : '';
-  const named = (name, rest) => (n ? name + ' · ' + who + rest : name + rest);   // nothing selected: no target to name
+  // a free layer has no cell (§3): with only free layers selected the buttons say so; with some, they act on the grid cells only
+  const frees = [...state.symbolSelection].filter(i => state.symbolCells[i] && state.symbolCells[i].free).length;
+  const why = nothing ? (!state.symbolGrid ? ' — no grid yet' : n && frees === n ? ' — ' + (frees === 1 ? 'free layer' : 'free layers') + ' (no cell to fit)' : n ? ' — nothing to fit (empty)' : SELECT_FIRST) : '';
+  const named = (name, rest) => (n ? name + ' · ' + who + rest + (frees && !nothing ? ' — grid cells only' : '') : name + rest);   // nothing selected: no target to name
   const placeOf = (t, patch) => placeInBox(t.box, t.nat, { ...t.cell, ...(patch || {}) }, t.poly, t.poly ? cellSeedOutline(t.cell) : null);
   const shared = fn => (cells.length && cells.every(c => fn(c) === fn(cells[0])) ? fn(cells[0]) : null);
   const fit = shared(c => c.fitMode || 'contain'), ax = shared(c => c.anchorX || 0), ay = shared(c => c.anchorY || 0);

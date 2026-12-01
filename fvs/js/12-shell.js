@@ -1,6 +1,7 @@
 // Flexible Visual System · 12-shell — Shell — tier switch, zoom / pan, shortcuts, panel wiring, export by tier.
 // An ES module of fvs/js/main.js. It imports what it uses from earlier files; later files it reaches through hooks.*.
 // Architecture + file map: docs/FVS.md §11.
+import { pruneEmptyFree } from './engine/11-symbol-ui.js';
 import { rt } from './rt.js';
 import {
   DEFAULT_COLOR_RULE, live, pv, state, val
@@ -192,6 +193,7 @@ document.addEventListener('keydown', e => {
   if (fvsIsTypingTarget(e.target) || (e.target.closest && e.target.closest('.org-modal, #symbol-content-overlay'))) return;
   e.preventDefault();   // Backspace must not navigate back
   applyToSelection(cell => (cell.locked ? {} : { source: 'empty', rotation: 0, flipH: false, flipV: false, fitMode: live.contentOverlayFit, scale: 1, padding: 0, pad: null, anchorX: 0, anchorY: 0 }));
+  if (pruneEmptyFree()) { if (hooks.selectionTouched) hooks.selectionTouched(null); renderSymbolCanvasOnly(); }   // an emptied free layer goes (§3)
   renderCellPropertiesPanel();
 });
 export var fvsIsTypingTarget = t => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
@@ -799,7 +801,7 @@ ctrl('file-loom-grid').addEventListener('change', e => {
 // because it is switched the same way.
 // Clip to cell (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §2): per cell, on the selected cells only (⌘A = every cell);
 // pressed when every selected cell with content clips, "mixed" when some do, off with nothing selected.
-const clipTargets = () => [...state.symbolSelection].map(i => state.symbolCells[i]).filter(c => c && c.source !== 'empty');
+const clipTargets = () => [...state.symbolSelection].map(i => state.symbolCells[i]).filter(c => c && !c.free && c.source !== 'empty');   // a free layer has no cell (§3)
 export function syncSymbolViewUI() {
   document.querySelectorAll('#fb-symbol-actions [data-view]').forEach(b => {
     const k = b.dataset.view;
@@ -807,7 +809,8 @@ export function syncSymbolViewUI() {
     const n = state.symbolSelection.size, t = clipTargets(), on = t.filter(cellClips).length;
     b.setAttribute('aria-pressed', !t.length ? 'false' : on === t.length ? 'true' : on ? 'mixed' : 'false');
     setOff(b, !t.length, !n);
-    b.setAttribute('aria-label', !n ? 'Clip to cell — select cells first (⌘A selects every cell)' : `Clip to cell · ${n} selected cell${n === 1 ? '' : 's'}${t.length ? '' : ' — nothing to clip (empty)'}`);
+    const frees = [...state.symbolSelection].filter(i => state.symbolCells[i] && state.symbolCells[i].free).length;
+    b.setAttribute('aria-label', !n ? 'Clip to cell — select cells first (⌘A selects every cell)' : `Clip to cell · ${n} selected cell${n === 1 ? '' : 's'}${t.length ? (frees ? ' — grid cells only' : '') : frees === n ? ' — ' + (frees === 1 ? 'free layer' : 'free layers') + ' (no cell to clip to)' : ' — nothing to clip (empty)'}`);
   });
 }
 ctrl('btn-component-view-guides').addEventListener('click', e => {

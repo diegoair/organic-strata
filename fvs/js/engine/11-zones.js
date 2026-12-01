@@ -24,7 +24,7 @@ import {
   signal, walkOrder, zoneUV
 } from './03-drive.js';
 import {
-  getSymbolGrid, polyOrient, snapPose, withPlacementDefaults
+  freeTail, getSymbolGrid, gridPart, polyOrient, snapPose, withPlacementDefaults
 } from './08-symbol-grid.js';
 import {
   EMPTY_CHOICE, SYMBOL_ARRANGE, anOf, candFromCells, choiceBits, choiceOfCell, pairScore, poolEntries, scorable, scoreSymbolCandidate, statesFor,
@@ -434,6 +434,8 @@ const CELL_KEYS = ['fitMode', 'coverAxis', 'fixedSize', 'padding', 'pad', 'seedP
 // Pure: cells in, new cells out (the input is not changed). opts.cw: the Palette's colourway, given to every Component a
 // rule puts in a cell. opts.ctxs: the zone contexts if already made. → { cells, counts: [cells matched per rule] }.
 export function applyZones(cellsIn, grid, rules, opts) {
+  // free layers have no place in the grid: the rules leave them as they are (§3)
+  if (freeTail(cellsIn).length) { const r = applyZones(gridPart(cellsIn), grid, rules, opts); return { ...r, cells: r.cells.concat(freeTail(cellsIn).map(c => clone(c))) }; }
   opts = opts || {};
   const cw = opts.cw, cells = cellsIn.map(c => clone(c)), own = cells.map(c => clone(c));
   const ctxs = opts.ctxs || zoneContexts(grid, null, opts.derive !== false), sctx = symbolCellContext(grid);

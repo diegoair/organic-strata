@@ -1,7 +1,7 @@
 # FVS Symbol — more control over what sits in it (plan)
 
-*Status: §1 Front / back planned Dec 1, 2026 (Diego: "Sì, scrivi il piano"); Q1–Q5 answered and built Dec 1, 2026 (`docs/FVS.md` §6f); Q2 (Suggest by place) to be tried by hand before it stays. §2 Fit and Clip per selection and
-§3 Detach from the grid are still "to analyse first" (CLAUDE.md Backlog, Nov 30, 2026).*
+*Status: §1 Front / back planned Dec 1, 2026 (Diego: "Sì, scrivi il piano"); Q1–Q5 answered and built Dec 1, 2026 (`docs/FVS.md` §6f); Q2 (Suggest by place) to be tried by hand before it stays. §2 Fit and Clip per selection built Dec 1, 2026 (`docs/FVS.md` §6g).
+§3 Detach from the grid analysed and planned Dec 1, 2026 (model B, the SVG through the Photo engine — Diego); Q1–Q6 answered as proposed Dec 1, 2026.*
 
 The backlog item has three asks. This file plans them one at a time; each section is self-contained.
 
@@ -243,3 +243,104 @@ selection only (`applyToAllCells` leaves this path). Cell properties' own Fit / 
 - **Overlap note**: `<p class="panel-note">` in Overlap & blend, hidden otherwise — *Clip to cell is on for 2 cells —
   Overlap stops at their edge* (*1 cell* for one).
 - **DOCUMENT after shipping**: UI-COPY:90 (Clip to cell is no longer a whole-Symbol view toggle), the ledger.
+
+---
+
+## 3. Detach from the grid — free layers
+
+### Why
+
+Everything in a Symbol sits in a grid cell. Diego wants to take an Element, a Component or a selection off the grid and
+place it freely — move, size, turn, recolour, over or under the grid — and to bring an **SVG of his own** onto the Symbol
+the same way (Dec 1, 2026: *"il livello libero serve solo per definire quando e dove posizionarlo, scalarlo, ruotarlo,
+cambiare palette o metterlo sopra la griglia"*). A full-sheet SVG background is already the Paper's Photo (§ below).
+
+### What exists (Dec 1, 2026)
+
+| Piece | Where | What it does today |
+|---|---|---|
+| The cells | `state.symbolCells`, one per grid place (`engine/00-core.js:71`) | every reader keys on the index: selection (`symbolSelection`), panels, `z`, Undo, Suggest, Zones, the Figure's rules. |
+| Drawing | `engine/09-symbol-render.js` `buildSymbolItems` (:392) | each item placed from its cell's centre (`resolveGridCells`), then `withCellOrder` sorts by `z`. |
+| Saving | board work (`18-step-boards.js:1094`), library entry (`engine/11-symbol-ui.js:376`), Undo (the board snapshot), Figure sealed level (`engine/13-figure-engine.js:144`), Figure eval (`engine/16-figure-eval.js:129`), `.fvs` file | each copies the **whole cells array** — a field inside a cell travels everywhere; a field beside it must be added to each by hand. |
+| Length = grid | `defaultSymbolCells` (`engine/08-symbol-grid.js:152`), `carrySymbolCells` (:400), Suggest `cellsFromCand` (`engine/10-suggest.js:398`), Zones / Figure rules, ⌘A, the Figure's slot checks (`engine/14-figure-ui.js:68`) | ~11 places assume one cell per place. |
+| Pointer on the sheet | `11-symbol-ui.js` mousedown / mouseup (:400–470) | a press selects, a drag draws a marquee, a double press edits in context; the rail drags content into a cell. No move / size / turn handle anywhere in FVS or `shared/`. |
+| Photo / SVG | `04-appearance.js` `usePhotoFile` (:106), `PHOTO_STORE` (`fvs-photo`); `engine/04-appearance.js` `photoPlan` (:336), `photoImageTag` (:415), `paintPhotoCanvas` (:423), `photoSelfContained` (:439) | an uploaded SVG (≤ 2 MB) is kept as it is, drawn through an `<img>` (no script runs), placed in exports as a `<defs>` child with scripts and `on…` stripped and ids prefixed. **Normal** keeps its own colours (vector in the export), **Tone** / **Dither** redraw it with the Palette (Dither = vector paths, one per ink → plates). Used by the Element Photo and the Paper Photo. |
+
+### The design — model B: free layers at the tail of the cells
+
+- **A free layer is a cell after the grid's places** (`index ≥ grid count`), with `free: { x, y, w, h, rotation }` —
+  **fractions of the Symbol's frame** (x, y = centre, 0..1; w, h = size), so it follows the Symbol to another format, a
+  Figure, a social size. Every other field is a cell's: `source` (seed / component / photo), `color`, flips, `z`,
+  `appearancePatch`, `colourway`, `lock`… Because it is in the same array, saving, Undo, the Figure's sealed level, the
+  `.fvs` file, the selection, the panels and front / back carry it with no new code.
+- **Three kinds of content**:
+  1. **Element** (a saved Element, a pose, an Upload SVG made into a shape — `useSvgAsSeed`): one ink, follows the
+     Palette and Colour by, plates per ink — as in a cell.
+  2. **Component**: as in a cell (its own inks, Recolour).
+  3. **Photo / SVG** — **new source `photo`**, reusing the Photo engine whole: the file goes into `fvs-photo` as today;
+     the layer keeps the photo keys (`photoId`, Look Normal · Tone · Dither, Contrast, Dot size, Algorithm). *Normal* =
+     its own colours, *Tone* / *Dither* = **change Palette** (Dither stays vector and makes plates). No new sanitiser,
+     no new limit: those of the Paper photo.
+- **Over or under**: the one order `z` (§1, groundwork). A new free layer goes on top; Send backward past every cell puts
+  it under the grid. The Symbol's Paper (and a Paper Photo) stays under everything.
+- **Drawing**: `buildSymbolItems` gets a branch for `cell.free` — the centre and box from `free` × the frame instead of
+  the grid; Fit and Clip to cell do not apply (no cell — the buttons are off for it, with the reason); Overlap's growth
+  does not apply; the frame margin clips it as today. Then `withCellOrder` sorts it in with the cells.
+- **Places that count cells** keep the tail apart: `defaultSymbolCells` / `carrySymbolCells` (a grid change keeps the
+  free layers as they are, after the new cells — never repeated as a motif), Suggest (rebuilds the grid's cells only),
+  Zones and the Figure's rules (grid places only), the Figure's slot checks (count the grid places), Shared cells and
+  the span layout (grid only). One helper, `gridCount()`, used by all of them.
+- **Commands** (Selection section + floatbar, DS CONSULT for the words): **Detach** (the selected cells' contents leave
+  their cells — which become empty and stay fillable — and become free layers where they were, keeping size and turn;
+  several detached together keep their arrangement), **Back to the grid** (each free layer into the nearest empty cell,
+  its own cell first if still empty), **Add photo or SVG…** (a file → a free layer on top, centred, half the sheet).
+  The rail drop on the sheet outside any cell (or with ⌥) adds a free layer there.
+- **The handle** — a new component: the selected free layers' box with move (drag inside), size (corners; ⇧ keeps the
+  proportion, ⌥ from the centre), turn (outside a corner; ⇧ snaps 15°), arrows nudge (⇧ ×10). A drag that starts on a
+  selected free layer moves it; elsewhere it stays the marquee. One Undo step per gesture (the settled edit).
+- **Panel**: the cell panel for a free layer shows X · Y · W · H · Rotation (sliders + numbers, in % of the sheet) instead
+  of Fit / Anchor / Padding; a `photo` layer also shows the Photo controls (Look, Contrast, Dot size…, Replace).
+- **Exports**: SVG / PNG / plates / Figma follow `symbolSVGFromItems` / `drawSymbolCanvas`; a `photo` layer goes through
+  `photoSelfContained` (the raster notice when Normal / Tone is a photo). A Figure draws its Symbol's free layers with it;
+  the Figure's rules do not touch them.
+
+### Decisions from the consult (Diego, Dec 1, 2026)
+
+- **Term: "Free layer"** on screen (a second meaning for *layer*, next to an Element's layers — on the record in the
+  ledger); `free` in the code.
+- **Commands: "Detach"** and **"Back to the grid"**, in the Selection section only (no floatbar copies, no new icons).
+- **The handle turns from zones just outside the corners** (as in Figma): a rotate cursor, new to the system (step 2).
+- Defaults taken from the consult: Delete removes an emptied free layer; ⌘A selects free layers too; a spanning, Repeat or
+  Match cell Component detaches as the Component itself, contained in its box; Width / Height stretch (⇧ on the handle
+  keeps the proportion); ⌥ (resize from the centre) is read during the drag only, since ⌥ at press pans the board; a
+  photo layer's Dot size is measured against the sheet.
+- **Built**: the turn is the cell's own `rotation` (not `free.rotation`), so Flip, the order and every reader of a cell's
+  turn work unchanged; `free` = `{ x, y, w, h, from }` (`from` = the cell it left, for Back to the grid).
+
+### Order of work — three local commits
+
+1. **Model + drawing + Detach / Back to the grid** for Element and Component: the `free` branch, `gridCount()` in the
+   ~11 places, the commands, the panel's X / Y / W / H / Rotation. Test `scripts/test-fvs-symbol-free.mjs`: detach keeps
+   the look byte-for-byte (same place, same size); a grid change, Suggest, Zones and a Figure rule leave free layers
+   untouched; save → reload, Undo, the Figure's sealed level and the `.fvs` file carry them; `z` over / under; ⌘A.
+2. **The handle** (DS CONSULT first): move / size / turn, keys, Undo per gesture; the marquee unchanged elsewhere.
+3. **Photo / SVG layers**: source `photo`, *Add photo or SVG…*, the Photo controls in the panel, Normal / Tone / Dither,
+   exports and plates; test the SVG kept vector in the export and Dither's plates per ink.
+
+### Risks
+
+- A place that counts cells and is missed: free layers repeated by a grid change or overwritten by Suggest. The test
+  checks every one of the ~11.
+- An old FVS build (another tab, a cached page) loading a Symbol with free layers reads them as extra cells with no
+  place (`centers[i]` missing → not drawn) — nothing is lost, they just don't show until reloaded.
+- A large SVG in many Symbols: the file is stored once in `fvs-photo` (the layer keeps the id), as the Paper photo.
+
+### Open questions for Diego — answered Dec 1, 2026 (*"Tutte come proposto"*)
+
+- **Q1 — Detach moves, not copies** (the cell is left empty). *Proposed*: yes; a copy is Duplicate after it.
+- **Q2 — Coordinates in fractions of the sheet** (follow a format change). *Proposed*: yes — the alternative, fixed
+  units, keeps a size in mm across formats.
+- **Q3 — Back to the grid**: the nearest empty cell, its own first. Or only its own cell?
+- **Q4 — Fit / Clip / Overlap** do not apply to a free layer (off with the reason). *Proposed*: yes.
+- **Q5 — Words**: Detach · Back to the grid · Add photo or SVG… · Free layer (the glossary term) — for the DS agent and you.
+- **Q6 — Order**: Element / Component first, Photo / SVG third (as above), or the SVG first?
