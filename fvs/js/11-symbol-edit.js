@@ -149,7 +149,8 @@ function keepComponent(E) {
 }
 
 export function exitSymbolEdit(opts) {
-  const E = rt.symbolEdit, leaving = !!(opts && (opts.leaving || opts.quiet));   // quiet: the selection is changing — its own redraw follows   // leaving: another step comes (12-shell setTier) — nothing binds again
+  const E = rt.symbolEdit, leaving = !!(opts && (opts.leaving || opts.quiet));
+  if (opts && opts.leaving) rt.symbolBindArm = null;   // another step: the next selection opens no panel until a double press   // quiet: the selection is changing — its own redraw follows   // leaving: another step comes (12-shell setTier) — nothing binds again
   if (!E) { unbindSelection(); return; }   // leaving the step: the selection's panel lets go too
   const cell = state.symbolCells[E.index];
   live.appearanceOverride = null;   // the panel reads as itself for the save
@@ -364,16 +365,18 @@ function componentSelection() {
 }
 export function syncSelBind() {
   if (state.activeTier !== 'symbol') return;
-  const E = rt.symbolEdit, comp = componentSelection();
+  // Both panels open only after a double press on one of the selected cells (Diego, Dec 1, 2026: "la colonna element si
+  // attiva solo al doppio click sulla cella o celle" — "Sì, anche Component"): symbolDoublePress arms rt.symbolBindArm
+  // with the selection ('c:' + cells for a Component); a plain selection keeps the Symbol's own panel; a new one disarms it.
+  const sel = [...state.symbolSelection].sort((a, b) => a - b).join(',');
+  const E = rt.symbolEdit, comp = componentSelection(), compArmed = !!comp && rt.symbolBindArm === 'c:' + sel;
   if (E) {
-    if (!E.soft || (comp && comp.i === E.index && comp.name === E.name)) return;
+    if (!E.soft || (compArmed && comp.i === E.index && comp.name === E.name)) return;
     exitSymbolEdit({ quiet: true });
   }
-  if (comp) { unbindSelection(); enterSymbolEdit(comp.i, { soft: true }); return; }
+  if (compArmed) { unbindSelection(); enterSymbolEdit(comp.i, { soft: true }); return; }
   const ix = seedSelection(), key = ix ? ix.join(',') : '', B = rt.symbolBind;
   if (B && B.key === key) return;
-  // only after a double press on one of the selected cells (Diego, Dec 1, 2026: "la colonna element si attiva solo al
-  // doppio click sulla cella o celle") — a plain selection keeps the Symbol's own panel; a new selection disarms it
   if (!ix || rt.symbolBindArm !== key) { rt.symbolBindArm = null; unbindSelection(); return; }
   const before = B ? B.before : { seed: clone(seedForSnapshot()), app: clone(getElementAppearance()) };
   const c = state.symbolCells[ix[0]];
@@ -389,7 +392,6 @@ export function syncSelBind() {
   if (!B) ctrl('panel').scrollTop = 0;   // the panel's first sections are the cell's now
 }
 export function unbindSelection() {
-  rt.symbolBindArm = null;   // the next selection opens no Element panel until a double press
   const B = rt.symbolBind;
   if (!B) return;
   rt.symbolBind = null;
@@ -450,6 +452,12 @@ function syncCellShade(ix) {
 // A double press on a Symbol cell (11-symbol-ui.js): with several Element cells selected and this one among them, the
 // Element panel opens on all of them (no dim, no Done); otherwise the one cell is edited in context (enterSymbolEdit).
 export function symbolDoublePress(i) {
+  const sel = state.symbolSelection, comp = componentSelection();
+  if (comp && sel.size > 1 && sel.has(i)) {   // several cells of one Component: its panel on them (no dim, no Done)
+    rt.symbolBindArm = 'c:' + [...sel].sort((a, b) => a - b).join(',');
+    syncSelBind(); renderCellPropertiesPanel();
+    return true;
+  }
   const ix = seedSelection();
   if (ix && ix.length > 1 && ix.includes(i)) {
     if (rt.symbolEdit) exitSymbolEdit({ quiet: true });

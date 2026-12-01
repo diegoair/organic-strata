@@ -104,9 +104,15 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
     const o = { bubbles: true, cancelable: true, button: 0, detail: 1, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, ...(mods || {}) };
     t.dispatchEvent(new MouseEvent('mousedown', o)); t.dispatchEvent(new MouseEvent('mouseup', o)); await w(80);
   };
-  await press(0, 1);
   const S = () => F.symbolEdit;
-  check('selecting a Component cell opens its panel, no dim and no Done', editing() && S().kind === 'component' && S().soft && !q('symbol-frame').classList.contains('is-cell-editing') && q('fb-symbol-edit-actions').hidden, JSON.stringify(S() && [S().kind, S().soft]));
+  await press(0, 1);
+  check('selecting a Component cell keeps the Symbol\\'s own panel (Dec 1, 2026: only a double press opens it)', !editing() && q('sce-cell-section').hidden, JSON.stringify(S() && [S().kind, S().soft]));
+  await press(0, 2);
+  check('a double press on the one cell edits it in context (dim, Done)', editing() && !S().soft && q('symbol-frame').classList.contains('is-cell-editing'), JSON.stringify(S() && [S().kind, S().soft]));
+  q('btn-symbol-edit-done').click(); await w(120);
+  const openComp = async () => { F.state.symbolSelection = new Set([0, 1]); F.renderCellPropertiesPanel(); await w(60); await press(0, 1); await press(0, 2); };
+  await openComp();
+  check('two cells of it selected, a double press opens its panel on them, no dim and no Done', editing() && S().kind === 'component' && S().soft && !q('symbol-frame').classList.contains('is-cell-editing') && q('fb-symbol-edit-actions').hidden, JSON.stringify(S() && [S().kind, S().soft]));
   check('…its cells take clicks on the sheet', q('symbol-frame').querySelectorAll('.sce-inner').length === 4, q('symbol-frame').querySelectorAll('.sce-inner').length);
   check('…the Symbol\\'s Palette and shading wait', getComputedStyle(q('fvs-shade')).display === 'none', getComputedStyle(q('fvs-shade')).display);
   await pressInner(0);
@@ -128,7 +134,7 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   check('…the saved original is unchanged', JSON.stringify(F.LIBRARY.read()[CN]) === savedBefore, 'changed');
   check('…the new one has the edit', !!F.LIBRARY.read()[NN].component.cells[0].flipH === !fh0 && !!F.LIBRARY.read()[NN].component.cells[0].content, 'missing');
   check('…the panel is the Element step\\'s Element again', F.seedForSnapshot().arcSweep === panelSweep0 && !editing(), F.seedForSnapshot().arcSweep);
-  await press(0, 1); await pressInner(1); q('sce-btn-cellprop-flipv').click(); await w(60);
+  await openComp(); await pressInner(1); q('sce-btn-cellprop-flipv').click(); await w(60);
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await w(100);
   check('Esc is the selection\\'s: the panel follows it', (editing() && F.symbolEdit.soft && F.state.symbolSelection.size > 0) || (!editing() && !F.state.symbolSelection.size), [editing(), F.state.symbolSelection.size].join(' / '));
   await press(2, 1); await w(100);
@@ -187,7 +193,8 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   // a selected Component's panel ends with the step (Dec 1, 2026: it stayed open on the Element step)
   F.state.symbolCells = F.state.symbolCells.map(F.emptySymbolCell);
   F.patchCell(F.state.symbolCells[0], { ...F.railPatch('component', CN), span: false }); F.renderSymbol();
-  F.state.symbolSelection = new Set([0]); F.renderCellPropertiesPanel(); await w(80);
+  F.patchCell(F.state.symbolCells[1], { ...F.railPatch('component', CN), span: false }); F.renderSymbol();
+  F.state.symbolSelection = new Set([0, 1]); F.renderCellPropertiesPanel(); await w(80); await press(0, 1); await press(0, 2);
   const softOn = !!F.symbolEdit && F.symbolEdit.soft;
   F.setTier('element'); await w(400);
   check('a selected Component\\'s panel ends on another step', softOn && !F.symbolEdit && q('sce-cell-section').hidden && q('symbol-edit-state-section').hidden, [softOn, !!F.symbolEdit, q('sce-cell-section').hidden].join(' / '));
