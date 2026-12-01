@@ -775,6 +775,38 @@
      quadrant in the content colour. .fvs-sel-anchor only places them. ── */
   .fvs-sel-overlay { position: absolute; inset: 0; pointer-events: none; }
   .fvs-sel-anchor { position: absolute; pointer-events: auto; translate: -50% -50%; cursor: pointer; }
+  /* The free layers' handle (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §3 step 2; DS consult): the picked box in ink
+     (FVS's "picked = ink", 2 px at screen size) with a paper halo so it reads over dark inks; corner grips at screen size
+     with a --hit-min reach; just outside each corner an invisible zone that turns it (Diego: as Figma), with the turn
+     cursor (fvs/cursor-rotate.svg — black on white, as the system's own cursors). No motion: the sheet redraws on every step. */
+  .fvs-free-handle {
+    --k: calc(1 / var(--nc-zoom, 1));
+    position: absolute; pointer-events: auto; box-sizing: border-box; transform-origin: 50% 50%;
+    outline: calc(2px * var(--k)) solid var(--ink); filter: drop-shadow(0 0 1px var(--paper)) drop-shadow(0 0 1px var(--paper));
+    cursor: grab; touch-action: none;
+  }
+  body.fvs-free-dragging[data-free-act="move"], body.fvs-free-dragging[data-free-act="move"] * { cursor: grabbing; }
+  body.fvs-free-dragging[data-free-act="turn"], body.fvs-free-dragging[data-free-act="turn"] * { cursor: url("cursor-rotate.svg") 12 12, alias; }
+  body.fvs-free-dragging[data-free-act="nwse"], body.fvs-free-dragging[data-free-act="nwse"] * { cursor: nwse-resize; }
+  body.fvs-free-dragging[data-free-act="nesw"], body.fvs-free-dragging[data-free-act="nesw"] * { cursor: nesw-resize; }
+  body.fvs-free-dragging[data-free-act="ew"], body.fvs-free-dragging[data-free-act="ew"] * { cursor: ew-resize; }
+  body.fvs-free-dragging[data-free-act="ns"], body.fvs-free-dragging[data-free-act="ns"] * { cursor: ns-resize; }
+  .fvs-free-handle__grip {
+    position: absolute; width: var(--space-3); height: var(--space-3); translate: -50% -50%; scale: var(--k); box-sizing: border-box;
+    background: var(--paper); border: 1px solid var(--ink);
+  }
+  .fvs-free-handle__grip::before { content: ''; position: absolute; inset: calc((var(--space-3) - var(--hit-min)) / 2); }   /* a --hit-min reach */
+  .fvs-free-handle__grip.is-nwse { cursor: nwse-resize; }
+  .fvs-free-handle__grip.is-nesw { cursor: nesw-resize; }
+  .fvs-free-handle__grip.is-ew { cursor: ew-resize; }
+  .fvs-free-handle__grip.is-ns { cursor: ns-resize; }
+  .fvs-free-handle__turn {
+    position: absolute; width: var(--hit-min); height: var(--hit-min); scale: var(--k);
+    translate: calc(-50% + var(--u) * var(--hit-min) * var(--k)) calc(-50% + var(--v) * var(--hit-min) * var(--k));   /* past the grip's own reach, at any zoom */
+    cursor: url("cursor-rotate.svg") 12 12, alias;
+  }
+  body.fvs-free-dragging #symbol-frame [data-cell-index] { pointer-events: none; }
+
   /* a selection's box (Diego, Oct 28 — after a reference of labelled pills wired to their targets): .nc-node--pill's
      geometry, local; the port dot on its right edge, where the wire starts */
   .fvs-sel-pill {

@@ -1549,8 +1549,15 @@ sheet, any size, any turn, over or under the cells.
   sheet) instead of Rotation › menu, Scale, Size, Padding, Cells and Overflow; a mixed selection says when they show.
   Fit, Anchor and Clip to cell skip free layers (*— free layer (no cell to fit)*, *— grid cells only*). Delete removes an
   emptied free layer; ⌘A selects them too; the marquee reaches them.
-- Test: `scripts/test-fvs-symbol-free.mjs` (suite `symbol-free`). Next: the handle on the sheet (move, size, turn from
-  outside the corners), then photo / SVG layers through the Photo engine.
+- **The handle** (step 2, `11-selection-ui.js` `freeHandle`): with only free layers selected, a box over them in ink
+  (one layer: its own box, turned with it; several: the box around them all), an HTML layer over the sheet, never in the
+  export, on the light tokens of the work sheet in both themes. Drag inside = move (⇧ along one axis); a corner grip =
+  size from the opposite corner (⇧ keeps the proportion; ⌥ held during the drag sizes from the centre — ⌥ at the press
+  pans the board); just outside a corner = turn (Diego: as Figma; ⇧ in 15° steps), with the turn cursor
+  `fvs/cursor-rotate.svg`. The arrow keys nudge by 1 % of the sheet (⇧ 10 %) before the board's own sheet nudge; a
+  double press on the box edits the layer in context. The sheet redraws once per frame during a drag; Undo keeps the
+  gesture as one settled edit.
+- Test: `scripts/test-fvs-symbol-free.mjs` (suite `symbol-free`). Next: photo / SVG layers through the Photo engine.
 
 ## 7. Libraries
 

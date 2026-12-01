@@ -299,8 +299,9 @@ export function buildSelectionOutlineSVG() {
       s += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${c.width.toFixed(2)}" height="${c.height.toFixed(2)}"/>`;
     }
   });
-  state.symbolSelection.forEach(i => {   // a free layer: its own box, turned (§3)
-    const cell = state.symbolCells[i]; if (!cell || !cell.free) return;
+  const mixed = [...state.symbolSelection].some(i => state.symbolCells[i] && !state.symbolCells[i].free);   // only free layers: the handle draws their box
+  state.symbolSelection.forEach(i => {   // a free layer in a mixed selection: its own box, turned (§3)
+    const cell = state.symbolCells[i]; if (!mixed || !cell || !cell.free) return;
     s += `<polygon class="sym-free-box" points="${freeCorners(freeBox(cell, F)).map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' ')}"/>`;
   });
   return s + '</g>';

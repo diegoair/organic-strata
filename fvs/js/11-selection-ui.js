@@ -24,13 +24,13 @@ import {
   getSymbolGrid, gridPart, symbolFrame, withPlacementDefaults
 } from './engine/08-symbol-grid.js';
 import {
-  currentSpanLayout
+  currentSpanLayout, freeBox
 } from './engine/09-symbol-render.js';
 import {
   SYMBOL_ARRANGE, componentThumbSVG, symbolCellContext
 } from './engine/10-suggest.js';
 import {
-  ASSET_LIBRARY, SYMBOL_LIBRARY, SYMBOL_RULES, assetPastePlan, attachFree, buildAssetEntry, contentKey, detachCells, symbolLetterKeys, symbolPastePlan
+  ASSET_LIBRARY, SYMBOL_LIBRARY, SYMBOL_RULES, assetPastePlan, attachFree, buildAssetEntry, contentKey, detachCells, freeBounds, symbolLetterKeys, symbolPastePlan
 } from './engine/11-symbol-ui.js';
 import {
   SEL_ARRANGE, SEL_SEQS, SEL_WALKS, ZONE_FOLLOW, applyZones, arrangeLetters, contentOfCell, contentPatch, whenFromCells, zoneCells, zoneContexts,
@@ -379,10 +379,14 @@ export function selectionOverlay() {
   const zoom = parseFloat(getComputedStyle(frame).getPropertyValue('--nc-zoom')) || 1;
   const scale = Math.min(svgR.width / F.w, svgR.height / F.h) / zoom;
   const offX = (svgR.left - frameR.left) / zoom + (svgR.width / zoom - F.w * scale) / 2, offY = (svgR.top - frameR.top) / zoom + (svgR.height / zoom - F.h * scale) / 2;
+  freeHandle(frame, F, scale, offX, offY);   // the free layers' handle (§3 step 2)
   const tok = k => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(k)) || 0;
   const gap = 2.5 * (tok('--space-8') || 32), gapV = tok('--space-2') || 6;   // clear of the row % labels in the same margin
   const ctxs = zoneContexts(grid);
-  const boxOf = i => { const c = grid.cells[i]; if (!c) return null; const b = c.points ? c.points.reduce((t, p) => [Math.min(t[0], p[0]), Math.min(t[1], p[1]), Math.max(t[2], p[0]), Math.max(t[3], p[1])], [Infinity, Infinity, -Infinity, -Infinity]) : [c.x, c.y, c.x + c.width, c.y + c.height]; return [offX + F.X(b[0]) * scale, offY + F.Y(b[1]) * scale, offX + F.X(b[2]) * scale, offY + F.Y(b[3]) * scale]; };
+  const boxOf = i => {
+    const fc = state.symbolCells[i];
+    if (fc && fc.free) { const r = freeBounds(freeBox(fc, F)); return [offX + r.x * scale, offY + r.y * scale, offX + (r.x + r.w) * scale, offY + (r.y + r.h) * scale]; }   // a free layer: its own box
+    const c = grid.cells[i]; if (!c) return null; const b = c.points ? c.points.reduce((t, p) => [Math.min(t[0], p[0]), Math.min(t[1], p[1]), Math.max(t[2], p[0]), Math.max(t[3], p[1])], [Infinity, Infinity, -Infinity, -Infinity]) : [c.x, c.y, c.x + c.width, c.y + c.height]; return [offX + F.X(b[0]) * scale, offY + F.Y(b[1]) * scale, offX + F.X(b[2]) * scale, offY + F.Y(b[3]) * scale]; };
   // where a selection's wire lands: the left edge of its leftmost cell on the last picked cell's row
   const endOf = (idxs, last) => {
     const row = ctxs[last] && ctxs[last].row, same = row != null ? idxs.filter(i => ctxs[i] && ctxs[i].row === row) : [last];
@@ -467,6 +471,122 @@ function syncSelOrder() {
   const hint = multiply ? ORDER_HINT.multiply : papers ? ORDER_HINT.under : '';
   ctrl('sel-order-hint').textContent = hint; ctrl('sel-order-hint').hidden = !hint;
 }
+// ── The free layers' handle (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §3 step 2; Diego: turn from outside the corners) ──
+// Only free layers selected: a box over them (one layer: its own box, turned with it; several: the box around them all).
+// Drag inside = move (⇧ along one axis); a corner = size from the opposite corner (⇧ keeps the proportion, ⌥ held during
+// the drag sizes from the centre — ⌥ at the press pans the board); just outside a corner = turn (⇧ in 15° steps). The
+// arrow keys nudge by 1 % of the sheet (⇧ 10 %). An HTML layer over the sheet, never in the export; the sheet redraws
+// on every step (one frame at a time) and Undo keeps the gesture as one settled edit.
+const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+const freeOnly = () => { const idxs = [...state.symbolSelection].filter(i => state.symbolCells[i] && state.symbolCells[i].free); return idxs.length && idxs.length === state.symbolSelection.size ? idxs : []; };
+let freeDrag = null, freeRaf = 0;
+function groupBox(idxs, F) {
+  if (idxs.length === 1) return freeBox(state.symbolCells[idxs[0]], F);
+  const rs = idxs.map(i => freeBounds(freeBox(state.symbolCells[i], F)));
+  const x0 = Math.min(...rs.map(r => r.x)), y0 = Math.min(...rs.map(r => r.y)), x1 = Math.max(...rs.map(r => r.x + r.w)), y1 = Math.max(...rs.map(r => r.y + r.h));
+  return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0, rotation: 0 };
+}
+function freeHandle(frame, F, scale, offX, offY) {
+  const old = document.getElementById('sym-free-handle');
+  if (old) old.remove();
+  const idxs = freeOnly();
+  if (!idxs.length || (rt.symbolEdit && !rt.symbolEdit.soft)) return;
+  const b = groupBox(idxs, F);
+  const wrap = document.createElement('div');
+  wrap.id = 'sym-free-handle'; wrap.className = 'fvs-sel-overlay';
+  wrap.dataset.theme = 'light';   // drawn on the work sheet, which stays light in both themes
+  const box = document.createElement('div');
+  box.className = 'fvs-free-handle';
+  box.setAttribute('aria-hidden', 'true');   // the keyboard path: the arrow keys and the panel's rows
+  Object.assign(box.style, { left: (offX + (b.cx - b.w / 2) * scale).toFixed(2) + 'px', top: (offY + (b.cy - b.h / 2) * scale).toFixed(2) + 'px', width: (b.w * scale).toFixed(2) + 'px', height: (b.h * scale).toFixed(2) + 'px', rotate: b.rotation + 'deg' });
+  box.dataset.act = 'move';
+  CORNERS.forEach(([u, v], k) => {
+    const pos = { left: u < 0 ? '0%' : '100%', top: v < 0 ? '0%' : '100%' };
+    const turn = document.createElement('span');
+    turn.className = 'fvs-free-handle__turn'; turn.dataset.act = 'turn'; turn.dataset.k = k;
+    turn.style.setProperty('--u', u); turn.style.setProperty('--v', v); Object.assign(turn.style, pos);
+    const grip = document.createElement('span');
+    const diag = ((((u === v ? 45 : 135) + b.rotation) % 180) + 180) % 180;   // which resize cursor reads right at this turn
+    grip.className = 'fvs-free-handle__grip ' + (diag < 22.5 || diag >= 157.5 ? 'is-ew' : diag < 67.5 ? 'is-nwse' : diag < 112.5 ? 'is-ns' : 'is-nesw');
+    grip.dataset.act = 'size'; grip.dataset.k = k; Object.assign(grip.style, pos);
+    box.append(turn, grip);
+  });
+  wrap.appendChild(box);
+  frame.appendChild(wrap);
+  box.addEventListener('pointerdown', e => freeDown(e, idxs, F, scale, offX, offY, frame));
+  box.addEventListener('dblclick', () => { if (idxs.length === 1 && hooks.symbolDoublePress) hooks.symbolDoublePress(idxs[0]); });
+}
+function freeDown(e, idxs, F, scale, offX, offY, frame) {
+  if (e.button !== 0) return;
+  const movable = idxs.filter(i => !state.symbolCells[i].locked);   // a locked cell does not move (§1)
+  if (!movable.length) return;
+  e.preventDefault(); e.stopPropagation();
+  const t = e.target.closest('[data-act]'), act = t ? t.dataset.act : 'move';
+  const zoom = parseFloat(getComputedStyle(frame).getPropertyValue('--nc-zoom')) || 1, fr = frame.getBoundingClientRect();
+  const at = ev => [((ev.clientX - fr.left) / zoom - offX) / scale, ((ev.clientY - fr.top) / zoom - offY) / scale];   // sheet units
+  freeDrag = {
+    act, k: t && t.dataset.k != null ? +t.dataset.k : -1, at, p0: at(e), F, box: groupBox(idxs, F), idxs,
+    start: movable.map(i => ({ i, f: { ...state.symbolCells[i].free }, rot: state.symbolCells[i].rotation || 0 })),
+  };
+  document.body.classList.add('fvs-free-dragging');
+  document.body.dataset.freeAct = act === 'size' ? (t.className.match(/is-(ew|ns|nwse|nesw)/) || [, 'nwse'])[1] : act;   // the cursor says what the drag does, all the way
+  window.addEventListener('pointermove', freeMove);
+  window.addEventListener('pointerup', freeUp, { once: true });
+  window.addEventListener('pointercancel', freeUp, { once: true });
+}
+const rotP = (x, y, deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [x * c - y * s, x * s + y * c]; };
+function freeMove(e) {
+  const D = freeDrag;
+  if (!D) return;
+  const p = D.at(e), F = D.F, B = D.box, MIN = 0.002;
+  let du = p[0] - D.p0[0], dv = p[1] - D.p0[1];
+  const cellOf = s => state.symbolCells[s.i];
+  if (D.act === 'move') {
+    if (e.shiftKey) { if (Math.abs(du) > Math.abs(dv)) dv = 0; else du = 0; }
+    D.start.forEach(s => { const f = cellOf(s).free; f.x = s.f.x + du / F.w; f.y = s.f.y + dv / F.h; });
+  } else if (D.act === 'turn') {
+    let d = (Math.atan2(p[1] - B.cy, p[0] - B.cx) - Math.atan2(D.p0[1] - B.cy, D.p0[0] - B.cx)) * 180 / Math.PI;
+    if (e.shiftKey) d = Math.round((B.rotation + d) / 15) * 15 - B.rotation;
+    D.start.forEach(s => {
+      const c = cellOf(s), q = rotP(s.f.x * F.w - B.cx, s.f.y * F.h - B.cy, d);
+      c.free.x = (B.cx + q[0]) / F.w; c.free.y = (B.cy + q[1]) / F.h;
+      c.rotation = Math.round(((((s.rot + d) % 360) + 540) % 360 - 180) * 100) / 100;
+    });
+  } else {   // size: in the box's own frame, from the opposite corner (⌥ during the drag: from the centre)
+    const [u, v] = CORNERS[D.k], l = rotP(p[0] - B.cx, p[1] - B.cy, -B.rotation), mid = e.altKey;
+    const ax = mid ? 0 : -u * B.w / 2, ay = mid ? 0 : -v * B.h / 2;
+    let w = Math.max(MIN * F.w, (mid ? 2 : 1) * u * (l[0] - ax)), h = Math.max(MIN * F.h, (mid ? 2 : 1) * v * (l[1] - ay));
+    if (e.shiftKey) { const k = Math.max(w / B.w, h / B.h); w = B.w * k; h = B.h * k; }
+    const kx = w / B.w, ky = h / B.h, c = rotP(ax + u * w / 2 * (mid ? 0 : 1), ay + v * h / 2 * (mid ? 0 : 1), B.rotation);
+    const ncx = B.cx + c[0], ncy = B.cy + c[1];
+    D.start.forEach(s => {
+      const cell = cellOf(s), o = rotP(s.f.x * F.w - B.cx, s.f.y * F.h - B.cy, -B.rotation), q = rotP(o[0] * kx, o[1] * ky, B.rotation);
+      cell.free.x = (ncx + q[0]) / F.w; cell.free.y = (ncy + q[1]) / F.h; cell.free.w = s.f.w * kx; cell.free.h = s.f.h * ky;
+    });
+  }
+  if (!freeRaf) freeRaf = requestAnimationFrame(() => { freeRaf = 0; renderSymbolCanvasOnly(); });
+}
+function freeUp() {
+  window.removeEventListener('pointermove', freeMove);
+  freeDrag = null;
+  document.body.classList.remove('fvs-free-dragging');
+  delete document.body.dataset.freeAct;
+  if (freeRaf) { cancelAnimationFrame(freeRaf); freeRaf = 0; }
+  renderSymbolCanvasOnly(); renderCellPropertiesPanel();
+}
+// the arrow keys move the selected free layers (before the board's own nudge of the selected sheets)
+window.addEventListener('keydown', e => {
+  const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!arrow || state.activeTier !== 'symbol' || e.altKey || e.metaKey || e.ctrlKey || e.defaultPrevented) return;
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable || (t.closest && t.closest('.org-modal, #panel, .org-popover, [role="menu"], [role="listbox"], [role="radiogroup"]')))) return;
+  const idxs = freeOnly();
+  if (!idxs.length) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const step = e.shiftKey ? 0.1 : 0.01;
+  idxs.forEach(i => { const c = state.symbolCells[i]; if (c.locked) return; c.free.x += arrow[0] * step; c.free.y += arrow[1] * step; });
+  renderSymbolCanvasOnly(); renderCellPropertiesPanel();
+}, true);
 // Free layers (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §3; words: Diego + the DS consult): Detach takes the selected cells'
 // contents off the grid where they are drawn (their cells are left empty); Back to the grid puts each free layer in its own
 // cell if still empty, else the nearest empty one. Only free layers selected: X · Y · Width · Height · Rotation (% of the

@@ -36,8 +36,10 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   const svg = F.buildSymbolSVG();
   check('…in the SVG, with a click area of its own', new RegExp('data-cell-index="' + n + '"><rect [^>]*transform="translate').test(svg), 'no hit rect');
   // selection outline + marquee bounds
+  F.state.symbolSelection = new Set([n, 0]); F.renderSymbolCanvasOnly();
+  check('selected with a grid cell: its own box outlined', /sym-free-box/.test(F.buildSelectionOutlineSVG()), 'no box');
   F.state.symbolSelection = new Set([n]); F.renderSymbolCanvasOnly();
-  check('selected: its own box outlined', /sym-free-box/.test(F.buildSelectionOutlineSVG()), 'no box');
+  check('…alone: the handle draws it, no outline', !/sym-free-box/.test(F.buildSelectionOutlineSVG()), 'outline');
   check('the marquee reaches it (symbolCellBounds)', F.symbolCellBounds().some(b => b.index === n && b.free), 'not in bounds');
   // Fit / Clip skip it
   check('Fit and Clip to cell skip a free layer', F.fitTargetIndices().length === 0 && !F.cellClips(C[n]), F.fitTargetIndices().join(','));
@@ -95,6 +97,27 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   check('X and Rotation move and turn them', sel.every(i => Math.abs(F.state.symbolCells[i].free.x - 0.2) < 1e-9 && F.state.symbolCells[i].rotation === 45), JSON.stringify(sel.map(i => [F.state.symbolCells[i].free.x, F.state.symbolCells[i].rotation])));
   q('btn-sel-attach').click(); await w(150);
   check('Back to the grid: both in cells, nothing free, Scale back', !F.state.symbolCells.some(c => c.free) && [...F.state.symbolSelection].every(i => F.state.symbolCells[i].source !== 'empty') && !q('row-cellprop-scale').hidden && q('sel-free-place').hidden, F.state.symbolCells.length);
+  // ── step 2: the handle ──
+  const [h] = F.detachCells([0]); F.state.symbolSelection = new Set([h]); F.renderSymbolCanvasOnly(); F.renderCellPropertiesPanel(); await w(120);
+  const L = () => F.state.symbolCells[h], box = () => document.querySelector('#sym-free-handle .fvs-free-handle');
+  check('one free layer selected: the handle shows, a grid cell selected: none', !!box() && (() => { F.state.symbolSelection = new Set([1]); F.renderSymbolCanvasOnly(); const none = !box(); F.state.symbolSelection = new Set([h]); F.renderSymbolCanvasOnly(); return none; })(), 'handle');
+  const ptr = (el, type, x, y, o) => el.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true, cancelable: true, pointerId: 1, ...(o || {}) }));
+  const drag = async (el, x0, y0, x1, y1, o) => { ptr(el, 'pointerdown', x0, y0, o); await w(20); ptr(window, 'pointermove', x1, y1, o); await w(40); ptr(window, 'pointerup', x1, y1, o); await w(80); };
+  const nr = (a, b, e) => Math.abs(a - b) < (e || 1e-3);
+  { const r = box().getBoundingClientRect(), f0 = { ...L().free }; await drag(box(), r.left + r.width / 2, r.top + r.height / 2, r.left + r.width / 2 + 60, r.top + r.height / 2);
+    check('drag inside: it moves right, not down', L().free.x > f0.x + 0.01 && nr(L().free.y, f0.y) && nr(L().free.w, f0.w), JSON.stringify([f0.x, L().free.x, f0.y, L().free.y])); }
+  { const f0 = { ...L().free }, Fr = F.symbolFrame(F.getSymbolGrid()), tl0 = F.freeCorners(F.freeBox(L(), Fr))[0];
+    const g = box().querySelectorAll('.fvs-free-handle__grip')[2], r = g.getBoundingClientRect(); await drag(g, r.left + r.width / 2, r.top + r.height / 2, r.left + r.width / 2 + 40, r.top + r.height / 2 + 40);
+    const tl1 = F.freeCorners(F.freeBox(L(), Fr))[0];
+    check('the bottom-right corner: bigger, the top-left corner stays', L().free.w > f0.w && L().free.h > f0.h && nr(tl0[0], tl1[0], 0.01) && nr(tl0[1], tl1[1], 0.01), JSON.stringify([tl0, tl1])); }
+  { const r0 = L().rotation, t = box().querySelectorAll('.fvs-free-handle__turn')[1], r = t.getBoundingClientRect(), b = box().getBoundingClientRect();
+    await drag(t, r.left + r.width / 2, r.top + r.height / 2, b.left + b.width / 2, b.top + b.height + 60, { shiftKey: true });
+    check('outside a corner: it turns, ⇧ in 15° steps', L().rotation !== r0 && Math.abs(L().rotation % 15) < 1e-6, r0 + ' → ' + L().rotation); }
+  { const x0 = L().free.x; document.body.focus(); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })); await w(60);
+    check('→ moves it 1 % of the sheet', nr(L().free.x, x0 + 0.01, 1e-9), x0 + ' → ' + L().free.x); }
+  F.renderSymbol(); await w(700);
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, bubbles: true, cancelable: true })); await w(400);
+  check('the handle never reaches the export', !/fvs-free-handle/.test(F.buildSymbolSVG()), 'in export');
   return rows;`);
 const fails = rows.filter(x => x.startsWith('✗'));
 for (const x of rows) console.log('  ' + x);
