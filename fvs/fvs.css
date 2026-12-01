@@ -837,10 +837,26 @@
   .fvs-sel-saved:hover, .fvs-sel-saved:focus-visible { border-color: var(--border-strong); }
   .fvs-sel-saved:hover .fvs-sel-pill__name, .fvs-sel-saved:focus-visible .fvs-sel-pill__name { color: var(--ink); }
   #symbol-frame .fvs-sel-letter { fill: var(--ink); font-family: var(--font-display); text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--paper); stroke-width: 3px; vector-effect: non-scaling-stroke; pointer-events: none; }
-  .fvs-sel-head { display: flex; align-items: flex-start; gap: var(--space-2); }
-  .fvs-sel-head__name { flex: 1; min-width: 0; }
+  /* Selection as icons (Diego, Dec 1, 2026 — design-system CONSULT): the title, then one row of icon commands; icon buttons
+     and icon segs here carry no frame (Diego: "togli il rettangolo fuori le icone") — hover and the picked option show as
+     the ghost button's --track-bg, as the icon toggle (header.css) already does */
+  .fvs-sel-head { display: flex; flex-direction: column; gap: var(--space-2); }
+  .fvs-sel-head__name { min-width: 0; }
   .fvs-sel-head__name h3 { overflow-wrap: anywhere; }
-  .fvs-sel-actions { display: flex; gap: var(--space-1); }
+  .fvs-sel-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+  .fvs-sel-section .fvs-sel-iconseg { border: 0; background: none; gap: var(--space-1); width: auto; }
+  .fvs-sel-section .fvs-sel-iconseg .seg-btn { flex: none; width: var(--row-h); margin-left: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--mid); }
+  .fvs-sel-section .fvs-sel-iconseg .seg-btn.active { background: var(--track-bg); color: var(--ink); }
+  @media (hover: hover) { .fvs-sel-section .fvs-sel-iconseg .seg-btn:is(.active, [aria-pressed="true"]):hover:not(:disabled):not([aria-disabled="true"]) { background: var(--track-bg); border-color: transparent; } }
+  .fvs-sel-store { display: none; }   /* a row's label and select, kept as the store its icons drive */
+  #sel-span-top { margin: var(--space-2) 0; }
+  #sel-span-top .ctrl-row, .fvs-sel-transform .ctrl-row { margin: 0; padding: 0; min-height: 0; }
+  .fvs-sel-transform { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: var(--space-2) 0; }
+  .fvs-sel-transform > * { flex: none; }
+  .fvs-sel-transform > .org-panel__hint { flex-basis: 100%; }
+  .fvs-sel-iconrow { display: flex; align-items: center; gap: var(--space-1); }
+  .fvs-sel-rotval { font-family: var(--font-display); font-size: var(--t-value-size); color: var(--mid); font-variant-numeric: tabular-nums; text-align: center; min-width: var(--space-7); }   /* a readout, not an editable value */
+  .fvs-sel-rowicon { color: var(--mid); display: inline-flex; align-items: center; }
   .fvs-sel-item .org-layer-card__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fvs-sel-item__letter { font-family: var(--font-display); font-size: var(--fs-micro); min-width: var(--space-4); text-align: center; }
   .fvs-sel-item__thumb { display: inline-flex; width: var(--space-6); height: var(--space-6); flex: none; }

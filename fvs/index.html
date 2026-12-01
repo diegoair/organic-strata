@@ -1967,16 +1967,24 @@
          sheet's margin; the dot opens this section (fvs/js/11-selection-ui.js). The old Fill select stays, hidden, as the
          store of the panel's mode (the regression page and older saves set it); every block keeps its ids. -->
     <div class="panel-section fvs-sel-section" id="sym-selection-section" hidden>
+      <!-- Selection as icons (Diego, Dec 1, 2026 — design-system CONSULT): the title, then one row of icon commands without a
+           frame (cell commands, the selection record, the destructive last); each icon's name is its aria-label, shown on hover -->
       <div class="fvs-sel-head">
-        <div class="fvs-sel-head__name"><h3 id="sel-title">Selection</h3><span class="org-panel__hint" id="sel-sub"></span></div>
+        <div class="fvs-sel-head__name"><h3 id="sel-title">Selection</h3></div>
         <div class="fvs-sel-actions" role="group" aria-label="Selection">
-          <button type="button" class="org-btn org-btn--icon org-btn--icon-toggle" id="btn-sel-lock" aria-pressed="false" aria-label="Lock cells"></button>
-          <button type="button" class="org-btn org-btn--icon" id="btn-sel-save" aria-label="Save selection…"></button>
-          <button type="button" class="org-btn org-btn--icon" id="btn-sel-rename" aria-label="Rename selection…" hidden></button>
-          <button type="button" class="org-btn org-btn--icon" id="btn-sel-clear" aria-label="Clear cells"></button>
-          <button type="button" class="org-btn org-btn--icon" id="btn-sel-delete" data-armed="Delete?" aria-label="Delete saved selection" hidden></button>
+          <button type="button" class="org-btn org-btn--icon org-btn--icon-toggle" data-icon-slot id="btn-sel-lock" aria-pressed="false" aria-label="Lock cells"></button>
+          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-detach" aria-label="Detach" aria-describedby="sel-grid-hint"></button>
+          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-attach" aria-label="Back to the grid" aria-describedby="sel-grid-hint"></button>
+          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-save" aria-label="Save selection…"></button>
+          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-rename" aria-label="Rename selection…" hidden></button>
+          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-asset" aria-label="Save as asset…"></button>
+          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-clear" aria-label="Clear cells"></button>
+          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-delete" data-armed="Delete?" aria-label="Delete saved selection" hidden></button>
         </div>
       </div>
+      <p class="org-panel__hint" id="sel-grid-hint" hidden></p>
+      <!-- Cells (span) on top, as icons: the moved row-cellprop-span holds them (11-selection-ui.js) -->
+      <div id="sel-span-top"></div>
       <div id="sel-content-block" hidden><!-- only with items: they come from drops on the selection's box (Diego, Oct 28) -->
         <div class="sub-label">Content</div>
         <div class="fg-list" role="list" id="sel-items"></div>
@@ -1988,24 +1996,18 @@
           <div class="seg-ctrl" id="sel-seq" role="group" aria-labelledby="sel-seq-label"></div>
         </div>
       </div>
-      <!-- Save as asset (Oct 28, 2026): the selected cells kept as a pattern, in the Library rail's Assets and the Library -->
-      <button class="mini-btn" id="btn-sel-asset" style="width:100%">Save as asset…</button>
-      <div class="sub-label">Transform</div>
+      <!-- Transform as icons: Rotation · Flip · front / back on one wrapping line, then Scale (11-selection-ui.js) -->
+      <div class="fvs-sel-transform" id="sel-transform-icons"></div>
       <div id="sel-transform"></div>
       <!-- Front / back (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §1): the selected cells over (under) every other cell, as in
            Component Edit; the arrows are Diego's (Q3). The hint says why a button does nothing (Multiply) or what stays under (Paper under). -->
-      <div class="row-btns" id="row-sel-order">
-        <button type="button" class="mini-btn" id="btn-sel-forward" aria-keyshortcuts="Alt+ArrowUp" aria-describedby="sel-order-hint">Bring forward</button>
-        <button type="button" class="mini-btn" id="btn-sel-backward" aria-keyshortcuts="Alt+ArrowDown" aria-describedby="sel-order-hint">Send backward</button>
+      <div class="fvs-sel-iconrow" id="row-sel-order" role="group" aria-label="Order">
+        <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-forward" aria-keyshortcuts="Alt+ArrowUp" aria-describedby="sel-order-hint" aria-label="Bring forward"></button>
+        <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-backward" aria-keyshortcuts="Alt+ArrowDown" aria-describedby="sel-order-hint" aria-label="Send backward"></button>
       </div>
       <p class="org-panel__hint" id="sel-order-hint" hidden></p>
       <!-- Free layers (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §3): Detach takes the selected cells' contents off the grid,
            where they are; Back to the grid puts a free layer in its own cell, else the nearest empty one. -->
-      <div class="row-btns" id="row-sel-grid">
-        <button type="button" class="mini-btn" id="btn-sel-detach" aria-describedby="sel-grid-hint">Detach</button>
-        <button type="button" class="mini-btn" id="btn-sel-attach" aria-describedby="sel-grid-hint">Back to the grid</button>
-      </div>
-      <p class="org-panel__hint" id="sel-grid-hint" hidden></p>
       <!-- a free layer's place on the sheet, in % (only free layers selected) -->
       <div id="sel-free-place" hidden>
         <div class="ctrl-row" id="row-cellprop-free-x"><div class="ctrl-label" title="The centre, in % of the sheet’s width from the left">X</div><input type="range" id="rg-cellprop-free-x" min="0" max="100" step="0.1" value="50" aria-label="X"><span class="ctrl-val" id="v-cellprop-free-x">50</span></div>
@@ -2050,8 +2052,9 @@
       <p class="panel-note" id="note-sel-free-mixed" hidden>X, Y, Width and Height show when only free layers are selected.</p>
       <!-- Look (Nov 30, 2026 — plan docs/FVS-IN-CONTEXT.md step 3, 11-symbol-edit.js): the selected cells' Style and stroke, on
            their own copy; Edit shape… opens the one selected cell in context -->
-      <div class="sub-label">Look</div>
-      <div id="sel-look">
+      <!-- Look (Style · Stroke width · Edit shape…) left the Selection (Diego, Dec 1, 2026): a double press opens the Element
+           panel on the cell; kept hidden for the code that still reads it -->
+      <div id="sel-look" hidden>
         <div class="ctrl-row"><div class="ctrl-label">Style</div>
           <select class="panel-select" id="sel-cell-style" aria-label="Cell style">
             <option value="__mixed" hidden disabled>Mixed</option><option value="">As drawn</option><option value="fill">Fill</option><option value="stroke">Stroke</option>
@@ -2063,9 +2066,9 @@
         </div>
         <button class="mini-btn" id="btn-cell-editshape" style="width:100%">Edit shape…</button>
       </div>
-      <div class="sub-label">Rule</div>
-      <div class="ctrl-row"><select class="panel-select" id="sel-sel-rule" aria-label="Rule"></select></div>
-      <div id="sel-rule-host">
+      <!-- Rule left the Selection (Diego, Dec 1, 2026); a saved selection's rule still applies (applySelectionsNow). Hidden, kept for that. -->
+      <div class="ctrl-row" hidden><select class="panel-select" id="sel-sel-rule" aria-label="Rule"></select></div>
+      <div id="sel-rule-host" hidden>
       <div id="symbol-rule-block" hidden>
         <div class="ctrl-row">
           <select class="panel-select" id="sel-symbol-rule" aria-label="Rule">
@@ -2184,7 +2187,6 @@
         <p class="org-panel__hint">The rule sets each cell’s turn, flip and size from its row, column or position. Content is not changed. Locked cells are skipped; <em>Reset &amp; apply to all</em> ignores locks.</p>
       </div>
       </div>
-      <div class="sub-label">Cells</div>
       <div id="sel-cells"></div>
       <div id="symbol-manual-block" hidden><!-- the Cell properties rows this section does not show (Fit · Colour · Shape …): their ids stay for syncCellProps -->
         <div id="symbol-cell-empty" class="org-empty">No cell selected.</div>

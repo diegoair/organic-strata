@@ -55,7 +55,7 @@
     'pause':         '<rect x="4" y="3.5" width="2.6" height="9" rx=".6"' + F + '/><rect x="9.4" y="3.5" width="2.6" height="9" rx=".6"' + F + '/>',
     'stop':          '<rect x="4" y="4" width="8" height="8" rx="1"' + F + '/>',
     /* ── edit ────────────────────────────────────────── */
-    'trash':         '<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/><path d="M6.7 7v4M9.3 7v4"/>',   // delete, permanently
+    'trash':         '<path d="M2.5 4.5h11M6.5 4.5v-2h3v2"/><path d="M4 4.5l.7 8.1a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9l.7-8.1"/>',   // delete, permanently — no inner lines: they closed at 12–14 px (Diego, Dec 1, 2026)
     'eraser':        '<path d="M6.2 13.5 2.7 10a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.4 0l3.2 3.2a1 1 0 0 1 0 1.4L8.5 13.5"/><path d="M6.5 13.5h7"/>',   // clear the canvas — not a bin
     'pencil':        '<path d="M10.5 2.5 13.5 5.5 6 13H3v-3l7.5-7.5Z"/>',
     'pointer':       '<path d="M4 2.5v10.5l3-2.8 2 4.3 1.8-.8-2-4.3h4.2z"/>',   // the Select tool — pick cells (FVS Symbol, Oct 28, 2026); not the select-* commands
@@ -80,8 +80,8 @@
     'variations':    '<rect x="5.5" y="5.5" width="8" height="8" rx="1"/><circle cx="9.5" cy="9.5" r="2"/><path d="M3.5 11.5v-7a1 1 0 0 1 1-1h7M1.5 9.5v-7a1 1 0 0 1 1-1h7"/>',   // generated alternatives: one Figure in front, more behind it (FVS Symbol Variations + the Figure's Variations node) — Diego, Oct 9, 2026 (V3)
     'sun':           '<circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3"/>',
     'moon':          '<path d="M13 9.5A5.5 5.5 0 1 1 6.5 3a4.5 4.5 0 0 0 6.5 6.5z"/>',
-    'mirror':        '<path d="M8 2v12" stroke-dasharray="1.5 1.6"/><path d="M6.5 4.5 3 8l3.5 3.5zM9.5 4.5 13 8l-3.5 3.5z"/>',
-    'mirror-vertical': '<path d="M2 8h12" stroke-dasharray="1.5 1.6"/><path d="M4.5 6.5 8 3l3.5 3.5zM4.5 9.5 8 13l3.5-3.5z"/>',   // flip top ↔ bottom: the mirror turned, a horizontal axis — Diego, Oct 9, 2026 (FVS Rotate & mirror)
+    'mirror':        '<path d="M6 3.5v9L1.5 8z"/><path d="M10 3.5v9L14.5 8z"'+F+'/>',   // flip left ↔ right: the shape and its filled mirror, no axis — the dashed axis and the tips closed at 12–14 px (Diego, Dec 1, 2026, option A)
+    'mirror-vertical': '<path d="M3.5 6h9L8 1.5z"/><path d="M3.5 10h9L8 14.5z"'+F+'/>',   // flip top ↔ bottom: as mirror, turned (Diego, Dec 1, 2026, option A)
     'align-left':    '<path d="M1 3.5h14M1 7h9M1 10.5h12"/>',
     'align-center':  '<path d="M1 3.5h14M3.5 7h9M2 10.5h12"/>',
     'align-right':   '<path d="M1 3.5h14M6 7h9M3 10.5h12"/>',
@@ -171,7 +171,19 @@
     'fvs-cell-rectangle': '<rect x="4" y="2" width="8" height="12" rx="1"/>',
     'fvs-diamond':   '<path d="M1.5 12.5h8l5-9h-8z"/>',
     'fvs-match':     '<path d="M1.5 8 4.75 2.4h6.5L14.5 8l-3.25 5.6h-6.5z"/><path d="M5 8l1.5-2.6h3L11 8l-1.5 2.6h-3z"/>',
-    'transparent':     '<path d="M2 2h4v4H2zM10 2h4v4h-4zM6 6h4v4H6zM2 10h4v4H2zM10 10h4v4h-4z"/><rect x="2" y="2" width="12" height="12"/>'
+    'transparent':     '<path d="M2 2h4v4H2zM10 2h4v4h-4zM6 6h4v4H6zM2 10h4v4H2zM10 10h4v4h-4z"/><rect x="2" y="2" width="12" height="12"/>',
+    // FVS Symbol › Selection as icons (Diego, Dec 1, 2026 — after a 14 px legibility pass: no dashes, ≥ 3 units between lines)
+    'rotate-left':   '<rect x="2.5" y="7.5" width="6" height="6" rx="1"/><path d="M13 10A7 7 0 0 0 6 3"/><path d="M8 1 6 3l2 2"/>',   // rotate one step counter-clockwise — not undo / reset
+    'rotate-right':  '<rect x="7.5" y="7.5" width="6" height="6" rx="1"/><path d="M3 10A7 7 0 0 1 10 3"/><path d="M8 1l2 2-2 2"/>',   // rotate one step clockwise — not redo / refresh
+    'scale':         '<rect x="2.5" y="8.5" width="5" height="5" rx="1"/><path d="M2.5 6V3.5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10"/>',   // Scale: the size of a content — not fit-view
+    'bring-forward': '<path d="M5 9.5H3.5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1V5"/><rect x="6.5" y="6.5" width="7" height="7" rx="1"'+F+'/>',   // the selection (filled) in front
+    'send-backward': '<rect x="2.5" y="2.5" width="7" height="7" rx="1"/><path d="M11 6.5h1.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V11H11z"'+F+'/>',   // the selection (filled) behind
+    'detach':        '<rect x="2.5" y="7.5" width="6" height="6" rx="1"/><path d="M10.5 5.5 14 2M10.5 2H14v3.5"/>',   // Detach: off the grid — the cell left empty
+    'attach':        '<rect x="2.5" y="7.5" width="6" height="6" rx="1"'+F+'/><path d="M14 2 10.5 5.5M10.5 2v3.5H14"/>',   // Back to the grid: into a cell — the cell filled
+    'fvs-asset-add': '<rect x="2.5" y="2.5" width="5" height="5" rx="1"/><rect x="8.5" y="8.5" width="5" height="5" rx="1"/><path d="M11 2v4.5M8.75 4.25h4.5"/>',   // Save as asset: these cells as a pattern, to the Library's Assets
+    'fvs-span-one':  '<rect x="1.5" y="3.5" width="13" height="9" rx="1"/><path d="M5.83 3.5V8H1.5"/>',   // Cells › One cell
+    'fvs-span-fit':  '<rect x="1.5" y="3.5" width="13" height="9" rx="1"/><path d="M5.83 3.5V8M10.17 3.5V8H1.5"/>',   // Cells › In proportion
+    'fvs-span-all':  '<rect x="1.5" y="3.5" width="13" height="9" rx="1"/><path d="M5.83 3.5v9M10.17 3.5v9M1.5 8h13"/>',   // Cells › Its grid size
   };
   var SIZES = { xs: 1, sm: 1, md: 1, lg: 1, xl: 1 };
 

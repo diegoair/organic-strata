@@ -1568,6 +1568,29 @@ sheet, any size, any turn, over or under the cells.
   to the grid skips it and says why; Delete removes it.
 - Test: `scripts/test-fvs-symbol-free.mjs` (suite `symbol-free`, 40 checks).
 
+### 6i. The Selection as icons (Dec 1, 2026)
+
+Diego: the Selection section reads as a tool, not a form. Design-system CONSULT + a 14 px legibility pass with Diego.
+
+- **Title** *Selection* (a saved selection: its name), no count — the count is on the canvas box and in *Clear ‹n› cells*.
+- **Head**, one row of icons with no frame (hover / picked = `--track-bg`), each named by its `aria-label` and shown on
+  hover (`shared/panel.css`, `.org-btn--icon[data-icon-slot]`): Lock cells · Detach · Back to the grid · Save selection… /
+  Rename selection… · Save as asset… · Clear ‹n› cells · Delete saved selection. Detach and Back to the grid are hidden
+  when the selection holds nothing of their kind, off with the hint when they cannot act (locked, no empty cell, a photo).
+- **Cells** (One cell · In proportion · Its grid size) on top, as icons; then **Rotation** (rotate one step counter-
+  clockwise / clockwise — 60° on a hexagon or triangle lattice, else 90°; each cell from its own angle — the angle read
+  out between them), **Flip** horizontal / vertical (toggles), **Bring forward / Send backward**, on one wrapping line;
+  then **Scale** (its icon, the slider, the value), Size / Overflow as before, Padding.
+- The rows keep their ids and their selects (`sel-cellprop-span` / `-rot` / `-flip`), hidden and driven by the icons, so
+  Compose (the same template) and the tests that set the selects are untouched.
+- **Gone from the section**: the Transform / Cells words, the Paper-under hint (the Multiply one stays), **Look** (Style,
+  Stroke width, Edit shape… — a double press opens the Element panel on the cell) and **Rule** (hidden; a saved
+  selection's rule still applies, `applySelectionsNow`; Suggest still proposes the generators).
+- **Icons** (shared/icons.js, Dec 1, 2026): new `rotate-left`, `rotate-right`, `scale`, `bring-forward`, `send-backward`
+  (the selection a filled square, in front / behind), `detach` / `attach` (an empty / a filled cell, the arrow out / in),
+  `fvs-asset-add`, `fvs-span-one` / `-fit` / `-all`; **replaced suite-wide**: `trash` (no inner lines), `mirror` /
+  `mirror-vertical` (the shape and its filled mirror, no axis) — the dashes and close lines closed at 12–14 px.
+
 ## 7. Libraries
 
 The saved Elements, Components and Symbols live in one place: the **Library rail**, the

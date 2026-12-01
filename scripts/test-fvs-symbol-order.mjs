@@ -39,7 +39,7 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
 
   // select cell 0, open the Selection section
   F.state.symbolSelection = new Set([0]); F.state.selOpen = true; F.renderCellPropertiesPanel(); F.renderSelectionPanel(); await w(80);
-  check('the row shows in Selection › Transform, with the arrows', !q('row-sel-order').hidden && q('sel-transform').nextElementSibling === q('row-sel-order').previousElementSibling ? true : !!q('btn-sel-forward').querySelector('svg[data-icon="arrow-up"]') && !!q('btn-sel-backward').querySelector('svg[data-icon="arrow-down"]'), 'icons');
+  check('the row shows in Selection, as icons (Dec 1, 2026)', !q('row-sel-order').hidden && q('sel-transform-icons').contains(q('row-sel-order')) && !!q('btn-sel-forward').querySelector('svg[data-icon="bring-forward"]') && !!q('btn-sel-backward').querySelector('svg[data-icon="send-backward"]') && q('btn-sel-forward').getAttribute('aria-label') === 'Bring forward', 'icons');
   check('the first cell, no order yet: both on (ties go by reading order, as in Component Edit)', !q('btn-sel-forward').disabled && !q('btn-sel-backward').disabled, [q('btn-sel-forward').disabled, q('btn-sel-backward').disabled].join(' / '));
   check('Normal: no hint', q('sel-order-hint').hidden, q('sel-order-hint').textContent);
   q('btn-sel-forward').click(); await w(120);

@@ -144,6 +144,15 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   F.state.symbolSelection = new Set([pi]);
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })); await w(100);
   check('Delete removes it', !F.state.symbolCells.some(c => c.source === 'photo'), F.state.symbolCells.length);
+  // ── the Selection as icons (Dec 1, 2026) ──
+  { const C2 = F.state.symbolCells; [0, 1].forEach(i => { F.patchCell(C2[i], F.railPatch('element', nm)); C2[i].rotation = i ? 90 : 0; C2[i].flipH = false; });
+    F.state.symbolSelection = new Set([0, 1]); F.state.selOpen = true; F.renderSymbolCanvasOnly(); F.renderCellPropertiesPanel(); F.renderSelectionPanel(); await w(100);
+    check('title Selection, no count; Detach shown, Back to the grid hidden', q('sel-title').textContent === 'Selection' && !q('btn-sel-detach').hidden && q('btn-sel-attach').hidden, q('sel-title').textContent);
+    q('row-cellprop-rotation').querySelector('[data-d="1"]').click(); await w(80);
+    check('Rotate clockwise: each cell one step from its own angle', C2[0].rotation === 90 && C2[1].rotation === 180, C2[0].rotation + ',' + C2[1].rotation);
+    q('row-cellprop-flip').querySelector('[data-v="h"]').click(); await w(80);
+    check('Flip horizontal: every cell, the toggle pressed', C2[0].flipH && C2[1].flipH && q('row-cellprop-flip').querySelector('[data-v="h"]').getAttribute('aria-pressed') === 'true', [C2[0].flipH, C2[1].flipH].join(','));
+    check('every command an icon with a name, no frame', [...q('sym-selection-section').querySelectorAll('.fvs-sel-actions button:not([hidden]), #row-sel-order button')].every(b => b.querySelector('svg') && b.getAttribute('aria-label') && getComputedStyle(b).borderTopColor.endsWith(', 0)')), 'frame or name'); }
   return rows;`);
 const fails = rows.filter(x => x.startsWith('✗'));
 for (const x of rows) console.log('  ' + x);

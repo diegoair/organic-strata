@@ -21,7 +21,7 @@ import {
   LIBRARY
 } from './engine/07-library.js';
 import {
-  getSymbolGrid, gridPart, symbolFrame, withPlacementDefaults
+  getSymbolGrid, gridPart, snapPose, symbolFrame, withPlacementDefaults
 } from './engine/08-symbol-grid.js';
 import {
   currentSpanLayout, freeBox
@@ -292,8 +292,7 @@ export function renderSelectionPanel() {
   sec.hidden = !open;
   if (!open) { parkRuleBlock(); return; }
   const z = current(), saved = state.selPick != null, items = itemsOf(z);
-  ctrl('sel-title').textContent = saved ? (z.name || 'Selection ' + (state.selPick + 1)) : n + (n === 1 ? ' cell' : ' cells');
-  ctrl('sel-sub').textContent = saved ? n + (n === 1 ? ' cell' : ' cells') : '';
+  ctrl('sel-title').textContent = saved ? (z.name || 'Selection ' + (state.selPick + 1)) : 'Selection';   // no count (Diego, Dec 1, 2026): it is on the canvas box and in Clear's name
   const locked = [...state.symbolSelection].every(i => state.symbolCells[i] && state.symbolCells[i].locked);
   ctrl('btn-sel-lock').setAttribute('aria-pressed', String(locked));   // the name stays "Lock cells": pressed carries the state
   ctrl('btn-sel-lock').innerHTML = Organica.icons.get(locked ? 'lock-filled' : 'lock');   // an icon toggle: the drawing shows it
@@ -301,7 +300,7 @@ export function renderSelectionPanel() {
   ctrl('btn-sel-rename').hidden = !saved;
   ctrl('btn-sel-delete').hidden = !saved;
   ctrl('btn-sel-clear').setAttribute('aria-label', 'Clear ' + n + (n === 1 ? ' cell' : ' cells'));
-  syncSelOrder(); syncSelFree();
+  syncSelOrder(); syncSelFree(); syncSelTransformIcons();
   // items
   const PL = poolLetters(items);
   ctrl('sel-items').innerHTML = items.length ? items.map((it, k) => `<div class="org-layer-card org-layer-card--flush fvs-sel-item" role="listitem"><div class="org-layer-card__head">
@@ -452,7 +451,6 @@ document.addEventListener('click', e => {
 // Blend › Multiply the order changes nothing, so both buttons are off and the hint says why. Undo: a settled edit.
 const ORDER_HINT = {
   multiply: 'With Blend Multiply the order changes nothing: every ink shows through.',
-  under: 'With Paper under, every Paper stays under every ink. For a Paper that covers, choose Normal.',
 };
 const orderCounts = () => { const L = currentSpanLayout(); return i => { const c = state.symbolCells[i]; return !!c && c.source !== 'empty' && L.covered[i] == null; }; };
 function selOrder(d) {
@@ -468,8 +466,7 @@ function syncSelOrder() {
   const st = multiply ? { forward: false, backward: false } : cellOrderState(state.symbolCells, state.symbolSelection, orderCounts());
   ctrl('btn-sel-forward').disabled = !st.forward;
   ctrl('btn-sel-backward').disabled = !st.backward;
-  const papers = blend === 'under' && state.symbolCells.some(c => c && c.source === 'component');   // a Paper to stay under
-  const hint = multiply ? ORDER_HINT.multiply : papers ? ORDER_HINT.under : '';
+  const hint = multiply ? ORDER_HINT.multiply : '';   // the Paper-under hint left (Diego, Dec 1, 2026)
   ctrl('sel-order-hint').textContent = hint; ctrl('sel-order-hint').hidden = !hint;
 }
 // ── The free layers' handle (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §3 step 2; Diego: turn from outside the corners) ──
@@ -595,7 +592,6 @@ window.addEventListener('keydown', e => {
 const GRID_HINT = {
   empty: 'Nothing to detach: the selected cells are empty.',
   locked: 'Locked cells stay on the grid.',
-  free: 'The selected layers are free already.',
   noRoom: 'No empty cell to go back to: clear a cell first.',
   photo: 'A photo or an SVG stays a free layer: it has no cell to go back to.',
 };
@@ -605,11 +601,13 @@ function syncSelFree() {
   const all = selCells(), free = all.filter(([, c]) => c.free), grid = all.filter(([, c]) => !c.free);
   const detachable = grid.filter(([, c]) => c.source !== 'empty' && !c.locked);
   const emptyCells = gridPart(state.symbolCells).some(c => c && c.source === 'empty');
-  const dHint = detachable.length ? '' : !grid.length && free.length ? GRID_HINT.free : grid.length && grid.every(([, c]) => c.source === 'empty') ? GRID_HINT.empty : grid.length ? GRID_HINT.locked : '';
+  const dHint = detachable.length || !grid.length ? '' : grid.length && grid.every(([, c]) => c.source === 'empty') ? GRID_HINT.empty : grid.length ? GRID_HINT.locked : '';
   const back = free.filter(([, c]) => c.source !== 'photo');   // a photo stays a free layer
   const aHint = free.length && !back.length ? GRID_HINT.photo : back.length && !emptyCells ? GRID_HINT.noRoom : '';
   ctrl('btn-sel-detach').disabled = !detachable.length;
   ctrl('btn-sel-attach').disabled = !back.length || !emptyCells;
+  ctrl('btn-sel-detach').hidden = !grid.length;   // nothing of that kind selected: hidden; there but unable (locked, empty): off with the hint
+  ctrl('btn-sel-attach').hidden = !free.length;
   const hint = aHint === GRID_HINT.photo ? aHint : !detachable.length && dHint ? dHint : !free.length ? '' : aHint;   // a photo: why it cannot go back says more
   ctrl('sel-grid-hint').textContent = hint; ctrl('sel-grid-hint').hidden = !hint;
   const only = free.length > 0 && !grid.length;
@@ -688,8 +686,8 @@ ctrl('btn-sel-attach').addEventListener('click', () => {
   Organica.notice(r.left ? `${r.placed.length} back on the grid; ${r.left} ${r.left === 1 ? 'stays a free layer' : 'stay free layers'}: no empty cell left.` : r.placed.length === 1 ? 'Back on the grid.' : 'Back on the grid, each in its own cell or the nearest empty one.', { kind: 'info' });
   renderSymbol(); renderCellPropertiesPanel(); renderSelectionPanel();
 });
-ctrl('btn-sel-forward').innerHTML = Organica.icons.get('arrow-up', { size: 'sm' }) + 'Bring forward';
-ctrl('btn-sel-backward').innerHTML = Organica.icons.get('arrow-down', { size: 'sm' }) + 'Send backward';
+ctrl('btn-sel-forward').innerHTML = Organica.icons.get('bring-forward', { size: 'md' });
+ctrl('btn-sel-backward').innerHTML = Organica.icons.get('send-backward', { size: 'md' });
 ctrl('btn-sel-forward').addEventListener('click', () => selOrder(1));
 ctrl('btn-sel-backward').addEventListener('click', () => selOrder(-1));
 document.addEventListener('keydown', e => {   // ⌥↑ / ⌥↓ on the Symbol: Bring forward / Send backward (nothing while the button is off)
@@ -795,4 +793,59 @@ ctrl('sel-symbol-rule').closest('.ctrl-row').classList.add('fvs-sel-hide');   //
 ['note-cellprop-turn', 'row-cellprop-rotation', 'row-cellprop-flip', 'row-cellprop-scale', 'row-cellprop-fixedsize', 'row-cellprop-overflow'].forEach(id => { const el = ctrl(id); if (el) ctrl('sel-transform').appendChild(el); });
 ['row-cellprop-span', 'note-cellprop-span-cut'].forEach(id => { const el = ctrl(id); if (el) ctrl('sel-cells').appendChild(el); });
 { const pad = ctrl('cellprop-pad'); if (pad) { const lab = pad.previousElementSibling; if (lab && lab.classList.contains('sub-label')) { lab.classList.remove('sub-label'); lab.className = 'ctrl-label fvs-sel-padlabel'; ctrl('sel-cells').appendChild(lab); } ctrl('sel-cells').appendChild(pad); } }
-[['btn-sel-lock', 'lock'], ['btn-sel-save', 'bookmark'], ['btn-sel-rename', 'pencil'], ['btn-sel-clear', 'eraser'], ['btn-sel-delete', 'trash']].forEach(([id, ic]) => { ctrl(id).innerHTML = Organica.icons.get(ic); });
+[['btn-sel-lock', 'lock'], ['btn-sel-detach', 'detach'], ['btn-sel-attach', 'attach'], ['btn-sel-save', 'bookmark'], ['btn-sel-rename', 'pencil'], ['btn-sel-asset', 'fvs-asset-add'], ['btn-sel-clear', 'eraser'], ['btn-sel-delete', 'trash']].forEach(([id, ic]) => { ctrl(id).innerHTML = Organica.icons.get(ic, { size: 'md' }); });
+// ── Selection as icons (Diego, Dec 1, 2026 — design-system CONSULT) ──
+// Cells on top; Rotation · Flip · front / back on one wrapping line; Scale with its icon. The rows keep their ids and their
+// selects (the stores the panel's handlers already read and write): each select is hidden and driven by its icons, so Compose
+// (the same template, prefix fgc-) and the tests that set the selects are untouched.
+const iconBtn = (icon, label, extra = '') => `<button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot aria-label="${label}"${extra}>${Organica.icons.get(icon, { size: 'md' })}</button>`;
+const segOf = (label, items) => `<div class="seg-ctrl fvs-sel-iconseg" role="group" aria-label="${label}">` + items.map(([v, icon, name]) => `<button type="button" class="seg-btn" data-icon-slot data-v="${v}" aria-pressed="false" aria-label="${name}">${Organica.icons.get(icon, { size: 'md' })}</button>`).join('') + '</div>';
+const hideLabelAndSelect = row => { if (!row) return; row.querySelectorAll(':scope > .ctrl-label, :scope > select').forEach(el => el.classList.add('fvs-sel-store')); };
+const pick = (sel, v) => { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); };
+{ // Cells
+  const row = ctrl('row-cellprop-span');
+  if (row) {
+    ctrl('sel-span-top').append(row, ...(ctrl('note-cellprop-span-cut') ? [ctrl('note-cellprop-span-cut')] : []));
+    hideLabelAndSelect(row);
+    row.insertAdjacentHTML('beforeend', segOf('Cells', [['one', 'fvs-span-one', 'Cells: One cell'], ['fit', 'fvs-span-fit', 'Cells: In proportion'], ['all', 'fvs-span-all', 'Cells: Its grid size']]));
+    row.querySelector('.fvs-sel-iconseg').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { pick(ctrl('sel-cellprop-span'), b.dataset.v); syncSelTransformIcons(); } });
+  }
+}
+// the grid's turn step: 60° on a hexagon or triangle lattice, 90° otherwise
+const rotStep = () => { const g = getSymbolGrid(), c = g && g.cells && g.cells[0]; return c && c.points && (c.points.length === 6 || c.points.length === 3) ? 60 : 90; };
+{ // Rotation · Flip · front / back
+  const host = ctrl('sel-transform-icons'), rot = ctrl('row-cellprop-rotation'), flip = ctrl('row-cellprop-flip');
+  if (rot) {
+    host.appendChild(rot); hideLabelAndSelect(rot);
+    rot.insertAdjacentHTML('beforeend', `<div class="fvs-sel-iconrow" role="group" aria-label="Rotation">${iconBtn('rotate-left', 'Rotate counter-clockwise', ' data-d="-1"')}<output class="fvs-sel-rotval" id="v-sel-rot"></output>${iconBtn('rotate-right', 'Rotate clockwise', ' data-d="1"')}</div>`);
+    rot.addEventListener('click', e => {   // each cell one step from its own angle (Q-a)
+      const b = e.target.closest('[data-d]'); if (!b) return;
+      const st = rotStep() * +b.dataset.d;
+      applyToSelection(c => (c.locked || c.free ? {} : { rotation: snapPose(((((c.rotation || 0) + st) % 360) + 360) % 360) }));   // a free layer turns on its own row
+      renderCellPropertiesPanel(); syncSelTransformIcons();
+    });
+  }
+  if (flip) {
+    host.appendChild(flip); hideLabelAndSelect(flip);
+    flip.insertAdjacentHTML('beforeend', segOf('Flip', [['h', 'mirror', 'Flip horizontal'], ['v', 'mirror-vertical', 'Flip vertical']]));
+    flip.querySelector('.fvs-sel-iconseg').addEventListener('click', e => {
+      const b = e.target.closest('[data-v]'); if (!b) return;
+      const on = b.getAttribute('aria-pressed') !== 'true', k = b.dataset.v === 'h' ? 'flipH' : 'flipV';
+      applyToSelection(c => (c.locked ? {} : { [k]: on }));
+      renderCellPropertiesPanel(); syncSelTransformIcons();
+    });
+  }
+  host.appendChild(ctrl('row-sel-order')); host.appendChild(ctrl('sel-order-hint'));
+  if (ctrl('note-cellprop-turn')) { ctrl('note-cellprop-turn').textContent = 'To rotate or flip this Component, pick One cell in Cells above.'; ctrl('sel-span-top').appendChild(ctrl('note-cellprop-turn')); }   // here Cells is at the top
+  const scale = ctrl('row-cellprop-scale'), lab = scale && scale.querySelector(':scope > .ctrl-label');
+  if (lab) { lab.textContent = ''; lab.classList.add('fvs-sel-rowicon'); lab.innerHTML = Organica.icons.get('scale', { size: 'md' }); lab.setAttribute('aria-hidden', 'true'); }
+  if (scale && ctrl('rg-cellprop-scale')) ctrl('rg-cellprop-scale').setAttribute('aria-label', 'Scale');
+}
+function syncSelTransformIcons() {
+  const span = ctrl('sel-cellprop-span'), flipV = ctrl('sel-cellprop-flip') ? ctrl('sel-cellprop-flip').value : 'none', rot = ctrl('sel-cellprop-rot');
+  document.querySelectorAll('#row-cellprop-span .fvs-sel-iconseg [data-v]').forEach(b => { const on = !!span && b.dataset.v === span.value; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+  document.querySelectorAll('#row-cellprop-flip .fvs-sel-iconseg [data-v]').forEach(b => { const on = flipV === 'hv' || flipV === b.dataset.v; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+  const st = rotStep();
+  document.querySelectorAll('#row-cellprop-rotation [data-d]').forEach(b => b.setAttribute('aria-label', `Rotate ${st}° ${b.dataset.d < 0 ? 'counter-clockwise' : 'clockwise'}`));
+  if (ctrl('v-sel-rot') && rot) ctrl('v-sel-rot').textContent = (rot.selectedOptions[0] ? rot.selectedOptions[0].textContent : (rot.value || 0) + '°');
+}
