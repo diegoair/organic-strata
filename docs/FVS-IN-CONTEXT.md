@@ -31,6 +31,8 @@ automatically.
 3. **Auto-save**: an Element or Component modified in context is saved to the library automatically (no Save button).
 4. **A Component edited in context** becomes a **new** library entry; every cell of **this Symbol** that used the old one
    switches to it; other Symbols keep the original.
+   *Amended Dec 1, 2026 (Diego): **Apply to** — This cell (default) · Selection · Every use; only the chosen cells
+   switch (`docs/FVS.md` §6e).*
 5. **Quick edits in Cell properties** (no edit mode): **Style & stroke**, **Gradient & Shadow**, **Shape sliders** — on
    the cell's own copy, alongside today's Rotation / Flip / Fit / Scale / Colour / Padding (which stay).
 

@@ -583,7 +583,17 @@
 
     <!-- Edit in context (Nov 30, 2026 — 11-symbol-edit.js): which Symbol cell this panel edits, while it does; for a
          Component, its picked cells' properties (Component Edit's block, cellPropsHTML('sce-', { component: true })) -->
-    <div class="panel-section" id="symbol-edit-state-section" hidden><p class="panel-note" id="symbol-edit-state" role="status" aria-live="polite"></p></div>
+    <div class="panel-section" id="symbol-edit-state-section" hidden><p class="panel-note" id="symbol-edit-state" role="status" aria-live="polite"></p>
+      <!-- Apply to (Diego, Dec 1, 2026 — design-system CONSULT): where an edit of a cell's Element / Component goes — this
+           cell (default), the selected cells, or every cell of this Symbol that uses it; the preview follows a change -->
+      <div class="ctrl-row" id="row-edit-scope" hidden><div class="ctrl-label" id="edit-scope-label">Apply to</div>
+        <div class="seg-ctrl" id="seg-edit-scope" role="group" aria-labelledby="edit-scope-label">
+          <button type="button" class="seg-btn active" data-scope="cell" aria-pressed="true">This cell</button>
+          <button type="button" class="seg-btn" data-scope="selection" aria-pressed="false">Selection</button>
+          <button type="button" class="seg-btn" data-scope="uses" aria-pressed="false">Every use</button>
+        </div>
+      </div>
+    </div>
     <div class="panel-section" id="sce-cell-section" hidden>
       <h3>Cell properties</h3>
       <div id="sce-cell-empty" class="org-empty">No cell selected.</div>

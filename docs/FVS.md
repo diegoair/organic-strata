@@ -1472,6 +1472,19 @@ Plan and owner decisions: [`FVS-IN-CONTEXT.md`](FVS-IN-CONTEXT.md). Code: `fvs/j
   selection's (Esc closes its section, ⌘Z its Undo); a changed Component is kept as `‹name› ′` and this Symbol's cells repointed, as on Done. Look ›
   Edit shape… turns it into the full mode (dim, Done).
 
+- **Apply to** (Diego, Dec 1, 2026: *"posso scegliere se quella modifica è solo su quella cella, sulla selezione di celle o
+  su tutte"* — it replaces owner decision 4 of `docs/FVS-IN-CONTEXT.md`, where every cell of this Symbol switched): a
+  `seg-ctrl` under the state line — **This cell** (default) · **Selection** (only when the panel opened on several cells,
+  and then the default) · **Every use** (every cell of this Symbol with that Element / Component; `aria-label` names it).
+  It can change while editing and the preview follows. An Element: the other targets take the edited cell's shape and
+  look (`spreadElement`; the cells left out go back to how they were — `X.orig`), and on Done share its library name; the
+  entry this Symbol made is overwritten only on Every use. A Component: the targets draw the working copy under
+  `E.tmp` — the entry itself when every cell using it is a target and nothing outside this Symbol uses it, else the
+  name reserved on entry (‹name› ′) — and only they move to it on Done (`retargetComponent`, `keepComponent`); an edit
+  that changed nothing puts every cell back. Several Element cells (the double press): what was touched is kept per
+  key (`B.tSp` / `B.tApp`) and replayed from each cell's own original, so a cell that joins later takes it all. Other
+  Symbols never change. Run time only — not remembered between edits. Test: `test-fvs-symbol-in-context.mjs`.
+
 ### 6f. Front / back — a cell's own order (Dec 1, 2026)
 
 Where the contents of two Symbol cells overlap (Overlap above 0, Fixed / Cover / a Scale above 1 with Clip to cell off,

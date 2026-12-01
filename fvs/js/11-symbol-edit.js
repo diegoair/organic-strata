@@ -36,6 +36,74 @@ const SEED_NAME = t => (SEED_ICONS[t] || {}).name || t;
 const editable = cell => !!cell && (cell.source === 'seed' || cell.source === 'empty' || (cell.source === 'component' && !!LIBRARY.peek()[cell.componentName]));
 const blocks = t => document.querySelectorAll(`.tier-block[data-tier="${t}"]`);
 
+// ── Apply to (Diego, Dec 1, 2026): where an edit of a cell's Element / Component goes — This cell (default), Selection (the
+// cells selected when the panel opened, shown with more than one) or Every use (every cell of this Symbol with that Element
+// / Component; other Symbols never change). The session X is rt.symbolEdit (one cell, or a Component's selection) or
+// rt.symbolBind (Element cells): X.press (the cell double-pressed), X.selCells, X.uses (indices), X.orig (the cells as
+// they were, Element sessions), X.scope. The choice can change while editing: the preview follows. Run time only.
+const sameElement = (a, b) => !!a && !!b && a.source === 'seed' && b.source === 'seed'
+  && (a.elementName ? a.elementName === b.elementName : !b.elementName && a.seedType === b.seedType && JSON.stringify(a.seedParams || null) === JSON.stringify(b.seedParams || null));
+function elementUses(from) {
+  const C = state.symbolCells, out = new Set();
+  from.forEach(j => C.forEach((c, i) => { if (c && !c.locked && sameElement(C[j], c)) out.add(i); }));
+  return [...out].sort((a, b) => a - b);
+}
+function scopeTargets(X) {
+  const t = X.scope === 'uses' ? X.uses.concat(X.selCells || []) : X.scope === 'selection' && X.selCells ? X.selCells : [X.press];
+  return new Set(t.filter(i => { const c = state.symbolCells[i]; return c && !c.locked; }).concat([X.press]));
+}
+function scopeSession(X, press, sel, uses) {
+  X.press = press; X.selCells = sel && sel.length > 1 ? sel.slice() : null; X.uses = uses; X.scope = X.selCells ? 'selection' : 'cell';
+  if (X.kind !== 'component') { X.orig = new Map(); new Set([...uses, ...(X.selCells || []), press]).forEach(i => X.orig.set(i, clone(state.symbolCells[i]))); }
+}
+const scopeSession$ = () => rt.symbolEdit || rt.symbolBind;
+function syncScopeUI() {
+  const X = scopeSession$(), row = ctrl('row-edit-scope');
+  const sel = !!(X && X.selCells), others = X ? X.uses.filter(i => i !== X.press).length : 0;
+  row.hidden = !X || !!X.wasEmpty || (!sel && !others);
+  if (row.hidden) return;
+  const name = X.kind === 'component' ? X.name : (state.symbolCells[X.press] && (state.symbolCells[X.press].elementName || SEED_NAME(state.symbolCells[X.press].seedType))) || '';
+  row.querySelectorAll('[data-scope]').forEach(b => {
+    const v = b.dataset.scope, on = v === X.scope;
+    b.hidden = (v === 'selection' && !sel) || (v === 'uses' && X.uses.length <= (X.selCells || [X.press]).length && !X.uses.some(i => !(X.selCells || [X.press]).includes(i)));
+    b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on));
+    if (v === 'uses') b.setAttribute('aria-label', name ? `Every use — every cell of this Symbol with ${name}` : 'Every use — every cell of this Symbol that uses it');
+  });
+}
+// the Element panel as it reads (the other cells' look override set aside)
+const panelNow = () => { const prev = live.appearanceOverride; live.appearanceOverride = null; const r = { sp: clone(seedForSnapshot()), app: { ...getElementAppearance() } }; live.appearanceOverride = prev; return r; };
+// One Element cell's edit onto the other targets (E, one cell): its shape and look, as the edited cell has them
+function spreadElement(E) {
+  const T = scopeTargets(E), src = state.symbolCells[E.press];
+  E.orig.forEach((o, i) => { if (i !== E.press && !T.has(i)) state.symbolCells[i] = clone(o); });
+  if (!E.dirty || !src) return;
+  T.forEach(i => { if (i === E.press) return; const c = state.symbolCells[i]; if (!c || c.locked) return;
+    patchCell(c, { source: 'seed', seedType: src.seedType, seedParams: clone(src.seedParams), ownAppearance: { ...(src.ownAppearance || {}) }, appearancePatch: null, ...(src.ownShades ? { ownShades: clone(src.ownShades) } : {}) }); });
+}
+// A Component: the targets draw the working copy under E.tmp — its own entry when every cell that uses it is a target and
+// nothing outside this Symbol uses it, else the new name reserved on entry (‹name› ′) —, the others keep the saved one
+function retargetComponent(E) {
+  const T = scopeTargets(E);
+  E.tmp = E.ownOk && E.uses.every(i => T.has(i)) ? E.name : E.newName;
+  setEditComponent(E.tmp, E.work);
+  E.uses.forEach(i => { const c = state.symbolCells[i]; if (c && c.source === 'component') c.componentName = T.has(i) ? E.tmp : E.name; });
+}
+function bindTargets(B) {
+  const T = [...scopeTargets(B)].sort((a, b) => a - b);
+  B.orig.forEach((o, i) => { if (!T.includes(i)) state.symbolCells[i] = clone(o); });
+  B.cells = T;
+  T.forEach(i => applyBound(B, i));
+}
+ctrl('seg-edit-scope').addEventListener('click', e => {
+  const b = e.target.closest('[data-scope]'), X = scopeSession$();
+  if (!b || !X || X.scope === b.dataset.scope) return;
+  X.scope = b.dataset.scope;
+  if (X === rt.symbolEdit) { if (X.kind === 'component') retargetComponent(X); else spreadElement(X); }
+  else bindTargets(X);
+  syncScopeUI();
+  renderSymbolCanvasOnly();
+});
+
 // rt.symbolEdit = { index, kind: 'element' | 'component', before: {seed, app}, wasEmpty, dirty, + for a Component: name, work
 // (the working copy), picked (its cells), shaping (Edit shape… open), fit (a Repeat cell drawn as Contain meanwhile) } —
 // run time only: a reload leaves the mode.
@@ -55,9 +123,16 @@ export function enterSymbolEdit(i, opts) {
   if (comp) {
     const E = rt.symbolEdit;
     E.name = cell.componentName; E.work = clone(LIBRARY.peek()[E.name]); E.picked = new Set(); E.shaping = false;
-    setEditComponent(E.name, E.work);
+    const uses = state.symbolCells.map((c, k) => (c && c.source === 'component' && c.componentName === E.name ? k : -1)).filter(k => k >= 0);
+    E.ownOk = !!cell.componentMadeHere && componentUsage(E.name).total === uses.length;   // nothing outside this Symbol uses it
+    const all = LIBRARY.peek(); E.newName = E.name + ' ′'; while (all[E.newName]) E.newName += '′';
+    scopeSession(E, i, soft ? [...state.symbolSelection].sort((a, b) => a - b) : null, uses);
+    retargetComponent(E);
     if (cell.fitMode === 'repeat') { E.fit = 'repeat'; cell.fitMode = 'contain'; }   // its cells one to one while editing (O3)
-  } else if (cell.source === 'seed') {
+  } else {
+    scopeSession(rt.symbolEdit, i, null, cell.source === 'seed' ? elementUses([i]) : [i]);
+  }
+  if (cell.source === 'seed') {
     // the cell's own Element into the panel; an empty cell starts from the Element being edited on the Element step
     applyElementSnapshot(cell.seedParams ? clone(cell.seedParams) : { ...before.seed, type: cell.seedType }, { ...before.app, ...(cell.ownAppearance || {}), ...(cell.appearancePatch || {}) });
   }
@@ -75,6 +150,7 @@ export function enterSymbolEdit(i, opts) {
   ctrl('symbol-edit-state').textContent = soft ? `${what}${n > 1 ? ` · ${n} cells` : ''}` : `${what} · editing — Esc or click outside to finish`;
   if (soft) ctrl('panel').scrollTop = 0;
   ctrl('symbol-edit-state-section').hidden = false;
+  syncScopeUI();
   renderSymbolCanvasOnly();
   return true;
 }
@@ -120,6 +196,7 @@ function liveBind(e) {
   }
   const base = E.wasEmpty && !E.dirty ? { rotation: 0, flipH: false, flipV: false, fitMode: live.contentOverlayFit, scale: 1, padding: 0, pad: null, anchorX: 0, anchorY: 0, color: null, ownColors: null, ownShades: null, ownPaper: null, colourway: null } : {};
   if (patchCell(cell, { ...base, source: 'seed', seedType: sp.type, seedParams: sp, ownAppearance: app, appearancePatch: null })) E.dirty = true;
+  spreadElement(E);   // Apply to: the other target cells take it too
   renderSymbolCanvasOnly();
 }
 ctrl('panel').addEventListener('input', liveBind);
@@ -127,8 +204,8 @@ ctrl('panel').addEventListener('change', liveBind);
 
 // The Element as edited, into the Element library: the entry this cell's last edit made (when no Paper uses it), else a
 // new one — the Element it came from + ′ (saveElementVariant adds ′ to a taken name), or "‹shape› ‹time›".
-function keepInLibrary(cell) {
-  const all = ELEMENT_LIB.read(), own = cell.elementName && cell.elementMadeHere && all[cell.elementName] && !elementInLivePaper(cell.elementName) ? cell.elementName : null;
+function keepInLibrary(cell, mayOverwrite = true) {
+  const all = ELEMENT_LIB.read(), own = mayOverwrite && cell.elementName && cell.elementMadeHere && all[cell.elementName] && !elementInLivePaper(cell.elementName) ? cell.elementName : null;
   if (own) { delete all[own]; ELEMENT_LIB.write(all); }
   const prevColors = state.colors;
   if (cell.ownColors && cell.ownColors.length) state.colors = cell.ownColors.slice();   // the entry keeps the cell's own inks
@@ -141,13 +218,10 @@ function keepInLibrary(cell) {
 // The Component as edited, into the library: the entry this Symbol's last edit made (when nothing outside this Symbol
 // uses it), else a new one, ‹name› ′. Every cell of this Symbol that drew the old one draws it (O4: other Symbols keep it).
 function keepComponent(E) {
-  const cell = state.symbolCells[E.index], all = LIBRARY.read(), u = componentUsage(E.name);
-  const own = cell && cell.componentMadeHere && all[E.name] && u.total === u.cells ? E.name : null;
-  let name = own;
-  if (!name) { name = E.name + ' ′'; while (all[name]) name += '′'; }
+  const all = LIBRARY.read(), name = E.tmp, T = scopeTargets(E);
   all[name] = { ...clone(E.work), savedAt: new Date().toISOString() };
-  if (LIBRARY.write(all) === false) return null;
-  state.symbolCells.forEach(c => { if (c && c.source === 'component' && c.componentName === E.name) { c.componentName = name; c.componentMadeHere = true; } });
+  if (LIBRARY.write(all) === false) { E.uses.forEach(i => { const c = state.symbolCells[i]; if (c && c.source === 'component') c.componentName = E.name; }); return null; }
+  T.forEach(i => { const c = state.symbolCells[i]; if (c && c.source === 'component' && c.componentName === name) c.componentMadeHere = true; });
   if (hooks.renderLibraryRail) hooks.renderLibraryRail();
   if (hooks.renderLibrary) hooks.renderLibrary();
   return name;
@@ -160,7 +234,12 @@ export function exitSymbolEdit(opts) {
   const cell = state.symbolCells[E.index];
   live.appearanceOverride = null;   // the panel reads as itself for the save
   if (E.kind === 'component') { setEditComponent(null); if (cell && E.fit) cell.fitMode = E.fit; }
-  const name = !E.dirty || !cell ? null : E.kind === 'component' ? keepComponent(E) : cell.source === 'seed' ? keepInLibrary(cell) : null;
+  const T = scopeTargets(E);
+  if (E.kind === 'component' && !E.dirty) E.uses.forEach(i => { const c = state.symbolCells[i]; if (c && c.source === 'component') c.componentName = E.name; });   // nothing changed: every cell back on the saved one
+  const allUses = E.uses.every(i => T.has(i));
+  const name = !E.dirty || !cell ? null : E.kind === 'component' ? keepComponent(E) : cell.source === 'seed' ? keepInLibrary(cell, allUses) : null;
+  if (name && E.kind !== 'component') T.forEach(i => { const c = state.symbolCells[i]; if (c && i !== E.press && c.source === 'seed') { c.elementName = name; c.elementMadeHere = true; } });
+  ctrl('row-edit-scope').hidden = true;
   applySeedToPanel(E.before.seed);   // the Element step's Element, as it was
   applyAppearanceToUI(E.before.app);
   rt.symbolEdit = null;
@@ -176,7 +255,7 @@ export function exitSymbolEdit(opts) {
   // edited): the edited cell is let go, so the Symbol's own panel is back — it no longer stays selected with the Element panel
   if (!E.soft && !leaving) { state.symbolSelection = new Set(); if (hooks.selectionTouched) hooks.selectionTouched(null); }
   if (state.activeTier === 'symbol' && !leaving) { renderSymbol(); renderCellPropertiesPanel(); }
-  if (name) Organica.notice(E.kind === 'component' ? `Saved to the Library as ${name}; this Symbol uses it now` : `Saved to the Library as ${name}`, { kind: 'info' });
+  if (name) Organica.notice(E.uses.length <= 1 ? `Saved to the Library as ${name}` : allUses ? `Saved to the Library as ${name}; this Symbol uses it now` : `Saved to the Library as ${name}; ${T.size} ${T.size === 1 ? 'cell uses' : 'cells use'} it`, { kind: 'info' });   // the same message for an Element and a Component (DS REVIEW)
 }
 
 // ── A Component's cells: picked on the sheet, edited with Component Edit's Cell properties ─────────────────────────────
@@ -363,9 +442,10 @@ function seedSelection() {
 // with no dim and no Done (rt.symbolEdit.soft); it ends — keeping a changed Component as ‹name› ′ — when the selection
 // changes, on Esc, or on another step.
 function componentSelection() {
-  const ix = [...state.symbolSelection].sort((a, b) => a - b), cs = ix.map(i => state.symbolCells[i]);
-  if (!ix.length || !cs.every(c => c && c.source === 'component' && !c.locked && c.componentName === cs[0].componentName && LIBRARY.peek()[c.componentName])) return null;
-  return { i: ix[0], name: cs[0].componentName };
+  const ix = [...state.symbolSelection].sort((a, b) => a - b), cs = ix.map(i => state.symbolCells[i]), E = rt.symbolEdit;
+  const nm = c => (E && E.kind === 'component' && c.componentName === E.tmp ? E.name : c.componentName);   // a cell on the working copy is still that Component
+  if (!ix.length || !cs.every(c => c && c.source === 'component' && !c.locked && nm(c) === nm(cs[0]) && LIBRARY.peek()[c.componentName])) return null;
+  return { i: ix[0], name: nm(cs[0]) };
 }
 export function syncSelBind() {
   if (state.activeTier !== 'symbol') return;
@@ -387,7 +467,10 @@ export function syncSelBind() {
   live.appearanceOverride = null;
   applyElementSnapshot(c.seedParams ? clone(c.seedParams) : { ...before.seed, type: c.seedType }, { ...before.app, ...(c.ownAppearance || {}), ...(c.appearancePatch || {}) });
   live.appearanceOverride = before.app;   // the other cells keep the Element's look
-  rt.symbolBind = { key, cells: ix, before, last: snapPanel() };
+  rt.symbolBind = { key, cells: ix, before, last: snapPanel(), tSp: {}, tApp: {}, fullSp: null, kind: 'element' };
+  scopeSession(rt.symbolBind, rt.symbolBindPress != null && ix.includes(rt.symbolBindPress) ? rt.symbolBindPress : ix[0], ix, elementUses(ix));
+  rt.symbolBind.cells = [...scopeTargets(rt.symbolBind)].sort((a, b) => a - b);
+  syncScopeUI();
   showShaping();
   const names = new Set(ix.map(i => { const x = state.symbolCells[i]; return x.elementName || SEED_NAME(x.seedType); }));   // no mode to finish here: no "editing" (DS REVIEW)
   ctrl('symbol-edit-state').textContent = names.size === 1 ? `${[...names][0]}${ix.length > 1 ? ` · ${ix.length} cells` : ''}` : `${ix.length} cells selected`;
@@ -404,19 +487,25 @@ export function unbindSelection() {
   applyAppearanceToUI(B.before.app);
   blocks('element').forEach(b => b.classList.remove('active', 'is-ce-shaping'));
   ctrl('symbol-edit-state-section').hidden = true; ctrl('symbol-edit-state').textContent = '';
-  ctrl('cell-shade').hidden = true;
+  ctrl('cell-shade').hidden = true; ctrl('row-edit-scope').hidden = true;
 }
 function bindEdit() {
   const B = rt.symbolBind, now = snapPanel(), dSp = diffKeys(B.last.sp, now.sp), dApp = diffKeys(B.last.app, now.app);
   B.last = now;
   if (!Object.keys(dSp).length && !Object.keys(dApp).length) return;
-  B.cells.forEach(i => {
-    const c = state.symbolCells[i];
-    if (!c || c.locked) return;
-    const sp = 'type' in dSp || !c.seedParams || c.seedType !== now.sp.type ? clone(now.sp) : { ...c.seedParams, ...clone(dSp) };
-    patchCell(c, { seedType: sp.type, seedParams: sp, ownAppearance: { ...(c.ownAppearance || B.before.app), ...dApp } });
-  });
+  if ('type' in dSp) { B.fullSp = clone(now.sp); B.tSp = {}; } else Object.assign(B.tSp, clone(dSp));
+  Object.assign(B.tApp, dApp);
+  B.cells.forEach(i => applyBound(B, i));
   renderSymbolCanvasOnly();
+}
+// what was touched so far, on one cell — from the cell as it was (so a cell that joins the targets later takes it all)
+function applyBound(B, i) {
+  const o = B.orig.get(i), c = state.symbolCells[i];
+  if (!c || c.locked || !o) return;
+  if (!B.fullSp && !Object.keys(B.tSp).length && !Object.keys(B.tApp).length) return;
+  const whole = B.fullSp || (o.seedType !== B.last.sp.type ? B.last.sp : null);   // another shape than the panel's: it takes the panel's whole shape (as before)
+  const sp = whole ? { ...clone(whole), ...clone(B.tSp) } : { ...(o.seedParams || {}), ...clone(B.tSp) };
+  patchCell(c, { seedType: whole ? whole.type : o.seedType, seedParams: sp, ownAppearance: { ...(o.ownAppearance || B.before.app), ...B.tApp } });
 }
 
 // A cell's own Gradient + Shadow: the shading of its own first ink (cell.ownShades), while it draws with its own inks
@@ -465,7 +554,7 @@ export function symbolDoublePress(i) {
   const ix = seedSelection();
   if (ix && ix.length > 1 && ix.includes(i)) {
     if (rt.symbolEdit) exitSymbolEdit({ quiet: true });
-    rt.symbolBindArm = ix.join(',');
+    rt.symbolBindArm = ix.join(','); rt.symbolBindPress = i;
     syncSelBind(); renderCellPropertiesPanel();
     return true;
   }
