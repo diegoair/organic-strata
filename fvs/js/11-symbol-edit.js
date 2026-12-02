@@ -16,12 +16,12 @@
 // the old one draws it; other Symbols keep the original.
 // An ES module of fvs/js/main.js (app.js). Map docs/FVS.md §11.
 import { rt } from './rt.js';
-import { PALETTE_MAX, cellInk, cellInks, cellOwnInks, live, state } from './engine/00-core.js';
+import { PALETTE_MAX, cellInk, cellInks, cellOwnInks, live, state, symbolSlotOn } from './engine/00-core.js';
 import { SEED_ICONS, seedForSnapshot } from './engine/02-seed-ui.js';
 import { ELEMENT_LIB, buildComponentItems, getElementAppearance } from './engine/04-appearance.js';
 import { LIBRARY, setEditComponent } from './engine/07-library.js';
 import { getSymbolGrid, symbolFrame } from './engine/08-symbol-grid.js';
-import { buildSymbolItems, symbolSpanLayout } from './engine/09-symbol-render.js';
+import { buildSymbolItems, slotShades, symbolSpanLayout } from './engine/09-symbol-render.js';
 import { patchCell } from './engine/11-symbol-ui.js';
 import { componentUsage, elementInLivePaper } from './engine/15-export-library-view.js';
 import { buildPalette, ctrl, syncShadeEditor } from './00-core.js';
@@ -484,7 +484,7 @@ export function syncSelBind() {
   live.appearanceOverride = null;
   applyElementSnapshot(c.seedParams ? clone(c.seedParams) : { ...before.seed, type: c.seedType }, { ...before.app, ...(c.ownAppearance || {}), ...(c.appearancePatch || {}) });
   live.appearanceOverride = before.app;   // the other cells keep the Element's look
-  rt.symbolBind = { key, cells: ix, before, last: snapPanel(), tSp: {}, tApp: {}, fullSp: null, kind: 'element', start: drawnInks(ix[0]).map(h => String(h).toLowerCase()), colours: null };
+  rt.symbolBind = { key, cells: ix, before, last: snapPanel(), tSp: {}, tApp: {}, fullSp: null, kind: 'element', start: drawnInks(ix[0]).map(h => String(h).toLowerCase()), startShades: drawnShades(ix[0]), colours: null };
   scopeSession(rt.symbolBind, rt.symbolBindPress != null && ix.includes(rt.symbolBindPress) ? rt.symbolBindPress : ix[0], ix, elementUses(ix));
   rt.symbolBind.cells = [...scopeTargets(rt.symbolBind)].sort((a, b) => a - b);
   syncScopeUI();
@@ -552,15 +552,26 @@ function drawnInks(i) {
 // to o, flag included
 function sameAsDrawn(i, o, cols, shades) {
   const cur = state.symbolCells[i];
-  let d;
+  let d, os;
   state.symbolCells[i] = o;
-  try { d = drawnInks(i); } finally { state.symbolCells[i] = cur; }
+  try { d = drawnInks(i); os = drawnShades(i); } finally { state.symbolCells[i] = cur; }
   const L = a => (a || []).map(h => String(h).toLowerCase()).join(',');
   if (L(cols) !== L(d)) return false;
-  const os = o.ownShades || {}, J = v => JSON.stringify(v || null);
+  const J = v => JSON.stringify(v || null);
   return cols.every(h => J(shades && shades[h]) === J(os[h]));
 }
 const settleCell = (c, o) => Object.assign(c, { ownColors: o.ownColors || null, ownShades: o.ownShades || null, ownPaper: o.ownPaper || null, color: o.color || null, colorsSet: o.colorsSet || undefined });
+// …and the Gradient + Shadow it draws them with (Diego, Dec 2, 2026: the panel said Shadow None on a cell drawing the
+// Symbol's Speckle): by slot the Symbol's shading of each ink (its own following where the Symbol's ink has none), else
+// the cell's own
+function drawnShades(i) {
+  const c = state.symbolCells[i];
+  if (!c || c.source === 'component') return {};
+  if (!c.colorsSet && symbolSlotOn() && c.ownColors && c.ownColors.length) return clone(slotShades(c.ownColors, c.ownShades, drawnInks(i)) || {});
+  if (c.ownShades) return clone(c.ownShades);
+  const m = {}; drawnInks(i).forEach(h => { const d = state.inkShades && state.inkShades[String(h).toLowerCase()]; if (d) m[String(h).toLowerCase()] = clone(d); });
+  return m;
+}
 // one Element cell, from the cell as it was (o), takes the strip by slot (S[k % n]) with the strip's shading
 function recolourSeed(c, o, S, shades, i) {
   const n = Math.max(1, (o.ownColors && o.ownColors.length) || 1), cols = Array.from({ length: n }, (_, k) => S[k % S.length]);
@@ -579,9 +590,9 @@ function cellPalTarget() {
   if (E) {
     const c = () => state.symbolCells[E.index];
     return {
-      get: () => ({ colors: (c().colorsSet && c().ownColors) || drawnInks(E.index), shades: c().ownShades || {} }),
+      get: () => ({ colors: (c().colorsSet && c().ownColors) || drawnInks(E.index), shades: c().colorsSet ? c().ownShades || {} : drawnShades(E.index) }),
       set: p => { const x = c(), cols = p.colors || (x.colorsSet && x.ownColors) || drawnInks(E.index);
-        const m = {}, sh = p.shades || x.ownShades || {}; cols.forEach(h => { if (sh[h]) m[h] = sh[h]; });
+        const m = {}, sh = p.shades || (x.colorsSet ? x.ownShades : drawnShades(E.index)) || {}; cols.forEach(h => { if (sh[h]) m[h] = sh[h]; });
         if (E.wasEmpty && !E.dirty && x.source !== 'seed') return;   // an empty cell takes its colours once it holds a shape
         const o = E.orig.get(E.index);
         if (o && !o.colorsSet && sameAsDrawn(E.index, o, cols, m)) {
@@ -595,8 +606,8 @@ function cellPalTarget() {
   const S = B || R;
   if (!S) return null;
   return {
-    get: () => S.colours || { colors: S.start, shades: {} },
-    set: p => { S.colours = { colors: (p.colors || (S.colours || {}).colors || S.start).slice(), shades: p.shades || (S.colours || {}).shades || {} };
+    get: () => S.colours || { colors: S.start, shades: S.startShades || {} },
+    set: p => { S.colours = { colors: (p.colors || (S.colours || {}).colors || S.start).slice(), shades: p.shades || (S.colours || {}).shades || S.startShades || {} };
       if (B) B.cells.forEach(i => applyBound(B, i)); else applyRecolour(R); },
   };
 }
@@ -706,7 +717,7 @@ ctrl('btn-cell-palette-reset').addEventListener('click', () => {
 function startRecolour(ix) {
   const start = [];
   ix.forEach(i => drawnInks(i).forEach((h, k) => { if (start[k] == null) start[k] = String(h).toLowerCase(); }));
-  rt.symbolRecolour = { key: ix.join(','), cells: ix, orig: new Map(ix.map(i => [i, clone(state.symbolCells[i])])), start: start.length ? start : state.colors.slice(0, 1), colours: null, comps: new Map() };
+  rt.symbolRecolour = { key: ix.join(','), cells: ix, orig: new Map(ix.map(i => [i, clone(state.symbolCells[i])])), start: start.length ? start : state.colors.slice(0, 1), startShades: drawnShades(ix[0]), colours: null, comps: new Map() };
   const n = ix.length;
   ctrl('symbol-edit-state').textContent = `${n} cells · colours`;
   ctrl('symbol-edit-state-section').hidden = false;

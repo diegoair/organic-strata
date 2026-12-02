@@ -37,7 +37,7 @@ import { provide } from '../hooks.js';
 const ownByRule = cell => (state.colorRule.mode === 'own' || state.colorRule.mode === 'element') && !!(cell.ownColors && cell.ownColors.length);
 const cellSlot = cell => symbolSlotOn() && !cell.colorsSet && !!(cell.ownColors && cell.ownColors.length);
 const _slotShadeMemo = new WeakMap();
-function slotShades(fromColors, fromShades, toColors) {
+export function slotShades(fromColors, fromShades, toColors) {
   if (!toColors) return null;
   const key = (fromColors || []).join(',') + '|' + JSON.stringify(fromShades || null) + '|' + JSON.stringify(state.inkShades || null), hit = _slotShadeMemo.get(toColors);
   if (hit && hit.key === key) return hit.map;

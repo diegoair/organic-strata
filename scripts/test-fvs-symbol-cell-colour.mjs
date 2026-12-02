@@ -108,6 +108,10 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   q('btn-cell-palette-reset').click(); await w(150);
   const i0b = F.buildSymbolItems().find(x => x.index === 0);
   check('…clicked: the cell takes the Symbol\\'s Palette by slot again', !C[0].colorsSet && lc(i0b.inks)[0] === '#111111', JSON.stringify(i0b.inks));
+  // the strip shows the Gradient + Shadow the cell draws: by slot, the Symbol's (Diego, Dec 2, 2026: it said Shadow None)
+  F.state.inkShades = { '#111111': Organica.shading.defs('#111111', Organica.paletteKit.ctxOf(['#111111'], '#ffffff')).soft };
+  check('…and its strip shows the Symbol\\'s Shadow on that ink', !!(strip().o.get().shades || {})['#111111'], JSON.stringify(Object.keys(strip().o.get().shades || {})));
+  F.state.inkShades = {};
   q('btn-symbol-edit-done').click(); await w(150);
   // a flag left from before (Diego, Dec 2, 2026: two light cells), on two cells of one Element: the reset drops it on both
   [0, 1].forEach(i => { C[i].colorsSet = true; C[i].ownColors = E3.slice(); });
