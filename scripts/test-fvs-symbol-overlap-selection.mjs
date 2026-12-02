@@ -77,5 +77,4 @@ if (errs.length) rows.push('✗ page errors — ' + errs.slice(0, 3).join(' | ')
 console.log(rows.join('\n'));
 const bad = rows.filter(r => r.startsWith('✗')).length;
 console.log(bad ? `FVS symbol overlap selection: FAIL — ${bad} of ${rows.length}` : `FVS symbol overlap selection: PASS — ${rows.length} checks`);
-await P.close();
-process.exit(bad ? 1 : 0);
+await P.close(bad ? 1 : 0);   // close() exits the process: the code goes with it

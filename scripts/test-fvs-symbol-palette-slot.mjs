@@ -37,7 +37,8 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   F.state.colors = S.slice(); F.buildPalette(); F.syncColorRuleUI(); F.renderSymbol(); await w(200);
   const items = () => F.buildSymbolItems();
   const sw = q('chk-contents-own');
-  check('the switch shows on the Symbol step, on by default (Keep own colours)', !q('row-contents-own').hidden && sw.checked && F.state.colorRule.contents === undefined, q('row-contents-own').hidden + ' / ' + sw.checked);
+  check('the switch shows on the Symbol step, off on a new Symbol (Diego, Dec 2, 2026: its contents in its Palette)', !q('row-contents-own').hidden && !sw.checked && F.state.colorRule.contents === 'slot', q('row-contents-own').hidden + ' / ' + sw.checked);
+  sw.checked = true; sw.dispatchEvent(new Event('change', { bubbles: true })); await w(200);   // on: the contents' own colours, as before
   const svgOwn = svg();
   const el0 = items().find(it => it.index === 0), co0 = items().find(it => it.index === 1);
   check('on: the Element cell keeps its own inks', JSON.stringify(lc(el0.inks)) === JSON.stringify(lc(F.state.symbolCells[0].ownColors)), JSON.stringify(el0.inks));
@@ -83,5 +84,4 @@ if (errs.length) rows.push('✗ page errors — ' + errs.slice(0, 3).join(' | ')
 console.log(rows.join('\n'));
 const bad = rows.filter(r => r.startsWith('✗')).length;
 console.log(bad ? `FVS symbol palette slot: FAIL — ${bad} of ${rows.length}` : `FVS symbol palette slot: PASS — ${rows.length} checks`);
-await P.close();
-process.exit(bad ? 1 : 0);
+await P.close(bad ? 1 : 0);   // close() exits the process: the code goes with it

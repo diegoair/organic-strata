@@ -37,5 +37,4 @@ check('no page errors', !errs.length, errs.slice(0, 3).join(' | '));
 console.log(rows.join('\n'));
 const bad = rows.filter(r => r.startsWith('✗')).length;
 console.log(bad ? `Header links menu: FAIL — ${bad} of ${rows.length}` : `Header links menu: PASS — ${rows.length} checks`);
-await P.close();
-process.exit(bad ? 1 : 0);
+await P.close(bad ? 1 : 0);   // close() exits the process: the code goes with it
