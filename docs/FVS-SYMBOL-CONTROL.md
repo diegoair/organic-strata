@@ -395,5 +395,6 @@ celle e elements o components selezionati."* Built the same day (DS CONSULT + RE
 - Whole Symbol only: Shared cells and Drawn by (disabled / hidden with a selection; under Shared cells a cell's own Blend
   waits — the cell stays in the shared lattice), Overlap on aligned Components (range disabled when every target is one).
 - Clip: Overlap above 0 on the selection sets `clip: false` only on cells with no `clip` of their own while the Symbol's
-  default clips; `clip: true` set by hand stays, and the note counts those cells.
-- Test `scripts/test-fvs-symbol-overlap-selection.mjs` (16), in `test-fvs.sh` and the pre-commit hook.
+  default clips (marked `clipByOverlap`); `clip: true` set by hand stays, and the note counts those cells. The reset gives
+  those cells their Clip back (Diego, Dec 2, 2026: *Sì, rimetti il Clip*); Clip to cell pressed by hand drops the mark.
+- Test `scripts/test-fvs-symbol-overlap-selection.mjs` (17), in `test-fvs.sh` and the pre-commit hook.

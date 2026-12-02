@@ -65,6 +65,8 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   set('rg-symbol-overlap', 20); await w(100);
   check('Overlap on cells clipped by default: their Clip goes off, one set by hand stays', C[1].clip === false && C[2].clip === true && F.state.symbolClipEnabled === true, [C[1].clip, C[2].clip].join());
   check('…the note counts the selected cell still clipped', /for 1 cell/.test(q('symbol-overlap-clip-note').textContent), q('symbol-overlap-clip-note').textContent);
+  q('btn-symbol-overlap-reset').click(); await w(100);
+  check('…the reset gives back the Clip Overlap turned off, the one set by hand stays', C[1].clip == null && !C[1].clipByOverlap && F.cellClips(C[1]) && C[2].clip === true, [C[1].clip, C[2].clip].join());
 
   // 6 · back to no selection: the section is the Symbol's again
   await select([]);

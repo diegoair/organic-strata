@@ -446,7 +446,7 @@ export function detachCells(idxs) {
       const b = boxes[i] || { cellW: fw, cellH: fh }, k = Math.min(b.cellW / fw, b.cellH / fh); w = fw * k; h = fh * k;
     }
     const free = structuredClone(cell);
-    ['clip', 'span', 'coverAxis', 'overlap', 'blend'].forEach(k => delete free[k]);
+    ['clip', 'span', 'coverAxis', 'overlap', 'blend', 'clipByOverlap'].forEach(k => delete free[k]);
     Object.assign(free, {
       fitMode: 'contain', anchorX: 0, anchorY: 0, padding: 0, scale: 1, rotation: it.rotation,
       flipH: it.scaleX < 0, flipV: it.scaleY < 0, z: ++z,

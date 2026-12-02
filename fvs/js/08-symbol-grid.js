@@ -225,7 +225,7 @@ export function syncOverlapSection() {
 export function onSymbolOverlapInput() {
   const v = +pv('rg-symbol-overlap'), T = state.symbolSelection.size ? overlapTargets() : null;
   if (T) {   // the selected cells only; a clip by default (not set by hand) would cut their overlap away
-    T.filter(c => !alignedCell(c)).forEach(c => { c.overlap = v; if (v > 0 && c.clip == null && state.symbolClipEnabled) c.clip = false; });
+    T.filter(c => !alignedCell(c)).forEach(c => { c.overlap = v; if (v > 0 && c.clip == null && state.symbolClipEnabled) { c.clip = false; c.clipByOverlap = true; } });   // clipByOverlap: the reset gives the Clip back
     syncOverlapSection(); hooks.renderSymbol(); return;
   }
   const o = state.symbolOverlap; o.amount = v;
@@ -315,7 +315,7 @@ ctrl('sel-symbol-blend').addEventListener('change', e => {
   syncOverlapSection(); hooks.renderSymbol();
 });
 ctrl('btn-symbol-overlap-reset').addEventListener('click', () => {
-  (state.symbolSelection.size ? overlapTargets() : []).forEach(c => { delete c.overlap; delete c.blend; });
+  (state.symbolSelection.size ? overlapTargets() : []).forEach(c => { delete c.overlap; delete c.blend; if (c.clipByOverlap && c.clip === false) delete c.clip; delete c.clipByOverlap; });   // the Clip Overlap turned off comes back (Diego, Dec 2, 2026)
   syncOverlapSection(); hooks.renderSymbol();
 });
 ctrl('sel-symbol-drawnby').addEventListener('change', e => { state.symbolOverlap.drawnBy = e.target.value; hooks.renderSymbol(); });

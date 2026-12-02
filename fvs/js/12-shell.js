@@ -832,7 +832,7 @@ ctrl('btn-component-view-outline').addEventListener('click', e => {
 });
 document.querySelectorAll('#fb-symbol-actions [data-view]').forEach(b => b.addEventListener('click', () => {
   const k = b.dataset.view;
-  if (k === 'clip') { const t = clipTargets(); if (!t.length) return; const all = t.every(cellClips); applyToSelection({ clip: !all }); syncOverlapSection(); }   // from mixed: every one on; the Overlap note counts the clipped cells
+  if (k === 'clip') { const t = clipTargets(); if (!t.length) return; const all = t.every(cellClips); t.forEach(c => { delete c.clipByOverlap; }); applyToSelection({ clip: !all }); syncOverlapSection(); }   // from mixed: every one on; the Overlap note counts the clipped cells
   else state.symbolView[k] = !state.symbolView[k];
   syncSymbolViewUI();
   renderSymbolCanvasOnly();

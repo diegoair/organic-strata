@@ -1563,7 +1563,7 @@ rule in Figure Compose (which gets ⌘A) and Component Edit (`ceTargets`).
   removes both keys. Targets: the selected grid cells that hold something, not locked, not free layers. Whole-Symbol only:
   Shared cells and Drawn by (under Shared cells a cell's own Blend waits), Overlap on aligned Components. Overlap on a
   selection turns off the cells' Clip only where it came from the Symbol's default. Test
-  `scripts/test-fvs-symbol-overlap-selection.mjs` (16).
+  `scripts/test-fvs-symbol-overlap-selection.mjs` (17).
 
 ### 6h. Free layers — Detach from the grid (Dec 1, 2026)
 
