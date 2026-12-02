@@ -84,6 +84,8 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   const sw = q('chk-contents-own'); sw.checked = false; sw.dispatchEvent(new Event('change', { bubbles: true })); await w(200);
   const i0 = F.buildSymbolItems().find(x => x.index === 0), i2 = F.buildSymbolItems().find(x => x.index === 2);
   check('Keep own colours off: a cell with colours set here keeps them (Element, Component)', lc(i0.inks)[1] === '#00aa00' && lc(i2.nestedColors)[0] === '#ff8800', JSON.stringify([i0.inks, i2.nestedColors]));
+  C[0].ownPaper = '#ffffff';   // a saved Element with a white Paper of its own (Diego, Dec 2, 2026: a white box round the edited cell)
+  check('…and no Paper of its own under them: the Symbol\\'s Paper shows (no white box)', !F.buildSymbolItems().find(x => x.index === 0).ownPaper, String(F.buildSymbolItems().find(x => x.index === 0).ownPaper));
   // the reset, in context: back to the Symbol's colours
   F.state.symbolSelection = new Set([0]); F.symbolDoublePress(0); await w(250);
   check('the reset reads Use the Symbol\\'s colours with Keep own colours off', q('btn-cell-palette-reset').textContent === 'Use the Symbol’s colours' && !q('btn-cell-palette-reset').disabled, q('btn-cell-palette-reset').textContent);

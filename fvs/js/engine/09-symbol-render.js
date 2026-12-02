@@ -31,6 +31,10 @@ import {
 import { provide } from '../hooks.js';
 // By slot (Dec 1, 2026): is this saved-Element cell drawn with the Symbol's inks; and the shading its slotted inks carry —
 // its own shading moved onto the new colours (shadesFollow), and a Symbol ink shaded in the Symbol's Palette keeps that.
+// its own Paper (and look) only where the colour rule gives a saved Element its own palette and the Symbol's Palette is not
+// by slot (then the Paper is the Symbol's) — colours set in the Symbol (cell.colorsSet, Dec 2, 2026) recolour it, they never
+// bring its Paper back (a white box round the edited cell — Diego, Dec 2)
+const ownByRule = cell => (state.colorRule.mode === 'own' || state.colorRule.mode === 'element') && !!(cell.ownColors && cell.ownColors.length);
 const cellSlot = cell => symbolSlotOn() && !cell.colorsSet && !!(cell.ownColors && cell.ownColors.length);
 const _slotShadeMemo = new WeakMap();
 function slotShades(fromColors, fromShades, toColors) {
@@ -488,7 +492,7 @@ export function buildSymbolItems() {
       scaleX: place.scaleX * (cell.flipH ? -1 : 1), scaleY: place.scaleY * (cell.flipV ? -1 : 1),
       color: cellInk(cell, i), geo, inks: cellSlot(cell) ? registerEntryShades(cellInks(cell), slotShades(cell.ownColors, cell.ownShades, cellInks(cell))) : registerEntryShades(cellOwnInks(cell), cell.ownShades), cellShape: cellShapeOf(cell.seedParams),   // inks: a saved Element's own palette (Colour by → Palette in order, `own`)
       // …and its own Paper (colour + texture), drawn under it in the Element's 0..100 frame, like a Component's paper
-      ownPaper: !cellSlot(cell) && cellOwnInks(cell) && cell.ownPaper ? cell.ownPaper : null, ownAppearance: cellInks(cell) ? cell.ownAppearance : null,   // by slot its Paper is the Symbol's
+      ownPaper: !symbolSlotOn() && ownByRule(cell) && cell.ownPaper ? cell.ownPaper : null, ownAppearance: (cell.colorsSet ? ownByRule(cell) || symbolSlotOn() : cellInks(cell)) ? cell.ownAppearance : null,   // by slot its Paper is the Symbol's
       // the look it draws with: a saved Element's own appearance (Style — Fill / Stroke / Pattern —, stretch, scale) travels
       // with it whatever the colour rule — a Palette recolours it, it never restyles it (Diego, Oct 9, 2026: a Pattern
       // Element drew filled in a Figure) — + a cell's own appearance patch (the Figure graph's Pattern fill) over it
