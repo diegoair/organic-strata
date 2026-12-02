@@ -21,7 +21,7 @@ import {
 } from './engine/07-library.js';
 import {
   GEN_ARRIVE, PX_PER_MM, SYMBOL_CELL_CAP, SYMCANVAS_PRESETS, SYMGRID_GENS, carrySymbolCells, gridPart, buildFvsGridSVG, cellNaturalSize, symbolGridModel,
-  cellClips, defaultSymbolCells, emptySymbolCell, fitPatch, fitTargetIndices, getFvsGrid,
+  cellClips, cellOverlap, defaultSymbolCells, emptySymbolCell, fitPatch, fitTargetIndices, getFvsGrid,
   getSymbolGrid, readSymgridParams, samePlacement, symbolGenerateBlock, symbolHasAlignedComponents,
   symbolHasContent
 } from './engine/08-symbol-grid.js';
@@ -188,20 +188,47 @@ export function syncSquareCellsUI() {   // Keep margin shows only with Overflow 
 }
 // ── Overlap & blend — every Symbol grid. Saved with the Symbol (entry.overlap); older Symbols open as Paper under, 0.
 state.symbolOverlap = { amount: 0, blend: 'under', drawnBy: 'nearest' };
+// With cells selected the section acts on them only (Diego, Dec 2, 2026: "when no cell is selected it works on the whole
+// Symbol, when one or more cells are selected only on the selected cells"): `cell.overlap` / `cell.blend`, absent = the
+// Symbol's. Targets: the selected grid cells that hold something and are not locked (a free layer has no cell, §3).
+// Shared cells, Drawn by and Overlap on aligned Components stay the whole Symbol's (DS CONSULT, Dec 2, 2026).
+const overlapTargets = () => [...state.symbolSelection].map(i => state.symbolCells[i]).filter(c => c && !c.free && c.source !== 'empty' && !c.locked);
+const alignedCell = c => { const e = c.source === 'component' && c.fitMode === 'match' && LIBRARY.read()[c.componentName]; return !!(e && e.grid && e.grid.lattice); };
+const cellBlend = c => c.blend || state.symbolOverlap.blend;
 export function syncOverlapSection() {
-  const o = state.symbolOverlap, rg = ctrl('rg-symbol-overlap');
-  rg.value = o.amount; ctrl('v-symbol-overlap').textContent = o.amount + '%';
-  { const k = o.amount > 0 ? (state.symbolCells || []).filter(c => c && c.source !== 'empty' && cellClips(c)).length : 0, note = ctrl('symbol-overlap-clip-note');
-    note.hidden = !k; note.textContent = k ? `Clip to cell is on for ${k} cell${k === 1 ? '' : 's'} — Overlap stops at their edge` : ''; }
+  const o = state.symbolOverlap, rg = ctrl('rg-symbol-overlap'), n = state.symbolSelection.size, T = n ? overlapTargets() : null;
   const blend = ctrl('sel-symbol-blend'), sharedOk = symbolHasAlignedComponents();
-  const so = blend.querySelector('option[value="shared"]');
-  so.disabled = !sharedOk; so.title = sharedOk ? '' : 'Only with Components that have a Grid shape, set to Match cell';
   if (!sharedOk && o.blend === 'shared') o.blend = 'under';
-  blend.value = o.blend; ctrl('sel-symbol-drawnby').value = o.drawnBy;
-  ctrl('symbol-drawnby-row').hidden = !(o.blend === 'shared');
+  ctrl('symbol-overlap-hint').textContent = n ? `${n} selected cell${n === 1 ? '' : 's'}` : '';
+  const amounts = T ? T.filter(c => !alignedCell(c)).map(cellOverlap) : [o.amount], mixedA = new Set(amounts).size > 1, amount = amounts.length ? amounts[0] : o.amount;
+  rg.value = amount; ctrl('v-symbol-overlap').textContent = mixedA ? 'Mixed' : amount + '%';
+  if (mixedA) rg.setAttribute('aria-valuetext', 'Mixed'); else rg.removeAttribute('aria-valuetext');
+  const allAligned = T && T.length && T.every(alignedCell);
+  rg.disabled = !!(T && (!T.length || allAligned));
+  { const k = (T || state.symbolCells || []).filter(c => c && c.source !== 'empty' && cellOverlap(c) > 0 && cellClips(c)).length, note = ctrl('symbol-overlap-clip-note');
+    note.hidden = !k; note.textContent = k ? `Clip to cell is on for ${k} cell${k === 1 ? '' : 's'} — Overlap stops at their edge` : ''; }
+  const so = blend.querySelector('option[value="shared"]');
+  so.disabled = !sharedOk || !!T; so.title = T ? 'Shared cells applies to the whole Symbol: clear the selection to choose it' : sharedOk ? '' : 'Only with Components that have a Grid shape, set to Match cell';
+  const blends = T ? [...new Set(T.map(cellBlend))] : [o.blend];
+  blend.value = blends.length > 1 ? '__mixed' : blends[0] || o.blend;
+  blend.disabled = !!(T && (!T.length || o.blend === 'shared'));
+  // why a control is off, in a note the range and the select point to (aria-describedby; DS REVIEW: a title is not read)
+  const why = !T ? '' : !T.length ? 'Nothing to overlap: the selected cells are empty or free layers.'
+    : o.blend === 'shared' ? 'Blend is Shared cells, which applies to the whole Symbol: clear the selection to change it.'
+    : allAligned ? 'On a grid of aligned Components, Overlap applies to the whole Symbol.' : '';
+  ctrl('symbol-overlap-why').textContent = why; ctrl('symbol-overlap-why').hidden = !why;
+  ctrl('sel-symbol-drawnby').value = o.drawnBy;
+  ctrl('symbol-drawnby-row').hidden = !(o.blend === 'shared') || !!T;
+  ctrl('symbol-overlap-reset-row').hidden = !T;
+  ctrl('btn-symbol-overlap-reset').disabled = !(T && T.some(c => c.overlap != null || c.blend));
 }
 export function onSymbolOverlapInput() {
-  const o = state.symbolOverlap; o.amount = +pv('rg-symbol-overlap');
+  const v = +pv('rg-symbol-overlap'), T = state.symbolSelection.size ? overlapTargets() : null;
+  if (T) {   // the selected cells only; a clip by default (not set by hand) would cut their overlap away
+    T.filter(c => !alignedCell(c)).forEach(c => { c.overlap = v; if (v > 0 && c.clip == null && state.symbolClipEnabled) c.clip = false; });
+    syncOverlapSection(); hooks.renderSymbol(); return;
+  }
+  const o = state.symbolOverlap; o.amount = v;
   if (o.amount > 0 && state.symbolClipEnabled) { state.symbolClipEnabled = false; hooks.syncSymbolViewUI(); }   // a clip would cut the overlap away
   syncOverlapSection(); hooks.renderSymbol();
 }
@@ -282,7 +309,15 @@ ctrl('sel-symgrid-gen').value = 'rectangular';
 renderSymgridParams();
 ctrl('sel-symgrid-gen').addEventListener('change', () => { ctrl('symgrid-gen-error').hidden = true; renderSymgridParams(); syncOverlapSection(); });
 ctrl('rg-symbol-overlap').addEventListener('input', onSymbolOverlapInput);
-ctrl('sel-symbol-blend').addEventListener('change', e => { state.symbolOverlap.blend = e.target.value; syncOverlapSection(); hooks.renderSymbol(); });
+ctrl('sel-symbol-blend').addEventListener('change', e => {
+  const T = state.symbolSelection.size ? overlapTargets() : null;
+  if (T) T.forEach(c => { c.blend = e.target.value; }); else state.symbolOverlap.blend = e.target.value;
+  syncOverlapSection(); hooks.renderSymbol();
+});
+ctrl('btn-symbol-overlap-reset').addEventListener('click', () => {
+  (state.symbolSelection.size ? overlapTargets() : []).forEach(c => { delete c.overlap; delete c.blend; });
+  syncOverlapSection(); hooks.renderSymbol();
+});
 ctrl('sel-symbol-drawnby').addEventListener('change', e => { state.symbolOverlap.drawnBy = e.target.value; hooks.renderSymbol(); });
 // Clear: every cell empty again, the grid kept — the Symbol is back to its empty grid with Generate over it.
 ctrl('btn-symbol-clear').addEventListener('click', () => {
@@ -488,6 +523,7 @@ export function syncFitAnchorUI() {
   const ico = '<rect x="2.5" y="2.5" width="11" height="11" rx="1" stroke="currentColor" stroke-width="1.3"/>' + mark;
   if (ctrl('ico-symbol-anchor').innerHTML !== ico) ctrl('ico-symbol-anchor').innerHTML = ico;
   if (hooks.syncSymbolViewUI) hooks.syncSymbolViewUI();   // Clip to cell follows the selection too
+  syncOverlapSection();   // and Overlap & blend (Dec 2, 2026)
 }
 export function applyFitToAllCells(fitMode) {
   if (!state.symbolGrid) return;

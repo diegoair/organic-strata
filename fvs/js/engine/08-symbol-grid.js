@@ -379,12 +379,15 @@ export function symbolHasAlignedComponents() {
   return (state.symbolCells || []).some(c => c && c.source === 'component' && c.fitMode === 'match' && lib[c.componentName] && lib[c.componentName].grid && lib[c.componentName].grid.lattice);
 }
 // How overlaps draw on the loaded grid: null = Paper under (the drawing as before).
+const lookOfBlend = b => (b === 'under' ? null : b === 'shared' ? { shared: true } : { interleave: b === 'normal', multiply: b === 'multiply' });
 export function symbolLook(grid) {
-  const o = state.symbolOverlap;
-  if (!grid || o.blend === 'under') return null;
-  if (o.blend === 'shared') return { shared: true };
-  return { interleave: o.blend === 'normal', multiply: o.blend === 'multiply' };
+  return grid ? lookOfBlend(state.symbolOverlap.blend) : null;
 }
+// Overlap & blend per selection (Diego, Dec 2, 2026: "when no cell is selected it works on the whole Symbol, when one or
+// more cells are selected only on those"): a cell's own `blend` / `overlap`, absent = the Symbol's. Shared cells is the
+// whole Symbol's (the aligned Components' lattice): under it a cell's own Blend waits.
+export const cellLook = (cell, look) => (cell && cell.blend && !(look && look.shared) ? lookOfBlend(cell.blend) : look);
+export const cellOverlap = cell => (cell && cell.overlap != null ? cell.overlap : state.symbolOverlap.amount);
 // Clip to cell per cell (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §2): a cell's own `clip` (true / false), else the
 // Symbol's value (state.symbolClipEnabled — the default: a saved Symbol's, a new polygon grid's), so a Symbol with no
 // `cell.clip` draws as before.
@@ -398,7 +401,7 @@ export const freeTail = cells => (cells || []).filter(isFreeCell);
 export const gridPart = cells => (cells || []).some(isFreeCell) ? cells.filter(c => !isFreeCell(c)) : (cells || []);
 export const keepFree = (cells, from) => { const t = freeTail(from); return t.length ? cells.concat(t.map(c => structuredClone(c))) : cells; };
 // Overlap: each cell's content grows past its cell, about its own centre (aligned Components: see alignedPlacements).
-export function overlapGrowth() { return 1 + Math.max(0, state.symbolOverlap.amount) / 100; }
+export function overlapGrowth(cell) { return 1 + Math.max(0, cell ? cellOverlap(cell) : state.symbolOverlap.amount) / 100; }
 // ── The empty Symbol: the panel's grid with every cell empty ──
 export const emptySymbolCell = () => ({ source: 'empty', rotation: 0, flipH: false, flipV: false, scale: 1, color: null, fitMode: 'contain', fixedSize: 100, anchorX: 0, anchorY: 0, padding: 0, locked: false });
 export const symbolHasContent = () => (state.symbolCells || []).some(c => c && c.source !== 'empty');

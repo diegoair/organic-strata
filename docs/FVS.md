@@ -1555,6 +1555,15 @@ rule in Figure Compose (which gets ⌘A) and Component Edit (`ceTargets`).
 - **Overlap** above 0 turns off only the Symbol's value; cells clipped by hand keep it, and Overlap & blend says *Clip to
   cell is on for ‹n› cells — Overlap stops at their edge*.
 - Test `scripts/test-fvs-symbol-clip.mjs`.
+- **Overlap & blend on the selection** (Dec 2, 2026 — Diego: *"Quando nessuna cella è selezionata funziona su tutto il
+  symbol, quando una o più celle sono selezionate solo sulle celle"*). Unlike Fit and Clip, the section still acts on the
+  whole Symbol with nothing selected (`state.symbolOverlap`); with cells selected it writes `cell.overlap` / `cell.blend`
+  on them (absent = the Symbol's; engine `cellOverlap`, `cellLook`, `overlapGrowth(cell)`; both drawers read the look per
+  item). The h3 hint names *‹n› selected cells*; values that differ read *Mixed*; *Use the Symbol’s overlap & blend*
+  removes both keys. Targets: the selected grid cells that hold something, not locked, not free layers. Whole-Symbol only:
+  Shared cells and Drawn by (under Shared cells a cell's own Blend waits), Overlap on aligned Components. Overlap on a
+  selection turns off the cells' Clip only where it came from the Symbol's default. Test
+  `scripts/test-fvs-symbol-overlap-selection.mjs` (16).
 
 ### 6h. Free layers — Detach from the grid (Dec 1, 2026)
 

@@ -379,3 +379,21 @@ Diego (Dec 2, 2026), three stories:
   Symbol’s colours* when it is off.
 - No Paper in the strip this round; the Symbol has no Undo of its own (the in-context edits had none either).
 
+## 5. Overlap & blend per selection (Dec 2, 2026)
+
+Diego: *"Quando nessuna cella è selezionata funziona su tutto il symbol, quando una o piú celle sono selezionate solo sulle
+celle e elements o components selezionati."* Built the same day (DS CONSULT + REVIEW); `docs/FVS.md` §6g.
+
+- Data: `cell.overlap` (0–100) and `cell.blend` (`under` · `normal` · `multiply`), absent = the Symbol's
+  (`state.symbolOverlap`), so a Symbol without them draws byte-identical. Not content fields (as `clip`): Zones and a
+  content swap keep the cell's own; Detach drops them.
+- Engine: `cellOverlap(cell)`, `overlapGrowth(cell)` (per item in `buildSymbolItems`), `cellLook(cell, look)` read per item
+  by `symbolSVGFromItems` and `drawSymbolCanvas`; a cell with a look of its own is drawn cell by cell (its layer passes not
+  spread across the Symbol), the others as before.
+- Panel (`syncOverlapSection`, called from `syncFitAnchorUI` on every selection change): hint *‹n› selected cells*,
+  *Mixed* (readout, `aria-valuetext`, the select's hidden option; aligned cells left out of the count), *Use the Symbol’s overlap & blend*; why a control is off in `#symbol-overlap-why` (`aria-describedby`).
+- Whole Symbol only: Shared cells and Drawn by (disabled / hidden with a selection; under Shared cells a cell's own Blend
+  waits — the cell stays in the shared lattice), Overlap on aligned Components (range disabled when every target is one).
+- Clip: Overlap above 0 on the selection sets `clip: false` only on cells with no `clip` of their own while the Symbol's
+  default clips; `clip: true` set by hand stays, and the note counts those cells.
+- Test `scripts/test-fvs-symbol-overlap-selection.mjs` (16), in `test-fvs.sh` and the pre-commit hook.

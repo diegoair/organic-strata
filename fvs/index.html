@@ -1529,18 +1529,20 @@
          Symbol grid. On a Component grid Overlap moves the Components closer in whole small cells (and rebuilds the
          grid); on any other grid each cell's content grows past its cell (%). Paper under = the drawing as before. -->
     <div class="panel-section" id="symbol-overlap-section">
-      <h3>Overlap &amp; blend</h3>
+      <h3>Overlap &amp; blend <span class="hint" id="symbol-overlap-hint"></span></h3>
       <div class="ctrl-row"><div class="ctrl-label" id="symbol-overlap-label" title="How far each cell’s content reaches into its neighbours">Overlap</div>
-        <input type="range" id="rg-symbol-overlap" min="0" max="100" step="1" value="0" aria-label="Overlap"><span class="ctrl-val" id="v-symbol-overlap">0</span></div>
-      <p class="panel-note" id="symbol-overlap-clip-note" hidden></p><!-- cells clipped by hand keep their Clip to cell over an Overlap (Dec 1, 2026) -->
+        <input type="range" id="rg-symbol-overlap" min="0" max="100" step="1" value="0" aria-label="Overlap" aria-describedby="symbol-overlap-why"><span class="ctrl-val" id="v-symbol-overlap">0</span></div>
+      <p class="panel-note" id="symbol-overlap-clip-note" hidden></p><p class="panel-note" id="symbol-overlap-why" hidden></p><!-- why a control is off with cells selected (Dec 2, 2026) --><!-- cells clipped by hand keep their Clip to cell over an Overlap (Dec 1, 2026) -->
       <div class="ctrl-row"><div class="ctrl-label" title="How overlapping contents are drawn">Blend</div>
-        <select class="panel-select" id="sel-symbol-blend" aria-label="Blend">
-          <option value="under">Paper under</option><option value="normal">Normal</option><option value="multiply">Multiply</option><option value="shared">Shared cells</option>
+        <select class="panel-select" id="sel-symbol-blend" aria-label="Blend" aria-describedby="symbol-overlap-why">
+          <option value="__mixed" hidden disabled>Mixed</option><option value="under">Paper under</option><option value="normal">Normal</option><option value="multiply">Multiply</option><option value="shared">Shared cells</option>
         </select></div>
       <div class="ctrl-row" id="symbol-drawnby-row" hidden><div class="ctrl-label" title="Which content draws a small cell they both cover">Drawn by</div>
         <select class="panel-select" id="sel-symbol-drawnby" aria-label="Drawn by">
           <option value="nearest">Nearest centre</option><option value="alternate">Alternate</option><option value="first">First</option><option value="last">Last</option>
         </select></div>
+      <!-- with cells selected the section acts on them only (Diego, Dec 2, 2026); this gives them the Symbol's values back -->
+      <div class="row-btns" id="symbol-overlap-reset-row" hidden><button type="button" class="mini-btn" id="btn-symbol-overlap-reset">Use the Symbol’s overlap &amp; blend</button></div>
     </div>
     </div>
 

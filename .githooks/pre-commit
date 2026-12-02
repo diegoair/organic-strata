@@ -33,6 +33,7 @@ echo "$staged" | grep -qE '^(fvs/js/(08|11|12|17|18)-|fvs/js/engine/(08|09|11)-|
 echo "$staged" | grep -qE '^(fvs/js/(08|10|11|12)-|fvs/js/engine/(08|09|10|11)-|fvs/index\.html|scripts/test-fvs-symbol-free)' && add symbol-free
 echo "$staged" | grep -qE '^(fvs/js/(00|12|15|18)-|fvs/js/engine/(00|09|17)-|fvs/index\.html|scripts/test-fvs-symbol-palette-slot)' && add symbol-palette-slot
 echo "$staged" | grep -qE '^(fvs/js/(11-symbol-edit|rt)|fvs/js/engine/(00|09|11-zones)-|fvs/index\.html|scripts/test-fvs-symbol-cell-colour)' && add symbol-cell-colour
+echo "$staged" | grep -qE '^(fvs/js/08-symbol-grid|fvs/js/engine/(08|09)-|fvs/index\.html|scripts/test-fvs-symbol-overlap-selection)' && add symbol-overlap-selection
 echo "$staged" | grep -qE '^(fvs/js/(10|11)-|fvs/js/engine/(09|10)-|scripts/test-fvs-symbol-suggest)' && add symbol-suggest
 echo "$staged" | grep -qE '^(fvs/js/(1[168])-|fvs/js/engine/00-|fvs/index\.html|fvs/fvs\.css|shared/store\.js|scripts/test-fvs-symbol-boards)' && add symbol-boards
 echo "$staged" | grep -qE '^(fvs/js/engine/04-|scripts/test-fvs-paper-tile)' && add paper-tile

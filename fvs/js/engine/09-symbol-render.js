@@ -26,7 +26,7 @@ import {
   LIBRARY, fillPaper, isPaperNone
 } from './07-library.js';
 import {
-  alignedPlacements, cellClips, getSymbolGrid, overlapGrowth, symbolFrame, symbolLook, withPlacementDefaults
+  alignedPlacements, cellClips, cellLook, getSymbolGrid, overlapGrowth, symbolFrame, symbolLook, withPlacementDefaults
 } from './08-symbol-grid.js';
 import { provide } from '../hooks.js';
 // By slot (Dec 1, 2026): is this saved-Element cell drawn with the Symbol's inks; and the shading its slotted inks carry —
@@ -499,8 +499,9 @@ export function buildSymbolItems() {
       cellAppearance: cell.appearancePatch || cell.ownAppearance ? { ...(cell.ownAppearance || getElementAppearance()), ...(cell.appearancePatch || {}) } : null,
     };
   }).filter(Boolean);
-  const grow = overlapGrowth();   // Overlap: each content grows past its cell (aligned Components grow their lattice instead)
-  const grown = grow === 1 ? items : items.map(it => ((it.type === 'seed' || it.type === 'component') && !it.aligned && !it.free ? { ...it, scaleX: it.scaleX * grow, scaleY: it.scaleY * grow } : it));
+  // Overlap: each content grows past its cell — by its own Overlap, else the Symbol's (aligned Components grow their lattice instead)
+  const grown = items.map(it => { const grow = (it.type === 'seed' || it.type === 'component') && !it.aligned && !it.free ? overlapGrowth(state.symbolCells[it.index]) : 1;
+    return grow === 1 ? it : { ...it, scaleX: it.scaleX * grow, scaleY: it.scaleY * grow }; });
   return withCellOrder(shareComponentGridCells(grid, grown));
 }
 // A photo layer's plan: the Photo engine for its box (the box's own proportion, no crop when it keeps the file's); its
@@ -598,8 +599,9 @@ export function symbolSVGFromItems(items) {
   // A cell's own Paper the same colour as the Symbol's, under a Symbol Paper pattern, is not painted (Oct 27, 2026 — Diego:
   // "su symbol ho provato a cambiare il pattern ma non lo visualizza"): it adds nothing but covers the Symbol's pattern
   // (a photo, an Element tile, lines), so a Symbol full of Components hid it everywhere. A different Paper stays its own.
-  const hidesPattern = paper => !look && !!getElementAppearance().ground && String(paper).toLowerCase() === String(state.paperColor).toLowerCase();
+  const hidesPattern = (paper, l = look) => !l && !!getElementAppearance().ground && String(paper).toLowerCase() === String(state.paperColor).toLowerCase();
   const look = symbolLook(grid);   // Component grid with Overlap: Normal = each Component's Paper right under its own ink; Multiply = no Paper, inks multiply
+  const lookOf = it => cellLook(state.symbolCells[it.index], look);   // a cell's own Blend (Dec 2, 2026)
   let defs = '';
   let nClip = 0;
   const weaveMasks = new Map();   // Interlace: one mask per distinct cover, shared by every cell that holds the same Component (its units are the Component's)
@@ -644,6 +646,7 @@ export function symbolSVGFromItems(items) {
     live.castPass = 'none';
   }
   for (const it of items) {
+    const lk = lookOf(it);
     let cellMarkup, paperMarkup = '', groundMarkup = '', later = null;   // groundMarkup: a Component's Paper texture alone (kept under Multiply)
     if (it.type === 'missing') {
       cellMarkup = missingComponentMarkupSVG(it.cx, it.cy, it.cellW, it.cellH);
@@ -659,7 +662,7 @@ export function symbolSVGFromItems(items) {
         const ground = withEntryInks(it.inks, () => withAppearance(it.ownAppearance, () => paperPatternSVG(100, 100, true)));
         paperMarkup = `<g transform="translate(${it.cx.toFixed(2)},${it.cy.toFixed(2)}) rotate(${it.rotation}) scale(${it.scaleX.toFixed(4)},${it.scaleY.toFixed(4)}) translate(-50,-50)">`
           + clipToCellShapes(it.cellShape && it.cellShape !== 'square' ? [CELL_SHAPES[it.cellShape].poly] : null,
-            (isPaperNone(it.ownPaper) || hidesPattern(it.ownPaper) ? '' : `<rect width="100" height="100" fill="${it.ownPaper}"/>`) + ground) + `</g>`;
+            (isPaperNone(it.ownPaper) || hidesPattern(it.ownPaper, lk) ? '' : `<rect width="100" height="100" fill="${it.ownPaper}"/>`) + ground) + `</g>`;
       }
     } else {
       const geo = SEED_TYPES[it.nestedSeed.type].geometry(it.nestedSeed);
@@ -669,7 +672,7 @@ export function symbolSVGFromItems(items) {
       // across the whole Symbol (pass j of every cell before pass j+1) — and its own Clip to cell cutting each of its cells
       // within the Component: always (it looks as on its own step); across the Symbol's cells only with no Overlap look —
       // interleave (each Component's Paper right under its own ink) / Multiply keep the cell-by-cell order (Oct 13, 2026)
-      const passes = layerPasses(geo, it.nestedItems), across = passes && !look && !ownOrder;   // an own order: cell by cell (D2)
+      const passes = layerPasses(geo, it.nestedItems), across = passes && !lk && !ownOrder;   // an own order: cell by cell (D2)
       // Interlace (Oct 27, 2026 — Diego: "fai funzionare Interlace dentro il Symbol"; gallery tiles 32–33): as on the
       // Component step, each cell cut by a mask of the neighbours over it, in the nested Component's own units
       const weave = !passes && it.nestedItems.length && it.nestedItems[0].ov && it.nestedItems[0].ov.top === 'weave';
@@ -715,7 +718,7 @@ export function symbolSVGFromItems(items) {
       // the nested Component's own Ground pattern sits on its paper, under all ink
       const ground = withEntryInks(it.nestedColors, () => withAppearance(it.nestedAppearance, () => paperPatternSVG(it.nestedW, it.nestedH, true)));
       paperMarkup = `<g transform="${tf}">${clipToCellShapes(!it.region && it.nestedItems.length && it.nestedItems[0].poly ? it.nestedItems.map(ni => ni.poly) : null,
-        `${hidesPattern(it.nestedPaper) ? '' : `<rect width="${it.nestedW}" height="${it.nestedH}" fill="${it.nestedPaper}"/>`}${ground}`)}</g>`;
+        `${hidesPattern(it.nestedPaper, lk) ? '' : `<rect width="${it.nestedW}" height="${it.nestedH}" fill="${it.nestedPaper}"/>`}${ground}`)}</g>`;
       // Blend › Multiply drops the Component's Paper, not its texture: the texture is drawn in the Component's inks, so it
       // multiplies with them (Oct 27, 2026 — Diego: a Component with a Lines Paper showed no lines in the Symbol)
       if (ground) groundMarkup = `<g transform="${tf}">${clipToCellShapes(!it.region && it.nestedItems.length && it.nestedItems[0].poly ? it.nestedItems.map(ni => ni.poly) : null, ground)}</g>`;
@@ -755,7 +758,7 @@ export function symbolSVGFromItems(items) {
       clipAttr = ` clip-path="url(#clip-cell-${it.index}-${drawId})"`;
     }
     const c = (it.region && it.region.c) || centers[it.index];
-    const own = (it.type === 'component' || it.type === 'seed') && look;
+    const own = (it.type === 'component' || it.type === 'seed') && lk;
     if (c && it.type !== 'missing') {
       const ox = F.bx + c.cx, oy = F.by + c.cy;
       const wrapK = k => m => `<g transform="translate(${ox.toFixed(2)},${oy.toFixed(2)}) scale(${k.kx.toFixed(5)},${k.ky.toFixed(5)}) translate(${(-ox).toFixed(2)},${(-oy).toFixed(2)})">${m}</g>`;
@@ -765,11 +768,11 @@ export function symbolSVGFromItems(items) {
       // the papers painted under all ink always reach past the cell (Oct 26, 2026 — Diego: a 1 px line between every cell
       // with Clip to cell off): two papers that only touch leave an antialiased seam where the page shows through. A
       // paper is flat colour, so the overlap changes no drawing; the ink keeps its own size (bleed only with Clip to cell).
-      if (paperMarkup) paperMarkup = own && look.interleave ? wrap(paperMarkup) : wrapK(cellBleed(c, symbolBleed(F)))(paperMarkup);
+      if (paperMarkup) paperMarkup = own && lk.interleave ? wrap(paperMarkup) : wrapK(cellBleed(c, symbolBleed(F)))(paperMarkup);
       if (later) later = later.map(wrap);
     }
-    if (own && look.multiply) { paperMarkup = ''; cellMarkup = `<g style="mix-blend-mode:multiply">${groundMarkup}${cellMarkup}</g>`; }
-    if (paperMarkup && own && look.interleave) body += `<g${clipAttr}>${paperMarkup}</g>`;
+    if (own && lk.multiply) { paperMarkup = ''; cellMarkup = `<g style="mix-blend-mode:multiply">${groundMarkup}${cellMarkup}</g>`; }
+    if (paperMarkup && own && lk.interleave) body += `<g${clipAttr}>${paperMarkup}</g>`;
     else if (paperMarkup) papers += `<g${clipAttr}>${paperMarkup}</g>`;
     body += `<g data-cell-index="${it.index}"${clipAttr}>${hit}${cellMarkup}</g>`;
     if (later) later.forEach((m, j) => { (upper[j] = upper[j] || []).push(`<g${clipAttr}>${m}</g>`); });
@@ -805,7 +808,7 @@ function drawSymbolCanvasBody(ctx) {
   if (!grid) return;
   const items = buildSymbolItems().filter(Boolean), ownOrder = items.some(it => it.z);   // Front / back: cell by cell
   const B0 = symbolBleed(F), bleedOf = it => (cellClips(state.symbolCells[it.index]) ? B0 : 0), centers = resolveGridCells(grid);   // see symbolSVGFromItems
-  const look = symbolLook(grid);
+  const look = symbolLook(grid), lookOf = it => cellLook(state.symbolCells[it.index], look);   // a cell's own Blend (Dec 2, 2026)
   // "Clip to cell" mirror of buildSymbolSVG()'s <clipPath> (the same bled outline)
   // and the same bled content, so preview/PNG and SVG export can't disagree.
   const enter = (it, d = bleedOf(it), noClip) => {   // d: how far past the cell it reaches — the papers under all ink always symbolBleed (see symbolSVGFromItems)
@@ -834,7 +837,7 @@ function drawSymbolCanvasBody(ctx) {
   // pass 1 — every nested Component's paper (and a saved Element's own Paper), under all ink
   for (const it of items) {
     if (it.type === 'seed' && it.ownPaper) {
-      if (look && !look.shared) continue;   // Normal: painted under its own ink in pass 2; Multiply: no Paper
+      if (lookOf(it) && !lookOf(it).shared) continue;   // Normal: painted under its own ink in pass 2; Multiply: no Paper
       enter(it, symbolBleed(F));
       ctx.translate(it.cx, it.cy); ctx.rotate(it.rotation * Math.PI / 180); ctx.scale(it.scaleX, it.scaleY); ctx.translate(-50, -50);
       if (it.cellShape && it.cellShape !== 'square') ctx.clip(latticeShapePath([{ poly: CELL_SHAPES[it.cellShape].poly }]));   // the Element's canvas is its cell
@@ -843,11 +846,11 @@ function drawSymbolCanvasBody(ctx) {
       ctx.restore();
       continue;
     }
-    if (it.type !== 'component' || (look && !look.shared)) continue;   // Normal / Multiply overlap: the Paper is painted (or skipped) in pass 2
+    if (it.type !== 'component' || (lookOf(it) && !lookOf(it).shared)) continue;   // Normal / Multiply overlap: the Paper is painted (or skipped) in pass 2
     enter(it, symbolBleed(F));
     nestedFrame(it);
     if (!it.region && it.nestedItems.length && it.nestedItems[0].poly) ctx.clip(latticeShapePath(it.nestedItems));   // a cell-shape Component: its canvas is the grid's outline
-    if (!(!look && getElementAppearance().ground && String(it.nestedPaper).toLowerCase() === String(state.paperColor).toLowerCase())) fillPaper(ctx, it.nestedPaper, 0, 0, it.nestedW, it.nestedH);   // as the SVG: not over the Symbol's pattern
+    if (!(!lookOf(it) && getElementAppearance().ground && String(it.nestedPaper).toLowerCase() === String(state.paperColor).toLowerCase())) fillPaper(ctx, it.nestedPaper, 0, 0, it.nestedW, it.nestedH);   // as the SVG: not over the Symbol's pattern
     withEntryInks(it.nestedColors, () => withAppearance(it.nestedAppearance, () => paintPaperPatternCanvas(ctx, it.nestedW, it.nestedH, true)));
     ctx.restore();
   }
@@ -928,7 +931,7 @@ function drawSymbolCanvasBody(ctx) {
         ctx.restore();
       }
     } else if (it.type === 'seed') {
-      if (look && look.interleave && it.ownPaper) {   // Normal: this Element's own Paper right under its ink
+      if (lookOf(it) && lookOf(it).interleave && it.ownPaper) {   // Normal: this Element's own Paper right under its ink
         ctx.save();
         ctx.translate(it.cx, it.cy); ctx.rotate(it.rotation * Math.PI / 180); ctx.scale(it.scaleX, it.scaleY); ctx.translate(-50, -50);
         if (it.cellShape && it.cellShape !== 'square') ctx.clip(latticeShapePath([{ poly: CELL_SHAPES[it.cellShape].poly }]));
@@ -949,14 +952,14 @@ function drawSymbolCanvasBody(ctx) {
         g.restore();
       };
       if (onShapes.length) { onShapes.forEach(k => castSeedCanvas(ctx, it, k)); live.castPass = 'none'; }
-      inkLayer(ctx, look && look.multiply, g => (it.cellAppearance ? withAppearance(it.cellAppearance, () => paintSeed(g)) : paintSeed(g)));
+      inkLayer(ctx, lookOf(it) && lookOf(it).multiply, g => (it.cellAppearance ? withAppearance(it.cellAppearance, () => paintSeed(g)) : paintSeed(g)));
     } else {
       const geo = SEED_TYPES[it.nestedSeed.type].geometry(it.nestedSeed);
       const path = new Path2D(geo.d);
       const nhx = it.nestedW / 2, nhy = it.nestedH / 2;
       ctx.save();
       nestedFrame(it);
-      if (look && look.interleave) {   // this Component's Paper, right under its own ink: a later one covers it
+      if (lookOf(it) && lookOf(it).interleave) {   // this Component's Paper, right under its own ink: a later one covers it
         ctx.save();
         if (it.nestedItems.length && it.nestedItems[0].poly) ctx.clip(latticeShapePath(it.nestedItems));
         fillPaper(ctx, it.nestedPaper, 0, 0, it.nestedW, it.nestedH);
@@ -965,7 +968,7 @@ function drawSymbolCanvasBody(ctx) {
       }
       // Multiply: the Component's ink goes on its own layer first, then the layer multiplies onto the page — the
       // whole Component is one ink, as the SVG's mix-blend-mode group (its own pieces don't darken each other).
-      const layer = look && look.multiply ? offscreenCanvas(ctx.canvas.width, ctx.canvas.height) : null;
+      const layer = lookOf(it) && lookOf(it).multiply ? offscreenCanvas(ctx.canvas.width, ctx.canvas.height) : null;
       const g = layer ? layer.getContext('2d') : ctx;
       if (layer) g.setTransform(ctx.getTransform());
       if (layer) {   // Multiply: the Component's Paper texture on its ink layer, under its ink (as the SVG)
@@ -979,7 +982,7 @@ function drawSymbolCanvasBody(ctx) {
       live.appearanceOverride = { ...DEFAULT_APPEARANCE, ...(it.nestedAppearance || {}) };
       if (it.nestedColors && it.nestedColors.length) live.inkPaletteOverride = it.nestedColors;
       // layer by layer across the Symbol (no Overlap look), as the SVG: pass 0 here, passes 1… after every cell (Oct 12, 2026)
-      const passes = layerPasses(geo, it.nestedItems), across = passes && !look && !layer && !ownOrder;   // an own order: cell by cell (D2)
+      const passes = layerPasses(geo, it.nestedItems), across = passes && !lookOf(it) && !layer && !ownOrder;   // an own order: cell by cell (D2)
       if (across) laterCanvas.push({ it, passes });
       for (const pass of (passes && !across ? passes : [passes ? passes[0] : null])) for (const ni of it.nestedItems) {
         if (ni.empty) continue;

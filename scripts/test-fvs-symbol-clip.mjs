@@ -63,6 +63,7 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   check('…and again turns both off', C[0].clip === false && C[1].clip === false, JSON.stringify([C[0].clip, C[1].clip]));
   // Overlap: the Symbol's value goes off, a cell clipped by hand keeps it
   C.forEach(c => delete c.clip); C[2].clip = true; F.state.symbolClipEnabled = true; F.renderSymbol();
+  F.state.symbolSelection = new Set(); F.syncFitAnchorUI();   // nothing selected: Overlap is the whole Symbol's (with cells selected it is theirs, Dec 2, 2026)
   set('rg-symbol-overlap', 30); await w(120);
   check('Overlap above 0: the Symbol\\'s Clip goes off, the cell clipped by hand keeps it', !F.state.symbolClipEnabled && C[2].clip === true && !F.cellClips(C[0]) && F.cellClips(C[2]), [F.state.symbolClipEnabled, C[2].clip].join(' / '));
   check('…and Overlap & blend says so', !q('symbol-overlap-clip-note').hidden && /1 cell/.test(q('symbol-overlap-clip-note').textContent), q('symbol-overlap-clip-note').textContent);
