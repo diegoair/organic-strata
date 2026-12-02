@@ -448,6 +448,7 @@ function mountElementBoard() {
   const first = readElements();
   if (first.items.length) load(first);
   else {
+    applyPalette({ ...livePalette(), paperColor: NEW_PALETTE.paperColor });   // a new Project's first Element: a transparent Paper too (Diego, Dec 2, 2026)
     state.elements = [{ id: newId(), name: shapeName(BOOT.seed), custom: false, seed: clone(BOOT.seed), app: clone(BOOT.app), palette: livePalette() }];
     state.activeElement = state.elements[0].id;
     layout(); rebase();

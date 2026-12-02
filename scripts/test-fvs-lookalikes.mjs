@@ -7,6 +7,7 @@ import { openChrome } from './lib/chrome-page.mjs';
 
 const P = await openChrome({ timeoutMs: 10 * 60 * 1000 });
 await P.goto('/fvs/', 'window.__fvs && window.__fvs.isReady');
+await P.ev(`window.__fvs.state.paperColor = '#ffffff'`);   // the checks read a white Paper; a new Project's Element is transparent since Dec 2, 2026
 const res = await P.ev(`
   const F = window.__fvs, q = id => document.getElementById(id), fails = [], rows = [];
   const set = (id, v) => { const e = q(id); if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new Event(e.type === 'checkbox' || e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); };
