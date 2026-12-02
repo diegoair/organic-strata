@@ -181,10 +181,10 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   check('an edit reaches every selected cell, and only what was touched', C3[0].ownAppearance.scale === C3[1].ownAppearance.scale && C3[0].seedParams.arcSweep === 160 && C3[1].seedParams.arcSweep === 120, JSON.stringify([C3[0].ownAppearance.scale, C3[1].ownAppearance.scale, C3[0].seedParams.arcSweep, C3[1].seedParams.arcSweep]));
   set('rg-arc-sweep', 210); await w(80);
   check('…Sweep on both', C3[0].seedParams.arcSweep === 210 && C3[1].seedParams.arcSweep === 210, [C3[0].seedParams.arcSweep, C3[1].seedParams.arcSweep].join(' / '));
-  check('…the cells\\' own Gradient + Shadow show', !q('cell-shade').hidden && (q('cell-shade-host').children.length > 0 || !q('cell-shade-note').hidden), 'hidden');
+  check('…the cells\\' Palette (colours, Gradient + Shadow) shows', !q('cell-palette').hidden && q('cell-palette-strip').children.length > 0, 'hidden');
   check('…nothing went to the library', lib().length === n0 + 2, lib().length);
   F.state.symbolSelection = new Set([2]); F.renderCellPropertiesPanel(); await w(80);
-  check('an empty cell selected: the panel is the Element step\\'s Element again', !F.symbolBind && F.seedForSnapshot().arcSweep === sweepEl && q('cell-shade').hidden, String(F.seedForSnapshot().arcSweep));
+  check('an empty cell selected: the panel is the Element step\\'s Element again', !F.symbolBind && F.seedForSnapshot().arcSweep === sweepEl && q('cell-palette').hidden, String(F.seedForSnapshot().arcSweep));
   F.state.symbolSelection = new Set([0]); F.renderCellPropertiesPanel(); await w(80);
   F.setTier('element'); await w(300);
   check('another step: the panel lets go', !F.symbolBind && F.seedForSnapshot().arcSweep === sweepEl, String(F.seedForSnapshot().arcSweep));

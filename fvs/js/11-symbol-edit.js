@@ -16,7 +16,7 @@
 // the old one draws it; other Symbols keep the original.
 // An ES module of fvs/js/main.js (app.js). Map docs/FVS.md §11.
 import { rt } from './rt.js';
-import { cellOwnInks, live, state } from './engine/00-core.js';
+import { cellInk, cellInks, cellOwnInks, live, state } from './engine/00-core.js';
 import { SEED_ICONS, seedForSnapshot } from './engine/02-seed-ui.js';
 import { ELEMENT_LIB, buildComponentItems, getElementAppearance } from './engine/04-appearance.js';
 import { LIBRARY, setEditComponent } from './engine/07-library.js';
@@ -78,7 +78,8 @@ function spreadElement(E) {
   E.orig.forEach((o, i) => { if (i !== E.press && !T.has(i)) state.symbolCells[i] = clone(o); });
   if (!E.dirty || !src) return;
   T.forEach(i => { if (i === E.press) return; const c = state.symbolCells[i]; if (!c || c.locked) return;
-    patchCell(c, { source: 'seed', seedType: src.seedType, seedParams: clone(src.seedParams), ownAppearance: { ...(src.ownAppearance || {}) }, appearancePatch: null, ...(src.ownShades ? { ownShades: clone(src.ownShades) } : {}) }); });
+    patchCell(c, { source: 'seed', seedType: src.seedType, seedParams: clone(src.seedParams), ownAppearance: { ...(src.ownAppearance || {}) }, appearancePatch: null, ...(src.ownShades ? { ownShades: clone(src.ownShades) } : {}),
+      ...(E.coloured ? { ownColors: (src.ownColors || []).slice(), ownShades: src.ownShades ? clone(src.ownShades) : null, ownPaper: src.ownPaper || null, color: null, colorsSet: src.colorsSet || undefined } : {}) }); });
 }
 // A Component: the targets draw the working copy under E.tmp — its own entry when every cell that uses it is a target and
 // nothing outside this Symbol uses it, else the new name reserved on entry (‹name› ′) —, the others keep the saved one
@@ -86,7 +87,12 @@ function retargetComponent(E) {
   const T = scopeTargets(E);
   E.tmp = E.ownOk && E.uses.every(i => T.has(i)) ? E.name : E.newName;
   setEditComponent(E.tmp, E.work);
-  E.uses.forEach(i => { const c = state.symbolCells[i]; if (c && c.source === 'component') c.componentName = T.has(i) ? E.tmp : E.name; });
+  E.uses.forEach(i => { const c = state.symbolCells[i]; if (c && c.source === 'component') {
+    c.componentName = T.has(i) ? E.tmp : E.name;
+    // its colours set here (the strip): the targets draw them whatever the Symbol's Palette says; the others as they were
+    const was = E.origSet.get(i);
+    if (T.has(i) && E.coloured) { c.colorsSet = true; delete c.colourway; } else { if (was && was.set) c.colorsSet = true; else delete c.colorsSet; if (was && was.cw) c.colourway = clone(was.cw); }
+  } });
 }
 function bindTargets(B) {
   const T = [...scopeTargets(B)].sort((a, b) => a - b);
@@ -126,6 +132,7 @@ export function enterSymbolEdit(i, opts) {
     const uses = state.symbolCells.map((c, k) => (c && c.source === 'component' && c.componentName === E.name ? k : -1)).filter(k => k >= 0);
     E.ownOk = !!cell.componentMadeHere && componentUsage(E.name).total === uses.length;   // nothing outside this Symbol uses it
     const all = LIBRARY.peek(); E.newName = E.name + ' ′'; while (all[E.newName]) E.newName += '′';
+    E.origSet = new Map(uses.map(k => [k, { set: !!state.symbolCells[k].colorsSet, cw: state.symbolCells[k].colourway ? clone(state.symbolCells[k].colourway) : null }]));
     scopeSession(E, i, soft ? [...state.symbolSelection].sort((a, b) => a - b) : null, uses);
     retargetComponent(E);
     if (cell.fitMode === 'repeat') { E.fit = 'repeat'; cell.fitMode = 'contain'; }   // its cells one to one while editing (O3)
@@ -142,7 +149,8 @@ export function enterSymbolEdit(i, opts) {
     if (hooks.selectionTouched) hooks.selectionTouched(i);
     blocks('symbol').forEach(b => b.classList.remove('active'));
   }
-  if (comp) showSceProps(); else { showShaping(); syncCellShade([i]); }
+  if (comp) showSceProps(); else showShaping();
+  syncCellPalette();
   if (!soft) { ctrl('fb-symbol-actions').hidden = true; ctrl('fb-symbol-edit-actions').hidden = false; }
   // the state line (DS REVIEW, Nov 30, 2026): what is edited, and how to finish — announced
   const what = comp ? cell.componentName : cell.source === 'seed' ? (cell.elementName || SEED_NAME(cell.seedType)) : 'New element';
@@ -207,10 +215,13 @@ ctrl('panel').addEventListener('change', liveBind);
 function keepInLibrary(cell, mayOverwrite = true) {
   const all = ELEMENT_LIB.read(), own = mayOverwrite && cell.elementName && cell.elementMadeHere && all[cell.elementName] && !elementInLivePaper(cell.elementName) ? cell.elementName : null;
   if (own) { delete all[own]; ELEMENT_LIB.write(all); }
-  const prevColors = state.colors;
-  if (cell.ownColors && cell.ownColors.length) state.colors = cell.ownColors.slice();   // the entry keeps the cell's own inks
+  const prev = { colors: state.colors, shades: state.inkShades, paper: state.paperColor };
+  if (cell.ownColors && cell.ownColors.length) {   // the entry keeps the cell's own inks, with their Gradient + Shadow and Paper
+    state.colors = cell.ownColors.slice();
+    if (cell.colorsSet) { state.inkShades = cell.ownShades ? clone(cell.ownShades) : {}; if (cell.ownPaper) state.paperColor = cell.ownPaper; }
+  }
   let name = null;
-  try { name = saveElementVariant(0, false, false, '0°', own || cell.elementName || undefined); } finally { state.colors = prevColors; }
+  try { name = saveElementVariant(0, false, false, '0°', own || cell.elementName || undefined); } finally { state.colors = prev.colors; state.inkShades = prev.shades; state.paperColor = prev.paper; }
   if (name) { cell.elementName = name; cell.elementMadeHere = true; }
   return name;
 }
@@ -244,7 +255,7 @@ export function exitSymbolEdit(opts) {
   applyAppearanceToUI(E.before.app);
   rt.symbolEdit = null;
   blocks('element').forEach(b => b.classList.remove('active', 'is-ce-shaping'));
-  ctrl('sce-cell-section').hidden = true; ctrl('cell-shade').hidden = true;
+  ctrl('sce-cell-section').hidden = true; ctrl('cell-palette').hidden = true;
   if (state.activeTier === 'symbol') {
     blocks('symbol').forEach(b => b.classList.add('active'));
     ctrl('fb-symbol-actions').hidden = false;
@@ -453,6 +464,8 @@ export function syncSelBind() {
   // attiva solo al doppio click sulla cella o celle" — "Sì, anche Component"): symbolDoublePress arms rt.symbolBindArm
   // with the selection ('c:' + cells for a Component); a plain selection keeps the Symbol's own panel; a new one disarms it.
   const sel = [...state.symbolSelection].sort((a, b) => a - b).join(',');
+  if (rt.symbolRecolour) { if (rt.symbolRecolour.key === sel && rt.symbolBindArm === 'm:' + sel) return; endRecolour(); renderSymbolCanvasOnly(); }
+  if (rt.symbolBindArm === 'm:' + sel && !rt.symbolEdit) { unbindSelection(); startRecolour(sel.split(',').map(Number)); return; }
   const E = rt.symbolEdit, comp = componentSelection(), compArmed = !!comp && rt.symbolBindArm === 'c:' + sel;
   if (E) {
     if (!E.soft || (compArmed && comp.i === E.index && comp.name === E.name)) return;
@@ -467,7 +480,7 @@ export function syncSelBind() {
   live.appearanceOverride = null;
   applyElementSnapshot(c.seedParams ? clone(c.seedParams) : { ...before.seed, type: c.seedType }, { ...before.app, ...(c.ownAppearance || {}), ...(c.appearancePatch || {}) });
   live.appearanceOverride = before.app;   // the other cells keep the Element's look
-  rt.symbolBind = { key, cells: ix, before, last: snapPanel(), tSp: {}, tApp: {}, fullSp: null, kind: 'element' };
+  rt.symbolBind = { key, cells: ix, before, last: snapPanel(), tSp: {}, tApp: {}, fullSp: null, kind: 'element', start: drawnInks(ix[0]).map(h => String(h).toLowerCase()), colours: null };
   scopeSession(rt.symbolBind, rt.symbolBindPress != null && ix.includes(rt.symbolBindPress) ? rt.symbolBindPress : ix[0], ix, elementUses(ix));
   rt.symbolBind.cells = [...scopeTargets(rt.symbolBind)].sort((a, b) => a - b);
   syncScopeUI();
@@ -475,10 +488,11 @@ export function syncSelBind() {
   const names = new Set(ix.map(i => { const x = state.symbolCells[i]; return x.elementName || SEED_NAME(x.seedType); }));   // no mode to finish here: no "editing" (DS REVIEW)
   ctrl('symbol-edit-state').textContent = names.size === 1 ? `${[...names][0]}${ix.length > 1 ? ` · ${ix.length} cells` : ''}` : `${ix.length} cells selected`;
   ctrl('symbol-edit-state-section').hidden = false;
-  syncCellShade(ix);
+  syncCellPalette();
   if (!B) ctrl('panel').scrollTop = 0;   // the panel's first sections are the cell's now
 }
 export function unbindSelection() {
+  endRecolour();
   const B = rt.symbolBind;
   if (!B) return;
   rt.symbolBind = null;
@@ -487,7 +501,7 @@ export function unbindSelection() {
   applyAppearanceToUI(B.before.app);
   blocks('element').forEach(b => b.classList.remove('active', 'is-ce-shaping'));
   ctrl('symbol-edit-state-section').hidden = true; ctrl('symbol-edit-state').textContent = '';
-  ctrl('cell-shade').hidden = true; ctrl('row-edit-scope').hidden = true;
+  ctrl('cell-palette').hidden = true; ctrl('row-edit-scope').hidden = true;
 }
 function bindEdit() {
   const B = rt.symbolBind, now = snapPanel(), dSp = diffKeys(B.last.sp, now.sp), dApp = diffKeys(B.last.app, now.app);
@@ -502,46 +516,177 @@ function bindEdit() {
 function applyBound(B, i) {
   const o = B.orig.get(i), c = state.symbolCells[i];
   if (!c || c.locked || !o) return;
+  if (B.colours) recolourSeed(c, o, B.colours.colors, B.colours.shades);
+  else if (B.reset) Object.assign(c, { ownColors: o.ownColors || null, ownShades: o.ownShades || null, ownPaper: o.ownPaper || null, color: o.color || null, colorsSet: o.colorsSet || undefined });
   if (!B.fullSp && !Object.keys(B.tSp).length && !Object.keys(B.tApp).length) return;
   const whole = B.fullSp || (o.seedType !== B.last.sp.type ? B.last.sp : null);   // another shape than the panel's: it takes the panel's whole shape (as before)
   const sp = whole ? { ...clone(whole), ...clone(B.tSp) } : { ...(o.seedParams || {}), ...clone(B.tSp) };
   patchCell(c, { seedType: whole ? whole.type : o.seedType, seedParams: sp, ownAppearance: { ...(o.ownAppearance || B.before.app), ...B.tApp } });
 }
 
-// A cell's own Gradient + Shadow: the shading of its own first ink (cell.ownShades), while it draws with its own inks
-// (Colour by › Element's colours / Palette in order); a cell on the Symbol's Palette takes the Palette's shading.
-let cellShadeEd = null;
-const shadeTargets = () => (rt.symbolEdit ? [rt.symbolEdit.index] : rt.symbolBind ? rt.symbolBind.cells : []);
-function shadeCtx() {
-  const c = state.symbolCells[shadeTargets()[0]], own = (c && cellOwnInks(c)) || state.colors, C = Organica.color;
-  return { tints: C ? [].concat(...own.map(h => C.scale(h).map(st => st.hex))) : [], paper: (c && c.ownPaper) || (state.paperColor && state.paperColor !== 'none' ? state.paperColor : '#ffffff') };
-}
-function syncCellShade(ix) {
-  const wrap = ctrl('cell-shade'), note = ctrl('cell-shade-note'), host = ctrl('cell-shade-host');
-  const c = state.symbolCells[ix[0]], own = c && c.source === 'seed' ? cellOwnInks(c) : null;
-  wrap.hidden = false;
-  if (!own || !Organica.shadeEditor) {
-    note.hidden = false; host.hidden = true;
-    note.textContent = ix.length > 1 ? 'These cells take their colour from the Symbol’s Palette: their Gradient and Shadow are the Palette’s' : 'This cell takes its colour from the Symbol’s Palette: its Gradient and Shadow are the Palette’s';
-    return;
+// ── The colours of what a cell holds (Diego, Dec 2, 2026 — O-117: "change the color, shadow, gradient of one element or
+// component that is within the symbol"): a second Palette strip (Organica.paletteKit, its own hosts) on the session's
+// content — its number of colours fixed, each with its Gradient + Shadow. They go where its shape goes: an Element edited in
+// context → its cell (+ Apply to) and the library on Done (‹name› ′); Element cells selected → their own copies; a Component
+// → its working copy, kept as ‹name› ′. A selection of different contents (rt.symbolRecolour) takes the strip by slot.
+// A cell whose colours were set here carries cell.colorsSet: it draws them whatever Colour by and Keep own colours say.
+let cellKit = null;
+const recolourKey = () => [...state.symbolSelection].sort((a, b) => a - b).join(',');
+// what a cell draws now, as a list of inks (its Element's own, a Component's — recoloured or by slot —, else the cell's ink)
+function drawnInks(i) {
+  const c = state.symbolCells[i];
+  if (!c) return [];
+  if (c.source === 'component') {
+    const e = LIBRARY.peek()[c.componentName], it = buildSymbolItems().find(x => x.index === i);
+    return (it && it.nestedColors) || (c.colourway && c.colourway.colors) || (e && e.colors) || [];
   }
-  note.hidden = true; host.hidden = false;
-  const hex = own[0], v = { hex, def: (c.ownShades || {})[hex] || null, label: 'Cell’s colour 1' };   // the cell's own first ink (DS REVIEW: 'Cell colour' is the ink picker's name)
-  if (cellShadeEd && host.firstChild) { cellShadeEd.set(v); return; }
-  cellShadeEd = Organica.shadeEditor.mount(host, { ...v, ctx: shadeCtx, cast: { edge: () => true },
-    onChange: def => {
-      const S = Organica.shading, first = cellOwnInks(state.symbolCells[shadeTargets()[0]]);
-      shadeTargets().forEach(i => {
-        const x = state.symbolCells[i], ink = x && cellOwnInks(x);
-        if (!ink || x.locked) return;
-        const h = ink[0], m = { ...(x.ownShades || {}) };
-        const d = !def ? null : (first && h === first[0]) || !S ? def : S.withColour(Object.assign(clone(def), { inkMid: null, inkCore: null }), h, shadeCtx());
-        if (d) m[h] = d; else delete m[h];
-        x.ownShades = Object.keys(m).length ? m : null;
-      });
-      renderSymbolCanvasOnly();
-    } });
+  return cellInks(c) || [cellInk(c, i)];
 }
+// one Element cell, from the cell as it was (o), takes the strip by slot (S[k % n]) with the strip's shading
+function recolourSeed(c, o, S, shades) {
+  const n = Math.max(1, (o.ownColors && o.ownColors.length) || 1), cols = Array.from({ length: n }, (_, k) => S[k % S.length]);
+  const m = {}; cols.forEach(h => { if (shades && shades[h]) m[h] = clone(shades[h]); });
+  Object.assign(c, { ownColors: cols, ownShades: Object.keys(m).length ? m : null, ownPaper: o.ownPaper || null, color: null, colorsSet: true });
+}
+// the session's colours: get → { colors, shades }, set ← { colors?, shades? }
+function cellPalTarget() {
+  const E = rt.symbolEdit, B = rt.symbolBind, R = rt.symbolRecolour;
+  if (E && E.kind === 'component') return {
+    get: () => ({ colors: E.work.colors || [], shades: E.work.inkShades || {} }),
+    set: p => { if (p.colors) E.work.colors = p.colors.slice(); if (p.shades) E.work.inkShades = p.shades;
+      E.dirty = true; E.coloured = true; retargetComponent(E); },
+  };
+  if (E) {
+    const c = () => state.symbolCells[E.index];
+    return {
+      get: () => ({ colors: (c().colorsSet && c().ownColors) || drawnInks(E.index), shades: c().ownShades || {} }),
+      set: p => { const x = c(), cols = p.colors || (x.colorsSet && x.ownColors) || drawnInks(E.index);
+        const m = {}, sh = p.shades || x.ownShades || {}; cols.forEach(h => { if (sh[h]) m[h] = sh[h]; });
+        if (E.wasEmpty && !E.dirty && x.source !== 'seed') return;   // an empty cell takes its colours once it holds a shape
+        Object.assign(x, { ownColors: cols.slice(), ownShades: Object.keys(m).length ? m : null, color: null, colorsSet: true });
+        E.dirty = true; E.coloured = true; spreadElement(E); },
+    };
+  }
+  const S = B || R;
+  if (!S) return null;
+  return {
+    get: () => S.colours || { colors: S.start, shades: {} },
+    set: p => { S.colours = { colors: (p.colors || (S.colours || {}).colors || S.start).slice(), shades: p.shades || (S.colours || {}).shades || {} };
+      if (B) B.cells.forEach(i => applyBound(B, i)); else applyRecolour(R); },
+  };
+}
+export function syncCellPalette() {
+  const wrap = ctrl('cell-palette'), T = cellPalTarget();
+  if (!T || !Organica.paletteKit || state.activeTier !== 'symbol') { wrap.hidden = true; return; }
+  const n = Math.max(1, T.get().colors.length);
+  wrap.hidden = false;
+  cellKit = Organica.paletteKit.strip(ctrl('cell-palette-strip'), ctrl('cell-palette-shade'), {
+    tool: 'Organic Visual System', min: n, max: n, pickInto: 'active',
+    get: () => { const t = cellPalTarget(); return t ? t.get() : { colors: [], shades: {} }; },
+    paper: () => (state.paperColor && state.paperColor !== 'none' ? state.paperColor : '#ffffff'),
+    sheet: () => ({ x: 0, y: 0, w: 100, h: 100 }),
+    cast: { edge: () => true },
+    set: p => { const t = cellPalTarget(); if (!t) return; t.set({ ...(p.colors ? { colors: p.colors.map(h => String(h).toLowerCase()) } : {}), ...(p.shades ? { shades: p.shades } : {}) }); ctrl('btn-cell-palette-reset').disabled = !cellColoursSet(); renderSymbolCanvasOnly(); },
+  });
+  cellKit.rebuild();
+  // the title's hint: what is coloured; the reset says where the colours go back to (DS CONSULT: it follows Keep own colours)
+  const E = rt.symbolEdit, X = rt.symbolBind || rt.symbolRecolour, nCells = X ? X.cells.length : 1, c0 = E ? state.symbolCells[E.index] : null;
+  ctrl('cell-palette-hint').textContent = E ? (E.kind === 'component' ? E.name : (c0 && (c0.elementName || (c0.source === 'seed' ? SEED_NAME(c0.seedType) : ''))) || '') : `${nCells} cells`;
+  const R = rt.symbolRecolour, locked = R ? R.cells.filter(i => state.symbolCells[i] && state.symbolCells[i].locked).length : 0, note = ctrl('cell-palette-note');
+  note.hidden = !R;
+  if (R) note.textContent = 'Each cell takes colour 1, colour 2… in place of its own.' + (locked ? ` ${locked === 1 ? 'The locked cell keeps its colours.' : `${locked} locked cells keep their colours.`}` : '');
+  const btn = ctrl('btn-cell-palette-reset'), slot = state.colorRule && state.colorRule.contents === 'slot';
+  btn.textContent = slot ? 'Use the Symbol’s colours' : nCells > 1 ? 'Use their own colours' : 'Use its own colours';
+  btn.disabled = !cellColoursSet();
+}
+// colours set here on any of the session's cells (the reset shows then)
+function cellColoursSet() {
+  const E = rt.symbolEdit, X = scopeSession$() || rt.symbolRecolour;
+  if (E && E.coloured) return true;
+  const ix = E ? [...scopeTargets(E)] : X ? (X.cells || []) : [];
+  return ix.some(i => state.symbolCells[i] && state.symbolCells[i].colorsSet);
+}
+// Back to the colours the content came with: the cells' colours set here go, the Component's working copy takes its
+// library colours again
+ctrl('btn-cell-palette-reset').addEventListener('click', () => {
+  const E = rt.symbolEdit, B = rt.symbolBind, R = rt.symbolRecolour;
+  if (E && E.kind === 'component') {
+    const e = LIBRARY.peek()[E.name];
+    if (e) { E.work.colors = (e.colors || []).slice(); E.work.inkShades = e.inkShades ? clone(e.inkShades) : undefined; E.work.paperColor = e.paperColor; }
+    E.coloured = false; E.origSet.forEach(v => { v.set = false; });
+    retargetComponent(E);
+  } else if (E) {
+    const o = E.orig.get(E.index), x = state.symbolCells[E.index];
+    // colours set before this session stay the content's own (they are its Element's now); only the flag goes
+    const back = (c, v) => { if (v && !v.colorsSet) Object.assign(c, { ownColors: v.ownColors || null, ownShades: v.ownShades || null, ownPaper: v.ownPaper || null, color: v.color || null }); delete c.colorsSet; };
+    back(x, o); E.coloured = false;
+    E.orig.forEach((v, i) => { if (i !== E.index && scopeTargets(E).has(i)) back(state.symbolCells[i], v); });
+  } else if (B || R) {
+    const S = B || R; S.colours = null; S.reset = true;
+    if (B) B.cells.forEach(i => applyBound(B, i)); else applyRecolour(R);
+  }
+  syncCellPalette(); renderSymbolCanvasOnly();
+});
+
+// ── A selection of different contents (Elements and Components mixed): one strip, every selected cell by slot. Element
+// cells change their own copies; each Component a working copy per name, kept as ‹name› ′ when the session ends (the
+// selection changes, Esc, another step) — the selected cells use it, the others keep the original.
+// rt.symbolRecolour = { key, cells, orig: Map(i → cell), start (the strip's first colours), colours, comps: Map(name → work) }
+function startRecolour(ix) {
+  const start = [];
+  ix.forEach(i => drawnInks(i).forEach((h, k) => { if (start[k] == null) start[k] = String(h).toLowerCase(); }));
+  rt.symbolRecolour = { key: ix.join(','), cells: ix, orig: new Map(ix.map(i => [i, clone(state.symbolCells[i])])), start: start.length ? start : state.colors.slice(0, 1), colours: null, comps: new Map() };
+  const n = ix.length;
+  ctrl('symbol-edit-state').textContent = `${n} cells · colours`;
+  ctrl('symbol-edit-state-section').hidden = false;
+  syncCellPalette();
+  ctrl('panel').scrollTop = 0;
+}
+function applyRecolour(R) {
+  const P = R.colours;
+  R.cells.forEach(i => {
+    const o = R.orig.get(i), c = state.symbolCells[i];
+    if (!c || !o || o.locked) return;
+    if (!P) { state.symbolCells[i] = clone(o); return; }
+    if (c.source === 'component') {
+      const e = LIBRARY.peek()[o.componentName]; if (!e) return;
+      const cols = (e.colors || [P.colors[0]]).map((_, k) => P.colors[k % P.colors.length]), m = {};
+      cols.forEach(h => { if (P.shades && P.shades[h]) m[h] = clone(P.shades[h]); });
+      c.colourway = { colors: cols, paper: e.paperColor, ...(Object.keys(m).length ? { shades: m } : {}) }; c.colorsSet = true;
+      R.comps.set(o.componentName, true);
+    } else if (c.source === 'seed') recolourSeed(c, o, P.colors, P.shades);
+  });
+}
+// the session ends: each recoloured Component becomes ‹name› ′ (its colours by slot), the selected cells use it
+function endRecolour() {
+  const R = rt.symbolRecolour;
+  if (!R) return;
+  rt.symbolRecolour = null;
+  if (R.colours) {
+    const all = LIBRARY.read(), made = new Map();
+    R.cells.forEach(i => {
+      const c = state.symbolCells[i], o = R.orig.get(i);
+      if (!c || c.source !== 'component' || !c.colourway || !o || o.locked) return;
+      let nm = made.get(o.componentName + '|' + JSON.stringify(c.colourway));
+      if (!nm) {
+        nm = o.componentName + ' ′'; while (all[nm]) nm += '′';
+        all[nm] = { ...clone(all[o.componentName]), colors: c.colourway.colors.slice(), inkShades: c.colourway.shades ? clone(c.colourway.shades) : undefined, savedAt: new Date().toISOString() };
+        made.set(o.componentName + '|' + JSON.stringify(c.colourway), nm);
+      }
+      c.componentName = nm; c.componentMadeHere = true; delete c.colourway;
+    });
+    if (made.size && LIBRARY.write(all) !== false) {
+      if (hooks.renderLibraryRail) hooks.renderLibraryRail();
+      if (hooks.renderLibrary) hooks.renderLibrary();
+      const names = [...new Set(made.values())];
+      Organica.notice(`Saved to the Library as ${names.join(', ')}`, { kind: 'info' });
+    }
+  }
+  ctrl('cell-palette').hidden = true;
+  ctrl('symbol-edit-state-section').hidden = true; ctrl('symbol-edit-state').textContent = '';
+}
+provide({ syncCellPalette: () => syncCellPalette });
+
 // A double press on a Symbol cell (11-symbol-ui.js): with several Element cells selected and this one among them, the
 // Element panel opens on all of them (no dim, no Done); otherwise the one cell is edited in context (enterSymbolEdit).
 export function symbolDoublePress(i) {
@@ -555,6 +700,14 @@ export function symbolDoublePress(i) {
   if (ix && ix.length > 1 && ix.includes(i)) {
     if (rt.symbolEdit) exitSymbolEdit({ quiet: true });
     rt.symbolBindArm = ix.join(','); rt.symbolBindPress = i;
+    syncSelBind(); renderCellPropertiesPanel();
+    return true;
+  }
+  // a selection of different contents (Diego, Dec 2, 2026): one strip, by slot, on every selected cell
+  const all = [...sel].sort((a, b) => a - b), cs = all.map(k => state.symbolCells[k]);
+  if (sel.size > 1 && sel.has(i) && cs.every(c => c && (c.source === 'seed' || c.source === 'component') && !c.locked)) {
+    if (rt.symbolEdit) exitSymbolEdit({ quiet: true });
+    rt.symbolBindArm = 'm:' + all.join(',');
     syncSelBind(); renderCellPropertiesPanel();
     return true;
   }

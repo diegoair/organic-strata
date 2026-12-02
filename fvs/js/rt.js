@@ -7,6 +7,6 @@ export const rt = {
   afterLoadSymbolGrid: null,   // test hook: called with the model after every loadSymbolGrid()
   figureGraph: false,   // true once the Figure graph (17-figure-graph.js) owns the Figure step — the old Figure UI's keys go quiet
   boardPulls: [],   // the step boards' account pulls (18-step-boards.js): Open by URL waits for them (99-boot.js)
-  symbolEdit: null, symbolBind: null, symbolBindArm: null, symbolBindPress: null,   // the Symbol cell edited in context, the selected Element cells the Element panel edits (11-symbol-edit.js, Nov 30, 2026) — run time only
+  symbolEdit: null, symbolBind: null, symbolBindArm: null, symbolBindPress: null, symbolRecolour: null,   // the Symbol cell edited in context, the selected Element cells the Element panel edits (11-symbol-edit.js, Nov 30, 2026); symbolRecolour: a selection of different contents, one Palette strip by slot (Dec 2, 2026) — run time only
   galleryGenerated: false,   // set by Generate (06-component-ui.js); the Component board frames a list it resized, then clears it (18-step-boards.js)
 };

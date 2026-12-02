@@ -344,3 +344,33 @@ cambiare palette o metterlo sopra la griglia"*). A full-sheet SVG background is 
 - **Q4 — Fit / Clip / Overlap** do not apply to a free layer (off with the reason). *Proposed*: yes.
 - **Q5 — Words**: Detach · Back to the grid · Add photo or SVG… · Free layer (the glossary term) — for the DS agent and you.
 - **Q6 — Order**: Element / Component first, Photo / SVG third (as above), or the SVG first?
+
+## 4. Colours in context — the Palette of what a cell holds (O-117)
+
+*Built Dec 2, 2026 — `docs/FVS.md` §6e "Colours in context".*
+
+### Why
+
+Diego (Dec 2, 2026), three stories:
+1. change the colour, Gradient and Shadow of one Element or Component inside the Symbol;
+2. decide whether that is for this cell only or for all its cells;
+3. select a group of cells and change the colours of what they hold.
+
+### Owner decisions (Diego, Dec 2, 2026)
+
+- **The colours go into the library, like a shape edit**: they follow the shape's path in every session (Element in
+  context → `‹name› ′` on Done; Element cells selected → their copies; a Component → `‹name› ′` for the Apply to cells).
+- **A mixed selection gets one strip for all**, by slot: colour n in place of each cell's colour n.
+- O-116 later; O-118 as built (Keep own colours on by default).
+
+### The design
+
+- `#cell-palette` (title *Palette*, hint = the content's name or *‹n› cells*), a second `Organica.paletteKit.strip`
+  with `min = max` = the content's number of colours; it replaces the old `#cell-shade` (ink 1 only).
+- `cell.colorsSet: true` on every cell coloured here — it wins over Colour by and Keep own colours; listed in
+  `CONTENT_FIELDS`, so copy / paste / Zones keep it.
+- A Component cell's `colourway` may carry `shades` (the mixed session's while it lasts).
+- The reset follows Keep own colours (DS consult): *Use its own colours* / *Use their own colours*, or *Use the
+  Symbol’s colours* when it is off.
+- No Paper in the strip this round; the Symbol has no Undo of its own (the in-context edits had none either).
+

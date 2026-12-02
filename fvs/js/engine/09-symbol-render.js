@@ -31,7 +31,7 @@ import {
 import { provide } from '../hooks.js';
 // By slot (Dec 1, 2026): is this saved-Element cell drawn with the Symbol's inks; and the shading its slotted inks carry —
 // its own shading moved onto the new colours (shadesFollow), and a Symbol ink shaded in the Symbol's Palette keeps that.
-const cellSlot = cell => symbolSlotOn() && !!(cell.ownColors && cell.ownColors.length);
+const cellSlot = cell => symbolSlotOn() && !cell.colorsSet && !!(cell.ownColors && cell.ownColors.length);
 const _slotShadeMemo = new WeakMap();
 function slotShades(fromColors, fromShades, toColors) {
   if (!toColors) return null;
@@ -454,13 +454,13 @@ export function buildSymbolItems() {
       // colorAt(), not any particular saved snapshot's colours.
       // A cell may recolour its Component (cell.colourway, written by Suggest's Recolour).
       // …or the Symbol's Palette does, by slot (Keep own colours off, Dec 1, 2026): ink n → the Symbol's ink n, its Paper
-      const cw = cell.colourway || (symbolSlotOn() && entry.colors && entry.colors.length ? { colors: slotInks(entry.colors, entry.inkShades), paper: state.paperColor, slot: true } : null);
+      const cw = cell.colourway || (symbolSlotOn() && !cell.colorsSet && entry.colors && entry.colors.length ? { colors: slotInks(entry.colors, entry.inkShades), paper: state.paperColor, slot: true } : null);
       const own = cw ? { ...entry, colors: cw.colors, paperColor: cw.paper } : entry;
       // its own shading travels with its colours (Nov 20, 2026); a colourway (Recolour, a Palette node) keeps it by place —
       // from the entry's own shading, else the live Palette's for the entry's inks; by slot, a Symbol ink shaded in the
       // Symbol's Palette takes that shading
       if (!cw) registerEntryShades(own.colors, entry.inkShades);
-      else registerEntryShades(own.colors, cw.slot ? slotShades(entry.colors, entry.inkShades, own.colors) : shadesFollow(entry.colors || state.colors, entry.inkShades || state.inkShades, own.colors));
+      else registerEntryShades(own.colors, cw.shades ? cw.shades : cw.slot ? slotShades(entry.colors, entry.inkShades, own.colors) : shadesFollow(entry.colors || state.colors, entry.inkShades || state.inkShades, own.colors));
       let nestedItems = buildComponentItems({ cells: entry.component.cells }, entry.grid).map(entryItemInk(own, own !== entry ? entry.colors : null));
       // Fit › Repeat: the Component as a strip of copies along the cell, then stretched to close it
       const rep = !fb && cell.fitMode === 'repeat';

@@ -1469,13 +1469,25 @@ Plan and owner decisions: [`FVS-IN-CONTEXT.md`](FVS-IN-CONTEXT.md). Code: `fvs/j
   single cell is edit in context) — Shape · Look & place, narrowed as
   *Edit shape…*'s — above the Symbol's own sections, with no dim and no Done, and a line naming them (*‹name› · n
   cells*, or *n cells selected* when they hold different Elements). The first cell's settings show; an edit changes only
-  what was touched, on every selected cell (`rt.symbolBind`, `bindEdit` — a diff of the panel before / after). Below it,
-  the cells' own **Gradient + Shadow** (`#cell-shade`, a second `Organica.shadeEditor`, *Cell’s colour 1*): the shading
-  of their own first ink (`cell.ownShades`) while they draw with their own inks (Colour by › Element's colours / Palette
-  in order); on the Symbol's Palette a note says the shading is the Palette's. A mixed selection follows the first cell
-  (the others on the Palette are skipped). Nothing goes to the library. The panel goes back to the Element step's Element
+  what was touched, on every selected cell (`rt.symbolBind`, `bindEdit` — a diff of the panel before / after). Above it,
+  the cells' **Palette** (see *Colours in context* below): their colours, each with its Gradient + Shadow, by slot on every
+  selected cell. Nothing goes to the library. The panel goes back to the Element step's Element
   when the selection is no longer that, the in-context mode opens, or the step changes (`unbindSelection`, also from
   `setTier`). The Look group's Style rows hide meanwhile (the Element panel's own Style shows).
+- **Colours in context** (Diego, Dec 2, 2026 — O-117; `docs/FVS-SYMBOL-CONTROL.md` §4): every in-context session shows
+  a **Palette** section (`#cell-palette`, under the state line and Apply to): a second `Organica.paletteKit.strip` on its
+  own hosts, the content's colours (their number fixed), each with its Gradient + Shadow (the kit's editor, *Use on every
+  colour*, *Save as palette…*). The colours go where the shape goes: an Element in context → its cell (+ Apply to) and,
+  on Done, the library (`‹name› ′`, with its shading — `keepInLibrary` swaps the inks, shades and Paper around the save);
+  Element cells selected → their own copies, by slot; a Component → its working copy (`E.work.colors / inkShades`), kept
+  as `‹name› ′` for the cells Apply to names. **A selection of different contents** (Elements and Components mixed)
+  opens only the strip after a double press (`rt.symbolRecolour`, state line *‹n› cells · colours*): every selected cell
+  takes colour n in place of its own colour n (Element cells their copies; each Component a `colourway` with `shades`
+  while it lasts, then `‹name› ′` when the selection ends). A cell whose colours were set here carries
+  **`cell.colorsSet`**: it draws them whatever Colour by and Keep own colours say (`cellOwnInks`, `cellInks`, the
+  Component branch of `buildSymbolItems`); absent = byte-identical. The reset (*Use its own colours* / *Use their own
+  colours*, or *Use the Symbol’s colours* with Keep own colours off) takes the flag off. Test
+  `scripts/test-fvs-symbol-cell-colour.mjs` (24).
 - **The Component panel on the selection** (Diego, Nov 30, 2026: *"lo stesso anche per il component quando lo
   seleziono"*): selected cells that all draw the same Component (none locked) open its in-context panel **after a double press on one
   of them** (Diego, Dec 1, 2026: *"Sì, anche Component"* — a plain selection keeps the Symbol's own panel; one cell

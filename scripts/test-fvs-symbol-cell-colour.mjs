@@ -1,0 +1,105 @@
+#!/usr/bin/env node
+// FVS Symbol › the colours of what a cell holds (Dec 2, 2026 — O-117, docs/FVS-SYMBOL-CONTROL.md): a second Palette strip
+// on the content being edited in context. Element in context → its cell (+ Apply to) and the library on Done; a
+// Component → its working copy, kept as ‹name› ′; a selection of different contents → every cell by slot. A cell whose
+// colours were set here (cell.colorsSet) draws them whatever Keep own colours says.
+// Usage: node --experimental-websocket --no-warnings scripts/test-fvs-symbol-cell-colour.mjs — exits 1 on a failure.
+import { openChrome } from './lib/chrome-page.mjs';
+
+const P = await openChrome({ timeoutMs: 4 * 60 * 1000 });
+await P.goto('/fvs/', 'window.__fvs && window.__fvs.isReady');
+const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms));
+  const set = (id, v) => { const e = q(id); e.value = v; e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); };
+  const rows = [], check = (n, ok, got) => rows.push((ok ? '✓ ' : '✗ ') + n + (ok ? '' : ' — ' + got));
+  const lc = a => (a || []).map(x => String(x).toLowerCase());
+  const svg = () => F.buildSymbolSVG().replace(/<metadata>[^<]*<.metadata>/, '');
+  const strip = () => q('cell-palette-strip').__paletteKit;
+  const pick = async (k, hex) => { strip().sw.setColor(k, hex); await w(120); };
+  const E3 = ['#e01010', '#10a010', '#1010e0'];
+  // a saved Element (three inks) and a saved Component
+  F.setTier('element'); await w(400);
+  set('sel-element-fillmode', 'fill'); await w(80);
+  F.state.colors = E3.slice(); F.buildPalette(); await w(100);
+  const EN = F.saveElementVariant(0, false, false, '0°', 'Colour el ' + Date.now().toString(36));
+  F.setTier('component'); await w(500);
+  set('rg-grid-cols', 2); set('rg-grid-rows', 2); await w(200); q('btn-generate').click(); await w(1000);
+  F.quickSaveComponentToLibrary(F.state.components[0].id); await w(200);
+  const CN = F.getSelectedComponent().savedName, CE = JSON.parse(JSON.stringify(F.LIBRARY.peek()[CN]));
+  F.setTier('symbol'); await w(700);
+  set('sel-symcanvas-preset', 'Square 1:1'); set('sel-symgrid-gen', 'rectangular'); await w(400);
+  set('symgen-cols', 6); set('symgen-rows', 1); await w(450);
+  F.state.symbolCells = F.state.symbolCells.map(F.emptySymbolCell);
+  [0, 1].forEach(i => F.patchCell(F.state.symbolCells[i], F.railPatch('element', EN)));
+  [2, 3, 4].forEach(i => F.patchCell(F.state.symbolCells[i], { ...F.railPatch('component', CN), span: false }));
+  F.patchCell(F.state.symbolCells[5], { source: 'seed', seedType: F.state.symbolCells[0].seedType });
+  F.state.symbolClipEnabled = false; F.state.symbolOverlap.amount = 0;
+  F.state.colors = ['#111111', '#777777']; F.buildPalette(); F.syncColorRuleUI(); F.renderSymbol(); await w(200);
+  const C = F.state.symbolCells, svg0 = svg();
+  check('no cell carries colorsSet before (byte-identical drawing)', C.every(c => !c.colorsSet), 'set');
+
+  // 1 · an Element in context: its colours, This cell only
+  F.state.symbolSelection = new Set([0]); F.symbolDoublePress(0); await w(250);
+  check('an Element in context shows its Palette strip with its own three colours', !q('cell-palette').hidden && strip() && strip().o.get().colors.length === 3, q('cell-palette').hidden + ' ' + JSON.stringify(strip() && strip().o.get().colors));
+  check('…titled with the Element\\'s name', q('cell-palette-hint').textContent === EN, q('cell-palette-hint').textContent);
+  await pick(1, '#00aa00');
+  check('a colour changed goes to the edited cell (colour 2), colorsSet', lc(C[0].ownColors)[1] === '#00aa00' && C[0].colorsSet === true, JSON.stringify(C[0].ownColors));
+  check('…and to no other cell (This cell)', lc(C[1].ownColors)[1] === E3[1] && !C[1].colorsSet, JSON.stringify(C[1].ownColors));
+  const def = Organica.shading.defs('#00aa00', Organica.paletteKit.ctxOf(['#00aa00'], '#ffffff')).soft;
+  strip().o.set({ shades: { '#00aa00': def } }, 'shade'); await w(120);
+  check('…its Shadow too (ownShades on colour 2)', !!(C[0].ownShades && C[0].ownShades['#00aa00']), JSON.stringify(Object.keys(C[0].ownShades || {})));
+  check('the reset is offered', !q('btn-cell-palette-reset').disabled, 'disabled');
+  // Every use: the other cell with this Element takes it
+  q('seg-edit-scope').querySelector('[data-scope="uses"]').click(); await w(120);
+  check('Apply to › Every use: the other cell with that Element takes the colours', lc(C[1].ownColors)[1] === '#00aa00' && C[1].colorsSet === true, JSON.stringify(C[1].ownColors));
+  q('seg-edit-scope').querySelector('[data-scope="cell"]').click(); await w(120);
+  check('…back to This cell: it is as it was', lc(C[1].ownColors)[1] === E3[1] && !C[1].colorsSet, JSON.stringify(C[1].ownColors));
+  const libN = Object.keys(F.ELEMENT_LIB.read()).length;
+  q('btn-symbol-edit-done').click(); await w(200);
+  const ent = F.ELEMENT_LIB.read()[C[0].elementName];
+  check('Done keeps it in the library as a new Element, with the colours and the Shadow', Object.keys(F.ELEMENT_LIB.read()).length === libN + 1 && ent && lc(ent.colors)[1] === '#00aa00' && ent.inkShades && ent.inkShades['#00aa00'], C[0].elementName + ' ' + JSON.stringify(ent && ent.colors));
+  check('…the original Element is unchanged', lc(F.ELEMENT_LIB.read()[EN].colors)[1] === E3[1], JSON.stringify(F.ELEMENT_LIB.read()[EN].colors));
+  check('…the Symbol\\'s own palette is untouched', lc(F.state.colors).join() === '#111111,#777777', JSON.stringify(F.state.colors));
+
+  // 2 · a Component, two of its three cells selected
+  F.state.symbolSelection = new Set([2, 3]); F.symbolDoublePress(2); await w(300);
+  check('two cells of a Component: the strip shows its colours', !q('cell-palette').hidden && JSON.stringify(lc(strip().o.get().colors)) === JSON.stringify(lc(CE.colors)), JSON.stringify(strip() && strip().o.get().colors));
+  await pick(0, '#ff8800');
+  F.state.symbolSelection = new Set(); F.renderCellPropertiesPanel(); await w(250);
+  const nn = C[2].componentName, ne = F.LIBRARY.peek()[nn];
+  check('when the selection ends, the Component is kept as ‹name› ′ with the new colour 1', nn !== CN && nn.startsWith(CN) && ne && lc(ne.colors)[0] === '#ff8800', nn + ' ' + JSON.stringify(ne && ne.colors));
+  check('…the two selected cells use it, the third keeps the original', C[3].componentName === nn && C[4].componentName === CN && C[2].colorsSet && !C[4].colorsSet, [C[2].componentName, C[3].componentName, C[4].componentName].join(' | '));
+  check('…the original entry is unchanged', JSON.stringify(F.LIBRARY.peek()[CN].colors) === JSON.stringify(CE.colors), JSON.stringify(F.LIBRARY.peek()[CN].colors));
+
+  // 3 · a mixed selection: an Element cell, a Component cell, a plain seed
+  F.state.symbolSelection = new Set([1, 4, 5]); F.symbolDoublePress(1); await w(300);
+  check('a mixed selection opens one strip for all', !!F.symbolRecolour && !q('cell-palette').hidden && /3 cells · colours/.test(q('symbol-edit-state').textContent), q('symbol-edit-state').textContent);
+  await pick(0, '#123456');
+  const it4 = () => F.buildSymbolItems().find(x => x.index === 4);
+  check('…every cell takes colour 1 by slot (Element, Component, plain seed)', lc(C[1].ownColors)[0] === '#123456' && lc(C[5].ownColors)[0] === '#123456' && lc(it4().nestedColors)[0] === '#123456', JSON.stringify([C[1].ownColors, C[5].ownColors, it4().nestedColors]));
+  check('…the Element keeps its other colours in their slots', lc(C[1].ownColors)[1] === lc(strip().o.get().colors)[1 % strip().o.get().colors.length], JSON.stringify(C[1].ownColors));
+  F.state.symbolSelection = new Set(); F.renderCellPropertiesPanel(); await w(250);
+  check('…when it ends, the Component cell uses a new ‹name› ′', !F.symbolRecolour && C[4].componentName !== CN && lc(F.LIBRARY.peek()[C[4].componentName].colors)[0] === '#123456' && !C[4].colourway, C[4].componentName);
+
+  // 4 · colorsSet wins over Keep own colours off
+  const sw = q('chk-contents-own'); sw.checked = false; sw.dispatchEvent(new Event('change', { bubbles: true })); await w(200);
+  const i0 = F.buildSymbolItems().find(x => x.index === 0), i2 = F.buildSymbolItems().find(x => x.index === 2);
+  check('Keep own colours off: a cell with colours set here keeps them (Element, Component)', lc(i0.inks)[1] === '#00aa00' && lc(i2.nestedColors)[0] === '#ff8800', JSON.stringify([i0.inks, i2.nestedColors]));
+  // the reset, in context: back to the Symbol's colours
+  F.state.symbolSelection = new Set([0]); F.symbolDoublePress(0); await w(250);
+  check('the reset reads Use the Symbol\\'s colours with Keep own colours off', q('btn-cell-palette-reset').textContent === 'Use the Symbol’s colours' && !q('btn-cell-palette-reset').disabled, q('btn-cell-palette-reset').textContent);
+  q('btn-cell-palette-reset').click(); await w(150);
+  const i0b = F.buildSymbolItems().find(x => x.index === 0);
+  check('…clicked: the cell takes the Symbol\\'s Palette by slot again', !C[0].colorsSet && lc(i0b.inks)[0] === '#111111', JSON.stringify(i0b.inks));
+  q('btn-symbol-edit-done').click(); await w(150);
+  sw.checked = true; sw.dispatchEvent(new Event('change', { bubbles: true })); await w(150);
+  // elsewhere the section hides
+  F.setTier('element'); await w(400);
+  check('the section hides on the Element step', q('cell-palette').hidden, 'shown');
+  return rows;`);
+const errs = P.errors.filter(e => !/supabase|Failed to fetch|net::/i.test(String(e)));
+if (errs.length) rows.push('✗ page errors — ' + errs.slice(0, 3).join(' | '));
+console.log(rows.join('\n'));
+const bad = rows.filter(r => r.startsWith('✗')).length;
+console.log(bad ? `FVS symbol cell colour: FAIL — ${bad} of ${rows.length}` : `FVS symbol cell colour: PASS — ${rows.length} checks`);
+await P.close();
+process.exit(bad ? 1 : 0);

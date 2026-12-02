@@ -193,7 +193,7 @@ export function contentPatch(c, fit) {
 
 // A content taken from a cell of the Symbol (Zones' Content from "this Symbol"): the fields that say what the cell holds,
 // put on another cell with its pose reset (a down triangle turned to face its slot) and the zone's Fit.
-export const CONTENT_FIELDS = ['source', 'seedType', 'seedParams', 'componentName', 'ownColors', 'ownShades', 'ownPaper', 'ownAppearance', 'appearancePatch', 'color', 'span', 'colourway'];
+export const CONTENT_FIELDS = ['source', 'seedType', 'seedParams', 'componentName', 'ownColors', 'ownShades', 'ownPaper', 'ownAppearance', 'appearancePatch', 'color', 'span', 'colourway', 'colorsSet'];
 export function contentOfCell(c) { const o = {}; CONTENT_FIELDS.forEach(k => { if (c && c[k] != null) o[k] = clone(c[k]); }); return o; }
 function placeContent(cell, item, fit, ctx) {
   const patch = item.tpl ? { ...contentOfCell(item.tpl), rotation: 0, flipH: false, flipV: false, scale: 1, fitMode: fit || cell.fitMode } : contentPatch(item, fit || cell.fitMode);
