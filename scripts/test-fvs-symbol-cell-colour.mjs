@@ -2,7 +2,8 @@
 // FVS Symbol › the colours of what a cell holds (Dec 2, 2026 — O-117, docs/FVS-SYMBOL-CONTROL.md): a second Palette strip
 // on the content being edited in context. Element in context → its cell (+ Apply to) and the library on Done; a
 // Component → its working copy, kept as ‹name› ′; a selection of different contents → every cell by slot. A cell whose
-// colours were set here (cell.colorsSet) draws them whatever Keep own colours says.
+// colours were set here (cell.colorsSet) draws them whatever Keep own colours says. ⌘Z / Undo takes a colour change back
+// while the session lasts.
 // Usage: node --experimental-websocket --no-warnings scripts/test-fvs-symbol-cell-colour.mjs — exits 1 on a failure.
 import { openChrome } from './lib/chrome-page.mjs';
 
@@ -138,6 +139,45 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   C[3].colorsSet = true; F.patchCell(C[3], F.railPatch('element', EN));
   C[4].colorsSet = true; F.patchCell(C[4], F.railPatch('component', CN));
   check('an Element or a Component dropped on a cell coloured here: the cell follows the Symbol again', !C[3].colorsSet && !C[4].colorsSet, [C[3].colorsSet, C[4].colorsSet].join());
+  // Undo of the colours in context (Diego, Dec 2, 2026): ⌘Z / the Symbol's Undo while the session lasts
+  const z = async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, bubbles: true, cancelable: true })); await w(150); };
+  const ink = (i, k) => lc(F.buildSymbolItems().find(x => x.index === i).inks)[k];
+  await w(700);
+  F.state.symbolSelection = new Set([0]); F.symbolDoublePress(0); await w(250);
+  const u0 = ink(0, 1), f0 = C[0].colorsSet;
+  await pick(1, '#aa5500'); await w(600); await pick(1, '#5500aa'); await w(600);
+  check('Undo in context: the Symbol\\'s Undo button is on', !q('btn-board-undo-symbol').disabled, 'disabled');
+  await z();
+  check('…⌘Z takes back the last colour (the one before it shows, in the cell and in the strip)', ink(0, 1) === '#aa5500' && lc(strip().o.get().colors)[1] === '#aa5500' && !!F.symbolEditing(), ink(0, 1) + ' ' + JSON.stringify(strip().o.get().colors));
+  await z();
+  check('…again: the cell as it was before the session', ink(0, 1) === u0 && C[0].colorsSet === f0, ink(0, 1) + ' ' + C[0].colorsSet);
+  await pick(1, '#101010'); await pick(1, '#202020'); await pick(1, '#303030'); await w(600);
+  q('btn-board-undo-symbol').click(); await w(150);
+  check('…a burst (a picker dragged) is one step, the Undo button takes it back', ink(0, 1) === u0, ink(0, 1));
+  const st0 = JSON.stringify([C[0].ownColors, C[0].colorsSet]);
+  check('…no colour step left after taking all back', !F.cellColourCanUndo(), 'left');
+  q('btn-cell-palette-reset').click(); await w(600);
+  const can = F.cellColourCanUndo(); await z();
+  check('…the reset is a step too: ⌘Z puts the cell as before it', can && JSON.stringify([C[0].ownColors, C[0].colorsSet]) === st0 && !F.cellColourCanUndo(), can + ' ' + JSON.stringify([C[0].ownColors, C[0].colorsSet]) + ' vs ' + st0);
+  q('btn-symbol-edit-done').click(); await w(200);
+  // a Component in context
+  F.state.symbolSelection = new Set([2]); F.symbolDoublePress(2); await w(300);
+  const nc = () => lc(F.buildSymbolItems().find(x => x.index === 2).nestedColors)[0], c0 = nc();
+  await pick(0, '#0f0f0f'); await w(600);
+  check('a Component in context: the colour shows', nc() === '#0f0f0f', nc());
+  await z();
+  check('…⌘Z gives its colour back (the cell and the working copy)', nc() === c0 && lc(strip().o.get().colors)[0] === c0, nc() + ' ' + c0);
+  q('btn-symbol-edit-done').click(); await w(200);
+  F.state.symbolSelection = new Set(); F.renderCellPropertiesPanel(); await w(200);
+  // a mixed selection
+  F.state.symbolSelection = new Set([1, 4, 5]); F.symbolDoublePress(1); await w(300);
+  const m1 = ink(1, 0), m5 = ink(5, 0);
+  await pick(0, '#654321'); await w(600);
+  check('a mixed selection: the colour on every cell', ink(1, 0) === '#654321' && ink(5, 0) === '#654321', ink(1, 0) + ' ' + ink(5, 0));
+  await z();
+  check('…⌘Z: every cell as it was', ink(1, 0) === m1 && ink(5, 0) === m5 && !!F.symbolRecolour, ink(1, 0) + ' ' + ink(5, 0));
+  F.state.symbolSelection = new Set(); F.renderCellPropertiesPanel(); await w(250);
+  check('…the session over: no colour step left in the Undo', !F.cellColourCanUndo(), 'left');
   // a new Symbol starts with its contents in the Symbol's Palette (Keep own colours off — Diego, Dec 2, 2026)
   q('btn-board-new-symbol').click(); await w(700);
   check('New symbol: Keep own colours starts off (the Symbol\\'s colours)', F.state.colorRule.contents === 'slot' && !q('chk-contents-own').checked && F.state.symbolSlotDefault === true, JSON.stringify(F.state.colorRule));

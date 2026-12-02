@@ -393,6 +393,13 @@ export function symbolEditDecorate(frame) {
 // ever reaches the frame): a double press on a cell enters (e.detail === 2); a press on the sheet outside the edited
 // cell ends it, as do Esc and Done.
 provide({ enterSymbolEdit: () => enterSymbolEdit, symbolEditPress: () => symbolEditPress });
+// ⌘Z while a colours session lasts (Diego, Dec 2, 2026): the last colour change first — before the in-context guard below
+document.addEventListener('keydown', e => {
+  if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.key.toLowerCase() !== 'z' || state.activeTier !== 'symbol' || !cellColourCanUndo()) return;
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;   // keep native text undo
+  e.preventDefault(); e.stopImmediatePropagation(); cellColourUndo();
+}, true);
 document.addEventListener('keydown', e => {
   if (!rt.symbolEdit) return;
   const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
@@ -611,6 +618,50 @@ function cellPalTarget() {
       if (B) B.cells.forEach(i => applyBound(B, i)); else applyRecolour(R); },
   };
 }
+// ── Undo of the colours in context (Diego, Dec 2, 2026). While a session lasts (an Element or a Component in context, Element
+// cells bound, a mixed selection) every colour change — the strip, its Gradient / Shadow, the two resets — is a step: ⌘Z
+// (or the Symbol's Undo) takes the colours back as they were before it, the shape edits made since stay. A burst (a
+// picker dragged) is one step. When the session ends its result is one step of the Symbol's own Undo, as before.
+const COLOUR_FIELDS = ['ownColors', 'ownShades', 'ownPaper', 'color', 'colorsSet', 'colourway'];
+const copy = v => (v === undefined ? undefined : clone(v));
+const colourSession = () => rt.symbolEdit || rt.symbolBind || rt.symbolRecolour;
+let colourUndo = { session: null, steps: [] }, colourBurst = 0;
+function colourSnap() {
+  const E = rt.symbolEdit, S = rt.symbolBind || rt.symbolRecolour;
+  return {
+    cells: state.symbolCells.map(c => c && Object.fromEntries(COLOUR_FIELDS.map(k => [k, copy(c[k])]))),
+    work: E && E.kind === 'component' ? { colors: copy(E.work.colors), inkShades: copy(E.work.inkShades), paperColor: E.work.paperColor, set: [...E.origSet].map(([i, v]) => [i, v.set]) } : null,
+    coloured: E ? E.coloured : undefined,
+    S: S ? { colours: copy(S.colours), reset: S.reset, own: S.own } : null,
+  };
+}
+// before a colour change: one step per burst (changes closer than half a second are one)
+function pushColourStep() {
+  const X = colourSession();
+  if (!X) return;
+  if (colourUndo.session !== X) colourUndo = { session: X, steps: [] };
+  if (!colourBurst) { colourUndo.steps.push(colourSnap()); if (colourUndo.steps.length > 40) colourUndo.steps.shift(); }
+  clearTimeout(colourBurst); colourBurst = setTimeout(() => { colourBurst = 0; }, 500);
+  if (hooks.syncSymbolUndo) hooks.syncSymbolUndo();
+}
+export const cellColourCanUndo = () => !!colourSession() && colourUndo.session === colourSession() && colourUndo.steps.length > 0;
+export function cellColourUndo() {
+  if (!cellColourCanUndo()) return false;
+  const u = colourUndo.steps.pop(), E = rt.symbolEdit, S = rt.symbolBind || rt.symbolRecolour;
+  clearTimeout(colourBurst); colourBurst = 0;
+  if (E && E.kind === 'component' && u.work) {
+    E.work.colors = u.work.colors; E.work.inkShades = u.work.inkShades; E.work.paperColor = u.work.paperColor;
+    u.work.set.forEach(([i, v]) => { const o = E.origSet.get(i); if (o) o.set = v; });
+  }
+  if (E) E.coloured = u.coloured;
+  if (S && u.S) Object.assign(S, u.S);
+  if (E && E.kind === 'component') retargetComponent(E);
+  u.cells.forEach((v, i) => { const c = state.symbolCells[i]; if (!c || !v) return;
+    COLOUR_FIELDS.forEach(k => { if (v[k] === undefined) delete c[k]; else c[k] = v[k]; }); });
+  syncCellPalette(); renderSymbolCanvasOnly();
+  if (hooks.syncSymbolUndo) hooks.syncSymbolUndo();
+  return true;
+}
 export function syncCellPalette() {
   // the Palette section, where the Element step has it (Diego, Dec 2, 2026: the column identical to the Element's): its
   // strip and Gradient + Shadow take what the cell holds while a session lasts; endCellPalette gives them back
@@ -624,7 +675,7 @@ export function syncCellPalette() {
     paper: () => (state.paperColor && state.paperColor !== 'none' ? state.paperColor : '#ffffff'),
     sheet: () => ({ x: 0, y: 0, w: 100, h: 100 }),
     cast: { edge: () => true },
-    set: p => { const t = cellPalTarget(); if (!t) return; t.set({ ...(p.colors ? { colors: p.colors.map(h => String(h).toLowerCase()) } : {}), ...(p.shades ? { shades: p.shades } : {}) }); ctrl('btn-cell-palette-reset').disabled = !cellColoursSet(); renderSymbolCanvasOnly(); },
+    set: p => { const t = cellPalTarget(); if (!t) return; pushColourStep(); t.set({ ...(p.colors ? { colors: p.colors.map(h => String(h).toLowerCase()) } : {}), ...(p.shades ? { shades: p.shades } : {}) }); ctrl('btn-cell-palette-reset').disabled = !cellColoursSet(); renderSymbolCanvasOnly(); },
   });
   cellKit.rebuild();
   // the title's hint: what is coloured; the reset says where the colours go back to (DS CONSULT: it follows Keep own colours)
@@ -647,6 +698,8 @@ export function endCellPalette() {
   ctrl('cell-palette-note').hidden = true; ctrl('cell-palette-hint').textContent = '';
   cellKit = null;
   buildPalette(); syncShadeEditor();
+  colourUndo = { session: null, steps: [] };   // the session's result is one step of the Symbol's Undo now
+  if (hooks.syncSymbolUndo) hooks.syncSymbolUndo();
 }
 // a layer added in context takes a new colour in what the cell holds, not in the Symbol's Palette (07-library addLayer)
 provide({ layerInkInContext: () => (slot, hex) => {
@@ -673,6 +726,7 @@ const keepOwn = (c, o) => { const own = ownOf(o || c); if (own) Object.assign(c,
 // Use its own colours (Diego, Dec 2, 2026 — a new content takes the Symbol's colours, this keeps its own): the cells keep
 // their Element's or Component's colours and shading, marked colorsSet so the Symbol's Palette leaves them
 ctrl('btn-cell-palette-own').addEventListener('click', () => {
+  pushColourStep();
   const E = rt.symbolEdit, B = rt.symbolBind, R = rt.symbolRecolour;
   if (E && E.kind === 'component') {
     const e = LIBRARY.peek()[E.name];
@@ -691,6 +745,7 @@ ctrl('btn-cell-palette-own').addEventListener('click', () => {
 // Back to the colours the content came with: the cells' colours set here go, the Component's working copy takes its
 // library colours again
 ctrl('btn-cell-palette-reset').addEventListener('click', () => {
+  pushColourStep();
   const E = rt.symbolEdit, B = rt.symbolBind, R = rt.symbolRecolour;
   if (E && E.kind === 'component') {
     const e = LIBRARY.peek()[E.name];

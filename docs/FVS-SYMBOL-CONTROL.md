@@ -377,7 +377,16 @@ Diego (Dec 2, 2026), three stories:
 - A Component cell's `colourway` may carry `shades` (the mixed session's while it lasts).
 - The reset follows Keep own colours (DS consult): *Use its own colours* / *Use their own colours*, or *Use the
   Symbol’s colours* when it is off.
-- No Paper in the strip this round; the Symbol has no Undo of its own (the in-context edits had none either).
+- No Paper in the strip this round.
+- **Undo** (Diego, Dec 2, 2026 — *"aggiungi l'Undo per i colori in contesto"*): while a session lasts (an Element or a
+  Component in context, Element cells bound, a mixed selection), every colour change is a step — the strip, its
+  Gradient / Shadow, *Use the Symbol’s colours* / *Use its own colours*. ⌘Z or the Symbol's Undo button
+  (`#btn-board-undo-symbol`, on while a step is there) takes the colours back as they were before it, and the strip
+  follows; a burst (changes closer than 0.5 s, a picker dragged) is one step. Only the colours go back: the cells' colour
+  fields (`ownColors`, `ownShades`, `ownPaper`, `color`, `colorsSet`, `colourway`), the Component's working copy colours
+  and the session's own; a shape edit made since stays. When the session ends its steps go, and its result is one step of
+  the Symbol's Undo as before (a settled edit). `11-symbol-edit.js` `pushColourStep` / `cellColourUndo`; ⌘Z with no
+  colour step in context stays held until the session ends, as before.
 
 ## 5. Overlap & blend per selection (Dec 2, 2026)
 

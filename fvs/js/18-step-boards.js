@@ -58,6 +58,7 @@ import {
   shapeInRect
 } from './16-board.js';
 import { fhCanUndo } from './02-seed-ui.js';
+import { cellColourCanUndo, cellColourUndo } from './11-symbol-edit.js';
 import { hooks, provide } from './hooks.js';
 import { elementUses, projectStore, saveThumb, symbolUses, touchProject } from './project.js';
 // Names earlier files reach at run time (hooks.*) — live getters.
@@ -1214,7 +1215,8 @@ function mountSymbolBoard() {
   }
   // Undo: a Symbol deleted from the board comes back (the list and the places as they were)…
   const undoStack = [], UNDO_MAX = 20, undoBtn = ctrl('btn-board-undo-symbol');
-  const syncUndo = () => { undoBtn.disabled = !undoStack.length; };
+  const syncUndo = () => { undoBtn.disabled = !undoStack.length && !cellColourCanUndo(); };   // + the colours changed in context (Dec 2, 2026)
+  provide({ syncSymbolUndo: () => syncUndo });
   // …and every edit to the Symbol (Diego, Oct 27, 2026: "undo su symbol ctrl z non funziona"), as the Element's: a change
   // that settles (500 ms after the last redraw — Fill the grid, a drop, a variation, a cell's Fit, the grid) keeps what the
   // Symbol was before it. A selection or a zoom changes nothing kept, so it is no step.
@@ -1245,6 +1247,7 @@ function mountSymbolBoard() {
     syncUndo();
   }
   function undo() {
+    if (cellColourUndo()) return;   // a colours session open: its last colour change first
     if (editT) noteEdit();   // a change not settled yet is a step of its own first
     const u = undoStack.pop();
     if (!u) return;
