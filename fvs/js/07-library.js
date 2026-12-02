@@ -977,9 +977,11 @@ export function applyLibraryEntryToUI(entry) {
   syncRuleAvailability();
 
   state.colors = entry.colors.map(hexKey);
+  state.inkShades = entry.inkShades ? JSON.parse(JSON.stringify(entry.inkShades)) : {};   // its Palette's Shading as saved (Dec 2, 2026: was dropped on open)
   state.colorRule = { ...DEFAULT_COLOR_RULE, ...(entry.colorRule || {}) };
   syncColorRuleUI();
   buildPalette();
+  syncLayerLight();
   state.paperColor = hexKey(entry.paperColor);
   hooks.setPaperUI(entry.paperColor);
 
@@ -998,6 +1000,9 @@ export function applyLibraryEntryToUI(entry) {
   ctrl('sel-component-blend').value = state.componentBlend;
   ctrl('sel-component-role').value = state.componentRole;
   syncComponentRoleUI();
+  state.componentClip = !!entry.clip;   // Clip to cell as saved (Dec 2, 2026: was dropped on open)
+  ctrl('chk-component-clip').checked = state.componentClip;
+  ctrl('btn-component-view-clip').setAttribute('aria-pressed', String(state.componentClip));
 
   renderGallery();
   renderSeedPreview();
