@@ -904,7 +904,7 @@ export function elementPosePatch(i) {
   const sp = JSON.parse(JSON.stringify(seedForSnapshot()));
   if (sp.type === 'stack') sp.layers.forEach(l => { if (l.ink == null || l.ink === 'cell') l.ink = 0; });
   return cell => ({
-    source: 'seed', seedType: sp.type, seedParams: JSON.parse(JSON.stringify(sp)), color: cell.color || null, ownColors: null, ownShades: null, ownPaper: null, ownAppearance: null, colourway: null,
+    source: 'seed', seedType: sp.type, seedParams: JSON.parse(JSON.stringify(sp)), color: cell.color || null, ownColors: null, ownShades: null, ownPaper: null, ownAppearance: null, colourway: null, colorsSet: undefined,
     rotation: r, flipH: fh, flipV: fv,
     fitMode: live.contentOverlayFit, scale: 1, padding: 0, pad: null, anchorX: 0, anchorY: 0,
   });
@@ -1017,7 +1017,7 @@ export function renderCellContentOverlayTiles() {
     btn.innerHTML = svgStr;
     btn.addEventListener('click', () => {
       contentTarget()({
-        source: 'component', componentName: name, span: true, colourway: null,   // a rectangular Component takes its block where it fits
+        source: 'component', componentName: name, span: true, colourway: null, colorsSet: undefined,   // a rectangular Component takes its block where it fits
         rotation: 0, flipH: false, flipV: false,
         fitMode: live.contentOverlayFit, scale: 1, padding: 0, pad: null, anchorX: 0, anchorY: 0,
       });

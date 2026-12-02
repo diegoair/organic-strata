@@ -116,6 +116,10 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   check('…clicked: neither keeps the flag, both take the Symbol\\'s Palette', !C[0].colorsSet && !C[1].colorsSet && lc(F.buildSymbolItems().find(x => x.index === 1).inks)[0] === '#111111', [C[0].colorsSet, C[1].colorsSet].join());
   F.unbindSelection(); F.state.symbolSelection = new Set(); await w(100);
   sw.checked = true; sw.dispatchEvent(new Event('change', { bubbles: true })); await w(150);
+  // a new content dropped on a cell coloured here: the flag goes with the old content (Diego, Dec 2, 2026)
+  C[3].colorsSet = true; F.patchCell(C[3], F.railPatch('element', EN));
+  C[4].colorsSet = true; F.patchCell(C[4], F.railPatch('component', CN));
+  check('an Element or a Component dropped on a cell coloured here: the cell follows the Symbol again', !C[3].colorsSet && !C[4].colorsSet, [C[3].colorsSet, C[4].colorsSet].join());
   // elsewhere the section hides
   F.setTier('element'); await w(400);
   check('the section hides on the Element step', !q('panel').classList.contains('is-cell-colours'), 'shown');

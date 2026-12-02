@@ -161,7 +161,7 @@ export function renderVariant(v, transparent) {
 export function railPatch(kind, name) {
   if (kind === 'component') {
     if (!LIBRARY.peek()[name]) return null;
-    return { source: 'component', componentName: name, span: true, ownColors: null, ownShades: null, ownPaper: null, ownAppearance: null, colourway: null, rotation: 0, flipH: false, flipV: false, fitMode: live.contentOverlayFit, scale: 1, padding: 0, pad: null, anchorX: 0, anchorY: 0 };
+    return { source: 'component', componentName: name, span: true, ownColors: null, ownShades: null, ownPaper: null, ownAppearance: null, colourway: null, colorsSet: undefined, rotation: 0, flipH: false, flipV: false, fitMode: live.contentOverlayFit, scale: 1, padding: 0, pad: null, anchorX: 0, anchorY: 0 };
   }
   const entry = ELEMENT_LIB.read()[name];
   if (!entry || !entry.seed) return null;
@@ -173,7 +173,7 @@ export function railPatch(kind, name) {
   // the cell like the rest. An entry saved without colours follows the rule.
   const own = entry.colors && entry.colors.length ? entry.colors.slice() : null;
   // elementName (Nov 30, 2026 — edit in context, O1): the Element it came from, so an edit made in the cell is kept as ‹name› ′
-  return { source: 'seed', seedType: sp.type, seedParams: sp, elementName: name, elementMadeHere: false, color: null, ownColors: own, ownShades: own && entry.inkShades ? JSON.parse(JSON.stringify(entry.inkShades)) : null, ownPaper: entry.paperColor || null, ownAppearance: entry.appearance || null, colourway: null, rotation: o.rotation || 0, flipH: !!o.flipH, flipV: !!o.flipV, fitMode: live.contentOverlayFit, scale: 1, padding: 0, pad: null, anchorX: 0, anchorY: 0 };
+  return { source: 'seed', seedType: sp.type, seedParams: sp, elementName: name, elementMadeHere: false, color: null, ownColors: own, ownShades: own && entry.inkShades ? JSON.parse(JSON.stringify(entry.inkShades)) : null, ownPaper: entry.paperColor || null, ownAppearance: entry.appearance || null, colourway: null, colorsSet: undefined, rotation: o.rotation || 0, flipH: !!o.flipH, flipV: !!o.flipV, fitMode: live.contentOverlayFit, scale: 1, padding: 0, pad: null, anchorX: 0, anchorY: 0 };
 }
 export function elementInLivePaper(name) { return !!(live.paperPatternOn && pv('sel-ground-tile') === 'saved:' + name) || !!(hooks.usedElsewhere && hooks.usedElsewhere('element', name) > 0); }   // …or a Paper tile of another Project's boards (Nov 26, 2026)
 export function libviewItems(kind) {

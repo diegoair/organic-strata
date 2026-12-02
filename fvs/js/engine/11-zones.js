@@ -181,7 +181,7 @@ export function cellTurnOf(d, ctx) {
 // A saved Element / Component (with a copy of its entry) → the patch a Symbol cell takes (the Library rail's railPatch,
 // from the copy). Used by the Figure graph's content, by Composition rules and Zones that drop content into cells.
 export function contentPatch(c, fit) {
-  const base = { rotation: 0, flipH: false, flipV: false, fitMode: fit || 'contain', scale: 1, padding: 0, pad: null, anchorX: 0, anchorY: 0, colourway: null };
+  const base = { rotation: 0, flipH: false, flipV: false, fitMode: fit || 'contain', scale: 1, padding: 0, pad: null, anchorX: 0, anchorY: 0, colourway: null, colorsSet: undefined };
   if (c.kind === 'component') return { ...base, source: 'component', componentName: c.name, span: true, ownColors: null, ownShades: null, ownPaper: null, ownAppearance: null };
   const e = c.entry || {};
   const sp = clone(e.seed), o = e.orientation || {};
