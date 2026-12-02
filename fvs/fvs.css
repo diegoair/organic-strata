@@ -353,8 +353,8 @@
   #panel:has(#symbol-edit-state-section:not([hidden])):not(.is-cell-colours) :is(.panel-section:has(> #fvs-palette), #fvs-shade) { display: none; }   /* the Symbol's colours and shading wait while a cell is edited */
   /* …and in their place, where the Element step has them, the colours of what the cell holds (Dec 2, 2026 — O-117): the
      strip and its Gradient + Shadow; Colour by and Paper are the Symbol's and step back */
-  #panel.is-cell-colours #palette-section > :not(h3, #fvs-palette, #cell-palette-note, #btn-cell-palette-reset), #panel.is-cell-colours #palette-symbol-hint { display: none; }
-  #panel:not(.is-cell-colours) :is(#cell-palette-hint, #btn-cell-palette-reset) { display: none; }
+  #panel.is-cell-colours #palette-section > :not(h3, #fvs-palette, #cell-palette-note, #btn-cell-palette-reset, #btn-cell-palette-own), #panel.is-cell-colours #palette-symbol-hint { display: none; }
+  #panel:not(.is-cell-colours) :is(#cell-palette-hint, #btn-cell-palette-reset, #btn-cell-palette-own) { display: none; }
   #symbol-frame svg .sce-inner { fill: transparent; stroke: none; cursor: pointer; }   /* a Component's cells, edited in context */
   @media (hover: hover) { #symbol-frame svg .sce-inner:hover { fill: color-mix(in srgb, var(--ink) 8%, transparent); } }   /* Component Edit's hover wash */
   #symbol-frame svg .sce-inner.is-picked { stroke: var(--ink); stroke-width: 2px; vector-effect: non-scaling-stroke; }

@@ -139,12 +139,16 @@ function syncSymbolPaletteHint() {
   const own = state.activeTier === 'symbol' && ((state.symbolPalette && state.symbolPalette.own) || (symbolPaletteIn != null && paletteKey(livePaletteWithGround()) !== symbolPaletteIn));
   ctrl('palette-symbol-hint').hidden = !own;
 }
+// A new Symbol starts with its contents in the Symbol's Palette (Diego, Dec 2, 2026 — O-118 changed: Keep own colours off
+// by default): a Symbol made from now on carries `slotDefault`, and the Palette it follows (the edited Element's, until
+// changed on the Symbol step) takes `contents: 'slot'`. Symbols saved before keep what they drew.
+const slotPalette = (p, on) => (on && p ? { ...p, colorRule: { ...DEFAULT_COLOR_RULE, ...(p.colorRule || {}), contents: 'slot' } } : p);
 function symbolPaletteSwap(from, to) {
   if (from === to || (from !== 'symbol' && to !== 'symbol')) return;
   if (to === 'symbol') {
     if (typeof elementSaveNow === 'function') elementSaveNow();   // the Element's Palette goes back on it first
     const own = state.symbolPalette && state.symbolPalette.own;
-    const p = own ? state.symbolPalette : { ...livePaletteWithGround(), own: false };   // not changed here yet: the Element's, as it is now
+    const p = own ? state.symbolPalette : slotPalette({ ...livePaletteWithGround(), own: false }, state.symbolSlotDefault);   // not changed here yet: the Element's, as it is now
     symbolPaletteIn = paletteKey(p);
     applyPalette(p);
     showGroundControls(p.ground || null);
@@ -1040,6 +1044,7 @@ function mountSymbolBoard() {
     const e = buildSymbolLibraryEntry();
     if (!e) return null;
     ['colors', 'colorRule', 'paperColor', 'appearance', 'savedAt'].forEach(k => delete e[k]);
+    if (state.symbolSlotDefault) e.slotDefault = true;
     e.palette = state.activeTier === 'symbol' ? { ...livePaletteWithGround(), own: !!(state.symbolPalette && state.symbolPalette.own) || paletteKey(livePaletteWithGround()) !== symbolPaletteIn } : state.symbolPalette;   // the Symbol's own Palette (Oct 26, 2026)
     return JSON.parse(JSON.stringify(e));
   };
@@ -1081,9 +1086,9 @@ function mountSymbolBoard() {
   // the edited Element's Palette — what a Symbol not changed on the Symbol step draws with
   const elementPalette = () => { const e = state.elements.find(x => x.id === state.activeElement); return { ...(e && e.palette ? e.palette : DEFAULT_PALETTE), ground: e && e.app ? e.app.ground || null : null }; };
   function applyWork(w) {
-    state.symbolPalette = w.palette || null;
+    state.symbolPalette = w.palette || null; state.symbolSlotDefault = !!w.slotDefault;
     if (state.activeTier === 'symbol') {   // the panel's Palette is the Symbol's: its own, else the edited Element's
-      const p = w.palette && w.palette.own ? w.palette : elementPalette();
+      const p = w.palette && w.palette.own ? w.palette : slotPalette(elementPalette(), w.slotDefault);
       applyPalette(p); showGroundControls(p.ground || null); symbolPaletteIn = paletteKey(p);
     }
     state.symbolGrid = Organica.loadLoomGrid(w.gridModel);
@@ -1103,7 +1108,7 @@ function mountSymbolBoard() {
   }
   // another Symbol, drawn from its snapshot with its own Palette
   const drawn = s => {
-    const w = s.work, p = w.palette && w.palette.own ? w.palette : (w.palette || elementPalette());
+    const w = s.work, p = w.palette && w.palette.own ? w.palette : (w.palette || slotPalette(elementPalette(), w.slotDefault));
     try {
       return symbolEntryThumbSVG({ gridModel: w.gridModel, cells: (w.cells || []).map(c => withPlacementDefaults({ ...c })), colors: p.colors, colorRule: p.colorRule, paperColor: p.paperColor,
         clipEnabled: w.clipEnabled, overlap: w.overlap, appearance: { ...getElementAppearance(), ground: p.ground || null } });
@@ -1196,6 +1201,7 @@ function mountSymbolBoard() {
     else {
       w.cells = (w.cells || []).map(() => emptySymbolCell());   // the edited Symbol's grid, every cell empty
       w.palette = null;   // the edited Element's Palette, until changed here
+      w.slotDefault = true;   // …with its contents in it (Dec 2, 2026)
     }
     const s = { id: newId(), name: nextName(), custom: false, work: w };
     state.symbols.push(s);
@@ -1301,6 +1307,7 @@ function mountSymbolBoard() {
   ctrl('board-variations').hidden = true;
   if (first.items.length) load({ ...first, apply: true });
   else {
+    state.symbolSlotDefault = true;   // a Project's first Symbol is new too (Dec 2, 2026)
     state.symbols = [{ id: newId(), name: 'Symbol 1', custom: false, work: workOf() }];
     state.activeSymbol = state.symbols[0].id;
     layout();

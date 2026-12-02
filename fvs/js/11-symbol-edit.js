@@ -522,6 +522,7 @@ function applyBound(B, i) {
   if (!c || c.locked || !o) return;
   if (B.colours) recolourSeed(c, o, B.colours.colors, B.colours.shades, i);
   else if (B.reset) { settleCell(c, o); delete c.colorsSet; }   // the reset drops the flag, also one set before this session (as one cell's)
+  else if (B.own) { settleCell(c, o); keepOwn(c, o); }   // Use their own colours (Dec 2, 2026)
   if (!B.fullSp && !Object.keys(B.tSp).length && !Object.keys(B.tApp).length) return;
   const whole = B.fullSp || (o.seedType !== B.last.sp.type ? B.last.sp : null);   // another shape than the panel's: it takes the panel's whole shape (as before)
   const sp = whole ? { ...clone(whole), ...clone(B.tSp) } : { ...(o.seedParams || {}), ...clone(B.tSp) };
@@ -624,6 +625,9 @@ export function syncCellPalette() {
   const btn = ctrl('btn-cell-palette-reset'), slot = state.colorRule && state.colorRule.contents === 'slot';
   btn.textContent = slot ? 'Use the Symbol’s colours' : nCells > 1 ? 'Use their own colours' : 'Use its own colours';
   btn.disabled = !cellColoursSet();
+  // with Keep own colours off, the other way too: the content's own colours, kept whatever the Symbol's Palette says
+  const own = ctrl('btn-cell-palette-own');
+  own.hidden = !slot; own.textContent = nCells > 1 ? 'Use their own colours' : 'Use its own colours';
 }
 // the session is over: the Palette section is the Symbol's again
 export function endCellPalette() {
@@ -648,6 +652,31 @@ function cellColoursSet() {
   const ix = E ? [...scopeTargets(E)] : X ? (X.cells || []) : [];
   return ix.some(i => state.symbolCells[i] && state.symbolCells[i].colorsSet);
 }
+// An Element cell's own colours: its library Element's (as it was dropped in), else what it holds; null = none (a plain seed)
+function ownOf(c) {
+  const e = c && c.elementName && ELEMENT_LIB.read()[c.elementName];
+  if (e && e.colors && e.colors.length) return { ownColors: e.colors.slice(), ownShades: e.inkShades ? clone(e.inkShades) : null, ownPaper: e.paperColor || null };
+  return c && c.ownColors && c.ownColors.length ? { ownColors: c.ownColors.slice(), ownShades: c.ownShades ? clone(c.ownShades) : null, ownPaper: c.ownPaper || null } : null;
+}
+const keepOwn = (c, o) => { const own = ownOf(o || c); if (own) Object.assign(c, own, { color: null, colorsSet: true }); };
+// Use its own colours (Diego, Dec 2, 2026 — a new content takes the Symbol's colours, this keeps its own): the cells keep
+// their Element's or Component's colours and shading, marked colorsSet so the Symbol's Palette leaves them
+ctrl('btn-cell-palette-own').addEventListener('click', () => {
+  const E = rt.symbolEdit, B = rt.symbolBind, R = rt.symbolRecolour;
+  if (E && E.kind === 'component') {
+    const e = LIBRARY.peek()[E.name];
+    if (e) { E.work.colors = (e.colors || []).slice(); E.work.inkShades = e.inkShades ? clone(e.inkShades) : undefined; E.work.paperColor = e.paperColor; }
+    E.coloured = false; const T = scopeTargets(E); E.origSet.forEach((v, i) => { v.set = T.has(i); });
+    retargetComponent(E);
+  } else if (E) {
+    E.coloured = false;
+    [E.index, ...scopeTargets(E)].forEach(i => { const c = state.symbolCells[i]; if (c && !c.locked) keepOwn(c, E.orig.get(i)); });
+  } else if (B || R) {
+    const S = B || R; S.colours = null; S.reset = false; S.own = true;
+    if (B) B.cells.forEach(i => applyBound(B, i)); else applyRecolour(R);
+  }
+  syncCellPalette(); renderSymbolCanvasOnly();
+});
 // Back to the colours the content came with: the cells' colours set here go, the Component's working copy takes its
 // library colours again
 ctrl('btn-cell-palette-reset').addEventListener('click', () => {
@@ -664,7 +693,7 @@ ctrl('btn-cell-palette-reset').addEventListener('click', () => {
     back(x, o); E.coloured = false;
     E.orig.forEach((v, i) => { if (i !== E.index && scopeTargets(E).has(i)) back(state.symbolCells[i], v); });
   } else if (B || R) {
-    const S = B || R; S.colours = null; S.reset = true;
+    const S = B || R; S.colours = null; S.reset = true; S.own = false;
     if (B) B.cells.forEach(i => applyBound(B, i)); else applyRecolour(R);
   }
   syncCellPalette(); renderSymbolCanvasOnly();
@@ -689,7 +718,9 @@ function applyRecolour(R) {
   R.cells.forEach(i => {
     const o = R.orig.get(i), c = state.symbolCells[i];
     if (!c || !o || o.locked) return;
-    if (!P) { state.symbolCells[i] = clone(o); if (R.reset) delete state.symbolCells[i].colorsSet; return; }
+    if (!P) { const x = state.symbolCells[i] = clone(o); if (R.reset) delete x.colorsSet;
+      if (R.own) { if (x.source === 'component') { delete x.colourway; x.colorsSet = true; } else if (x.source === 'seed') keepOwn(x, o); }
+      return; }
     if (c.source === 'component') {
       const e = LIBRARY.peek()[o.componentName]; if (!e) return;
       const cols = (e.colors || [P.colors[0]]).map((_, k) => P.colors[k % P.colors.length]), m = {};

@@ -43,6 +43,7 @@ const r = await P.ev(PRE + `
   check('+ saves the new version as another; the old one stays', green !== red && lib().includes(red) && lib().includes(green) && inkOf(green) === '#1d3b2a' && circle().saved, JSON.stringify(lib().map(n => n + '=' + inkOf(n))));
   [...document.querySelectorAll('.fvs-thumb-quicksave.saved')].find(b => /library/i.test(b.getAttribute('aria-label') || '')).click(); await w(300);
   check('✓ removes only its own version; + names the earlier one again', !lib().includes(green) && lib().includes(red) && /earlier version is saved as “/.test(circle().label), JSON.stringify([lib(), circle()]));
+  F.state.symbolSlotDefault = false;   // a Symbol from before Dec 2, 2026 (Keep own colours on): these cases are about it, and the Symbol following the Element's Palette
   F.setTier('symbol'); await w(500); F.railApply('component', red, 0); await w(200);
   const symInk = () => (F.buildSymbolSVG().match(/fill="(#c2462e|#1d3b2a)"/) || [])[1];
   const before = symInk(); F.setTier('component'); await w(300);

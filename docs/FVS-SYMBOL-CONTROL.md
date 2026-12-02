@@ -361,7 +361,7 @@ Diego (Dec 2, 2026), three stories:
 - **The colours go into the library, like a shape edit**: they follow the shape's path in every session (Element in
   context → `‹name› ′` on Done; Element cells selected → their copies; a Component → `‹name› ′` for the Apply to cells).
 - **A mixed selection gets one strip for all**, by slot: colour n in place of each cell's colour n.
-- O-116 later; O-118 as built (Keep own colours on by default).
+- O-116 later; O-118 as built that morning (Keep own colours on by default), amended the same day: new Symbols start off (§6).
 
 ### The design
 
@@ -398,3 +398,22 @@ celle e elements o components selezionati."* Built the same day (DS CONSULT + RE
   default clips (marked `clipByOverlap`); `clip: true` set by hand stays, and the note counts those cells. The reset gives
   those cells their Clip back (Diego, Dec 2, 2026: *Sì, rimetti il Clip*); Clip to cell pressed by hand drops the mark.
 - Test `scripts/test-fvs-symbol-overlap-selection.mjs` (17), in `test-fvs.sh` and the pre-commit hook.
+
+## 6. A new content takes the Symbol's colours; *Use its own colours* keeps its own (Dec 2, 2026)
+
+Diego: *"quando importo un nuovo contenuto devo poter scegliere che colore prendere: tutti quelli del symbol di default e
+quelli della element o component se voglio"* — answered *"Sì, fai 1, 2 e 3 col doppio clic"*:
+
+1. **A new Symbol starts with Keep own colours off** (amends O-118): `18-step-boards.js` marks every Symbol made from now
+   on (New symbol, a Project's first) `work.slotDefault`; the Palette it follows until changed on the Symbol step (the
+   edited Element's) takes `colorRule.contents: 'slot'` (`slotPalette`). Symbols saved before carry no mark and draw as
+   they did. `state.symbolSlotDefault` mirrors the edited Symbol's mark.
+2. **Use its own colours** (`#btn-cell-palette-own`; *Use their own colours* for several cells), in context, shown only
+   with Keep own colours off, under *Use the Symbol’s colours*: the cells keep their Element's colours, shading and Paper
+   (`ownOf`: the library Element's, else what the cell holds) or their Component's (its library colours), marked
+   `colorsSet`. An Element in context: the edited cell and Apply to's targets; several Element cells: each; a mixed
+   selection: Elements as above, Components their own entry.
+3. **On import nothing is asked**: a dropped content takes the Symbol's colours (and drops a `colorsSet` it carried); the
+   double press + the button keeps its own.
+
+Test `scripts/test-fvs-symbol-cell-colour.mjs` (40).

@@ -34,6 +34,7 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   F.patchCell(F.state.symbolCells[5], { source: 'seed', seedType: F.state.symbolCells[0].seedType });
   F.state.symbolClipEnabled = false; F.state.symbolOverlap.amount = 0;
   F.state.colors = ['#111111', '#777777']; F.buildPalette(); F.syncColorRuleUI(); F.renderSymbol(); await w(200);
+  { const k = q('chk-contents-own'); k.checked = true; k.dispatchEvent(new Event('change', { bubbles: true })); await w(150); }   // a new Symbol starts off (Dec 2, 2026); these cases start from Keep own colours on
   const C = F.state.symbolCells, svg0 = svg();
   check('no cell carries colorsSet before (byte-identical drawing)', C.every(c => !c.colorsSet), 'set');
 
@@ -114,12 +115,28 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   check('two cells with an old flag: the reset is offered', !!F.symbolBind && vis(q('btn-cell-palette-reset')) && !q('btn-cell-palette-reset').disabled, !!F.symbolBind + ' ' + q('btn-cell-palette-reset').disabled);
   q('btn-cell-palette-reset').click(); await w(150);
   check('…clicked: neither keeps the flag, both take the Symbol\\'s Palette', !C[0].colorsSet && !C[1].colorsSet && lc(F.buildSymbolItems().find(x => x.index === 1).inks)[0] === '#111111', [C[0].colorsSet, C[1].colorsSet].join());
+  // Use their own colours (Diego, Dec 2, 2026): with Keep own colours off, the cells keep their Element's colours
+  check('with Keep own colours off the other way shows: Use their own colours', vis(q('btn-cell-palette-own')) && q('btn-cell-palette-own').textContent === 'Use their own colours', q('btn-cell-palette-own').textContent);
+  q('btn-cell-palette-own').click(); await w(150);
+  const it1 = F.buildSymbolItems().find(x => x.index === 1);
+  check('…clicked: both cells keep the Element\\'s own colours (colorsSet), not the Symbol\\'s', C[0].colorsSet && C[1].colorsSet && lc(it1.inks).join() === lc(E3).join(), JSON.stringify(it1.inks));
+  F.unbindSelection(); F.state.symbolSelection = new Set(); await w(100);
+  // …and on a Component in context
+  delete C[2].colorsSet; delete C[2].colourway;
+  F.state.symbolSelection = new Set([2]); F.symbolDoublePress(2); await w(300);
+  q('btn-cell-palette-own').click(); await w(200);
+  const own2 = lc((F.LIBRARY.peek()[C[2].componentName] || {}).colors);
+  check('…a Component in context keeps its own colours too', C[2].colorsSet === true && lc(F.buildSymbolItems().find(x => x.index === 2).nestedColors)[0] === own2[0] && own2[0] !== '#111111', JSON.stringify(F.buildSymbolItems().find(x => x.index === 2).nestedColors));
+  q('btn-symbol-edit-done').click(); await w(150);
   F.unbindSelection(); F.state.symbolSelection = new Set(); await w(100);
   sw.checked = true; sw.dispatchEvent(new Event('change', { bubbles: true })); await w(150);
   // a new content dropped on a cell coloured here: the flag goes with the old content (Diego, Dec 2, 2026)
   C[3].colorsSet = true; F.patchCell(C[3], F.railPatch('element', EN));
   C[4].colorsSet = true; F.patchCell(C[4], F.railPatch('component', CN));
   check('an Element or a Component dropped on a cell coloured here: the cell follows the Symbol again', !C[3].colorsSet && !C[4].colorsSet, [C[3].colorsSet, C[4].colorsSet].join());
+  // a new Symbol starts with its contents in the Symbol's Palette (Keep own colours off — Diego, Dec 2, 2026)
+  q('btn-board-new-symbol').click(); await w(700);
+  check('New symbol: Keep own colours starts off (the Symbol\\'s colours)', F.state.colorRule.contents === 'slot' && !q('chk-contents-own').checked && F.state.symbolSlotDefault === true, JSON.stringify(F.state.colorRule));
   // elsewhere the section hides
   F.setTier('element'); await w(400);
   check('the section hides on the Element step', !q('panel').classList.contains('is-cell-colours'), 'shown');

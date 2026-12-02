@@ -66,6 +66,7 @@ for (const [name, setup] of Object.entries(CASES)) {
       st.libraryAfterEdit = await hist(F.componentThumbSVG(${JSON.stringify(NM)}));
       // into a Symbol: one cell, Stretch
       F.setTier('symbol'); await w(600);
+      { const k = document.getElementById('chk-contents-own'); if (!k.checked) { k.checked = true; k.dispatchEvent(new Event('change', { bubbles: true })); } }   // these cases are about Keep own colours on (a new Symbol starts off since Dec 2, 2026)
       F.state.symbolCells.forEach((c, i) => { if (i) c.source = 'empty'; });
       F.railApply('component', ${JSON.stringify(NM)}, 0); await w(300);
       const sv = F.buildSymbolSVG(), host = document.createElement('div'); host.style.cssText = 'position:absolute;left:0;top:0'; host.innerHTML = sv; document.body.appendChild(host);
@@ -85,7 +86,7 @@ for (const symRule of ['element', 'own']) {
     palette(['#c2462e', '#1d3b2a'], '#f4efe4'); F.showGroundControls({ patType: 'lines', patSpacing: 6, patWeight: 1.5, patAngle: 45, ink: 1 }); F.onAppearanceChange(); await w(200);
     const name = F.saveElementVariant(0, false, false, '0°', 'QA element ' + ${JSON.stringify(symRule)});
     palette(['#3355ff', '#ff00aa'], '#ffffff'); F.showGroundControls(null); F.onAppearanceChange();
-    F.setTier('symbol'); await w(600); rule(${JSON.stringify(symRule)}); await w(100);
+    F.setTier('symbol'); await w(600); { const k = document.getElementById('chk-contents-own'); if (!k.checked) { k.checked = true; k.dispatchEvent(new Event('change', { bubbles: true })); } }   // these cases are about Keep own colours on (a new Symbol starts off since Dec 2, 2026) rule(${JSON.stringify(symRule)}); await w(100);
     F.railApply('element', name, 0); await w(300);
     const host = document.createElement('div'); host.innerHTML = F.buildSymbolSVG(); const svg = host.innerHTML;
     const g = host.querySelector('[data-cell-index="0"]');
