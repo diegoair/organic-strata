@@ -11,6 +11,8 @@ function check(label, ok, detail) { if (!ok) failed++; console.log((ok ? '  ok  
 const hex = PALETTE[0], square = [[[20, 20], [80, 20], [80, 80], [20, 80]]];
 const base = (extra) => Object.assign(JSON.parse(JSON.stringify(S.defs(hex, pctx).speckle)), { light: 0, falloff: 50, amount: 90 }, extra || {});
 const out = base({ place: 'outside', reach: 40 });
+// the cast starts under the shape on its shadow side (Dec 2, 2026): marks within this band of the outline, no deeper
+const BAND = 1.5 * Math.max(out.speck || 2, 2) + Math.max(out.speck || 2, 2);
 
 // Place
 check('castOf: Inside (absent) casts nothing', S.castOf(base()) === null && S.shadesInside(base()));
@@ -34,11 +36,11 @@ check('castOf: no shadow, no cast', S.castOf(Object.assign({}, out, { shadow: fa
   let inside = 0, beyond = 0, n = 0;
   (R ? R.plates : []).forEach(p => String(p.d).replace(/M(-?[\d.]+) (-?[\d.]+)/g, (m, x, y) => {
     const X = R.box.x + +x, Y = R.box.y + +y; n++;
-    if (X > 20.01 && X < 79.99 && Y > 20.01 && Y < 79.99) inside++;
+    if (X > 20.01 && X < 79.99 && Y > 20.01 && Y < 79.99 - BAND) inside++;   // under the shape, deeper than the contact band
     if (Y > 80 + reach + 2) beyond++;
     return m;
   }));
-  check('plates: no mark under the shape', n > 0 && inside === 0, n + ' marks, ' + inside + ' inside');
+  check('plates: no mark under the shape past the contact band (the cast starts under its shadow-side edge)', n > 0 && inside === 0, n + ' marks, ' + inside + ' inside');
   check('plates: no mark past reach', beyond === 0, beyond + ' beyond');
   check('plates: cached', S.castPlates(out, hex, square, { ctx: pctx }) === R);
   const far = S.castPlates(Object.assign({}, out, { reach: 80 }), hex, square, { ctx: pctx });
@@ -72,11 +74,11 @@ check('castOf: no shadow, no cast', S.castOf(Object.assign({}, out, { shadow: fa
   let onRing = 0, inHole = 0;
   R.plates.forEach(p => String(p.d).replace(/M(-?[\d.]+) (-?[\d.]+)/g, (m, x, y) => {
     const X = R.box.x + +x + 0.5, Y = R.box.y + +y + 0.5, d = Math.hypot(X - 50, Y - 50);
-    if (d > 21.5 && d < 38.5) onRing++;
+    if (d > 20 + BAND && d < 40 - BAND) onRing++;   // on the ring, past the contact bands of its two outlines
     if (d < 18) inHole++;
     return m;
   }));
-  check('ring: no mark on the ring', onRing === 0, onRing + ' on the ring');
+  check('ring: no mark on the ring past the contact bands', onRing === 0, onRing + ' on the ring');
   check('ring: the cast reaches into the hole', inHole > 0, inHole + ' in the hole');
 }
 

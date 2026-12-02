@@ -764,8 +764,17 @@
     let out = null;
     if (G) {
       const g = Object.assign({}, def, { type: 'flat', dist: 'light', stops: [hex].concat(def.stops.slice(1)), colourAt: 0 });
-      const dist = castDistance(polys, castDir(def.light)), bend = Math.pow(4, (def.falloff - 50) / 50), bx = G.box.x, by = G.box.y;
-      const weight = (x, y) => Math.pow(clamp(1 - dist(bx + x, by + y) / reach, 0, 1), bend);
+      const v = castDir(def.light), dist = castDistance(polys, v), bend = Math.pow(4, (def.falloff - 50) / 50), bx = G.box.x, by = G.box.y;
+      // The cast starts UNDER the shape (Diego, Dec 2, 2026: "l'ombra outside deve partire da quel pixel lasciato libero
+      // se non da un pixel sotto la figura"): a texture cell whose centre is just inside the outline, on the shadow side,
+      // is full shadow — else the half of it outside the shape stayed paper, a dotted line along the edge. A band of
+      // 1.5 cells; the shape is painted over it.
+      const band = 1.5 * Math.max(shadowGrid(def), Organica.shadeMarks && Organica.shadeMarks.has(def.specks) ? Organica.shadeMarks.minSize(def.specks) : 0, def.speck || 0);
+      const weight = (x, y) => {
+        const X = bx + x, Y = by + y, d = dist(X, Y);
+        if (d === Infinity && isFinite(dist(X + v[0] * band, Y + v[1] * band))) return 1;   // just under the shape, at the contact
+        return Math.pow(clamp(1 - d / reach, 0, 1), bend);
+      };
       const pl = gradPlates(g, G.box.w, G.box.h, Object.assign({}, ctx, { weight: weight }));
       out = Object.assign(G, { plates: pl.filter((p, i) => i > 0 && !p.paper && p.d) });
     }
