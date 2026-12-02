@@ -786,8 +786,9 @@ cells are made by hand the Symbol way:
   (or the selection); **Delete** empties the picked cells (`cell.empty` — nothing drawn, still selectable).
 - **Cell properties** (after Grid, shown only in Edit — trimmed Oct 14, 2026 by Diego): **Edit shape…** (opens the
   Element panel limited to what is inside the layers — each layer, its place and look, the Shape picker and the
-  shape's own controls; no Split / Divide into parts, no colours or Palette, no layer added / removed / role, no
-  Element-wide place: those are the Element step's, or a new Element — Diego, Oct 14, 2026; `.is-ce-shaping` in
+  shape's own controls; the Layers whole since Dec 2, 2026 (Diego: add, delete, colour, role, group — a click on a layer
+  button reaches the picked cells as any edit); no Split / Divide into parts, no Palette, no Element-wide place: those
+  are the Element step's, or a new Element — Diego, Oct 14, 2026; `.is-ce-shaping` in
   fvs.css; every edit goes to the picked cells; a click on a cell comes back) · **Default** (the
   Component's own Element) · **Rotation** (a slider, −180…180°, as the Element's) · **Flip** (two toggles: horizontal,
   vertical) · **Scale** (always — it scales a Fixed size too) · **Size** (Fixed size) · **Cover axis** (Cover) ·
@@ -1475,8 +1476,12 @@ Plan and owner decisions: [`FVS-IN-CONTEXT.md`](FVS-IN-CONTEXT.md). Code: `fvs/j
   when the selection is no longer that, the in-context mode opens, or the step changes (`unbindSelection`, also from
   `setTier`). The Look group's Style rows hide meanwhile (the Element panel's own Style shows).
 - **Colours in context** (Diego, Dec 2, 2026 — O-117; `docs/FVS-SYMBOL-CONTROL.md` §4): every in-context session shows
-  a **Palette** section (`#cell-palette`, under the state line and Apply to): a second `Organica.paletteKit.strip` on its
-  own hosts, the content's colours (their number fixed), each with its Gradient + Shadow (the kit's editor, *Use on every
+  the **Palette** section where the Element step has it (Diego, Dec 2, 2026: *"la colonna di destra deve essere identica a
+  quella di element"* — only the edit's own controls, the state line and Apply to, on top; the Layers whole, as on the
+  Element step): `#palette-section`'s strip (`#fvs-palette`) and `#fvs-shade` take the cell's options while the session
+  lasts (`#panel.is-cell-colours`; `endCellPalette` → `buildPalette`; a rebuild meanwhile stays the cell's), Colour by and
+  Paper (the Symbol's) step back; a layer added there takes its new colour in the content, never the Symbol's Palette
+  (`hooks.layerInkInContext`, 07-library `addLayer`). It shows the content's colours (their number fixed), each with its Gradient + Shadow (the kit's editor, *Use on every
   colour*, *Save as palette…*). The colours go where the shape goes: an Element in context → its cell (+ Apply to) and,
   on Done, the library (`‹name› ′`, with its shading — `keepInLibrary` swaps the inks, shades and Paper around the save);
   Element cells selected → their own copies, by slot; a Component → its working copy (`E.work.colors / inkShades`), kept

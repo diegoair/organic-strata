@@ -598,15 +598,6 @@
         </div>
       </div>
     </div>
-    <!-- The colours of what the cells hold (Diego, Dec 2, 2026 — O-117; design-system CONSULT): a second Palette strip on the
-         content being edited (11-symbol-edit.js syncCellPalette), its colours with their Gradient + Shadow -->
-    <div class="panel-section" id="cell-palette" hidden>
-      <h3>Palette <span class="hint" id="cell-palette-hint"></span></h3>
-      <p class="panel-note" id="cell-palette-note" hidden></p>
-      <div id="cell-palette-strip" class="rmx-palette"></div>
-      <div id="cell-palette-shade"></div>
-      <button type="button" class="mini-btn" id="btn-cell-palette-reset" style="width:100%">Use its own colours</button>
-    </div>
     <div class="panel-section" id="sce-cell-section" hidden>
       <h3>Cell properties</h3>
       <div id="sce-cell-empty" class="org-empty">No cell selected.</div>
@@ -1825,9 +1816,14 @@
 
     </div>
 
-    <div class="panel-section">
-      <h3>Palette <span class="hint" id="palette-symbol-hint" hidden>Symbol’s own</span></h3>
+    <!-- In a Symbol cell edited in context (Dec 2, 2026 — O-117; Diego: "la colonna di destra deve essere identica a quella di
+         element"): the strip shows what the cell holds (11-symbol-edit.js syncCellPalette, #panel.is-cell-colours) — its
+         colours with their Gradient + Shadow below (#fvs-shade); Colour by and Paper stay the Symbol's and step back -->
+    <div class="panel-section" id="palette-section">
+      <h3>Palette <span class="hint" id="palette-symbol-hint" hidden>Symbol’s own</span><span class="hint" id="cell-palette-hint"></span></h3>
       <div id="fvs-palette" class="rmx-palette"></div>
+      <p class="panel-note" id="cell-palette-note" hidden></p>
+      <button type="button" class="mini-btn" id="btn-cell-palette-reset" style="width:100%">Use its own colours</button>
       <label class="check-row org-switch" id="row-contents-own" hidden title="Off: every Element and Component takes the Symbol’s Palette by slot (colour 1 takes colour 1, colour 2 takes colour 2…) and its Paper."><input type="checkbox" id="chk-contents-own" checked><span>Keep own colours</span></label>
       <div class="ctrl-row">
         <span class="ctrl-label">Colour by</span>

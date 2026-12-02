@@ -16,7 +16,7 @@
 // the old one draws it; other Symbols keep the original.
 // An ES module of fvs/js/main.js (app.js). Map docs/FVS.md §11.
 import { rt } from './rt.js';
-import { cellInk, cellInks, cellOwnInks, live, state } from './engine/00-core.js';
+import { PALETTE_MAX, cellInk, cellInks, cellOwnInks, live, state } from './engine/00-core.js';
 import { SEED_ICONS, seedForSnapshot } from './engine/02-seed-ui.js';
 import { ELEMENT_LIB, buildComponentItems, getElementAppearance } from './engine/04-appearance.js';
 import { LIBRARY, setEditComponent } from './engine/07-library.js';
@@ -24,7 +24,7 @@ import { getSymbolGrid, symbolFrame } from './engine/08-symbol-grid.js';
 import { buildSymbolItems, symbolSpanLayout } from './engine/09-symbol-render.js';
 import { patchCell } from './engine/11-symbol-ui.js';
 import { componentUsage, elementInLivePaper } from './engine/15-export-library-view.js';
-import { ctrl } from './00-core.js';
+import { buildPalette, ctrl, syncShadeEditor } from './00-core.js';
 import { applyAppearanceToUI, saveElementVariant } from './04-appearance.js';
 import { applyElementSnapshot, applySeedToPanel } from './07-library.js';
 import { bindCellProps, cellPropsHTML, renderCellPropertiesPanel, renderSymbol, renderSymbolCanvasOnly, syncCellProps } from './11-symbol-ui.js';
@@ -209,6 +209,10 @@ function liveBind(e) {
 }
 ctrl('panel').addEventListener('input', liveBind);
 ctrl('panel').addEventListener('change', liveBind);
+// the Layers' buttons (add, delete, duplicate, hide, role, colour, group) change the Element with a click: once their own
+// handler has run, the cell takes it as for any other edit
+export const layerClick = e => !!e.target.closest('#btn-layer-add, #layer-ink-pop button, [data-layer-act]:not([data-layer-act="select"])');
+ctrl('panel').addEventListener('click', e => { if (layerClick(e)) setTimeout(() => liveBind({ target: ctrl('layers-section') }), 0); });
 
 // The Element as edited, into the Element library: the entry this cell's last edit made (when no Paper uses it), else a
 // new one — the Element it came from + ′ (saveElementVariant adds ′ to a taken name), or "‹shape› ‹time›".
@@ -255,7 +259,7 @@ export function exitSymbolEdit(opts) {
   applyAppearanceToUI(E.before.app);
   rt.symbolEdit = null;
   blocks('element').forEach(b => b.classList.remove('active', 'is-ce-shaping'));
-  ctrl('sce-cell-section').hidden = true; ctrl('cell-palette').hidden = true;
+  ctrl('sce-cell-section').hidden = true; endCellPalette();
   if (state.activeTier === 'symbol') {
     blocks('symbol').forEach(b => b.classList.add('active'));
     ctrl('fb-symbol-actions').hidden = false;
@@ -501,7 +505,7 @@ export function unbindSelection() {
   applyAppearanceToUI(B.before.app);
   blocks('element').forEach(b => b.classList.remove('active', 'is-ce-shaping'));
   ctrl('symbol-edit-state-section').hidden = true; ctrl('symbol-edit-state').textContent = '';
-  ctrl('cell-palette').hidden = true; ctrl('row-edit-scope').hidden = true;
+  endCellPalette(); ctrl('row-edit-scope').hidden = true;
 }
 function bindEdit() {
   const B = rt.symbolBind, now = snapPanel(), dSp = diffKeys(B.last.sp, now.sp), dApp = diffKeys(B.last.app, now.app);
@@ -576,11 +580,13 @@ function cellPalTarget() {
   };
 }
 export function syncCellPalette() {
-  const wrap = ctrl('cell-palette'), T = cellPalTarget();
-  if (!T || !Organica.paletteKit || state.activeTier !== 'symbol') { wrap.hidden = true; return; }
+  // the Palette section, where the Element step has it (Diego, Dec 2, 2026: the column identical to the Element's): its
+  // strip and Gradient + Shadow take what the cell holds while a session lasts; endCellPalette gives them back
+  const T = cellPalTarget();
+  if (!T || !Organica.paletteKit || state.activeTier !== 'symbol') { endCellPalette(); return; }
   const n = Math.max(1, T.get().colors.length);
-  wrap.hidden = false;
-  cellKit = Organica.paletteKit.strip(ctrl('cell-palette-strip'), ctrl('cell-palette-shade'), {
+  ctrl('panel').classList.add('is-cell-colours');
+  cellKit = Organica.paletteKit.strip(ctrl('fvs-palette'), ctrl('fvs-shade'), {
     tool: 'Organic Visual System', min: n, max: n, pickInto: 'active',
     get: () => { const t = cellPalTarget(); return t ? t.get() : { colors: [], shades: {} }; },
     paper: () => (state.paperColor && state.paperColor !== 'none' ? state.paperColor : '#ffffff'),
@@ -599,6 +605,22 @@ export function syncCellPalette() {
   btn.textContent = slot ? 'Use the Symbol’s colours' : nCells > 1 ? 'Use their own colours' : 'Use its own colours';
   btn.disabled = !cellColoursSet();
 }
+// the session is over: the Palette section is the Symbol's again
+export function endCellPalette() {
+  if (!ctrl('panel').classList.contains('is-cell-colours')) return;
+  ctrl('panel').classList.remove('is-cell-colours');
+  ctrl('cell-palette-note').hidden = true; ctrl('cell-palette-hint').textContent = '';
+  cellKit = null;
+  buildPalette(); syncShadeEditor();
+}
+// a layer added in context takes a new colour in what the cell holds, not in the Symbol's Palette (07-library addLayer)
+provide({ layerInkInContext: () => (slot, hex) => {
+  const E = rt.symbolEdit, B = rt.symbolBind, T = cellPalTarget();
+  if (!T || !(E || B)) return false;
+  const cols = T.get().colors.slice();
+  if (cols.length <= slot && cols.length < PALETTE_MAX) { cols.push(hex); T.set({ colors: cols }); syncCellPalette(); }
+  return true;
+} });
 // colours set here on any of the session's cells (the reset shows then)
 function cellColoursSet() {
   const E = rt.symbolEdit, X = scopeSession$() || rt.symbolRecolour;
@@ -682,7 +704,7 @@ function endRecolour() {
       Organica.notice(`Saved to the Library as ${names.join(', ')}`, { kind: 'info' });
     }
   }
-  ctrl('cell-palette').hidden = true;
+  endCellPalette();
   ctrl('symbol-edit-state-section').hidden = true; ctrl('symbol-edit-state').textContent = '';
 }
 provide({ syncCellPalette: () => syncCellPalette });

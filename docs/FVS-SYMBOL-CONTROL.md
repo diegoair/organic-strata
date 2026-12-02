@@ -365,7 +365,10 @@ Diego (Dec 2, 2026), three stories:
 
 ### The design
 
-- `#cell-palette` (title *Palette*, hint = the content's name or *‹n› cells*), a second `Organica.paletteKit.strip`
+- *Amended the same day (Diego: the column identical to the Element step's)*: no section of its own — the Palette section
+  (`#palette-section`) shows the content's colours where the Element step has it, after Layers · Shape · Look & place;
+  Colour by and Paper (the Symbol's) step back; the Layers are whole in context and in Component Edit's Edit shape….
+- (first build) `#cell-palette` (title *Palette*, hint = the content's name or *‹n› cells*), a second `Organica.paletteKit.strip`
   with `min = max` = the content's number of colours; it replaces the old `#cell-shade` (ink 1 only).
 - `cell.colorsSet: true` on every cell coloured here — it wins over Colour by and Keep own colours; listed in
   `CONTENT_FIELDS`, so copy / paste / Zones keep it.

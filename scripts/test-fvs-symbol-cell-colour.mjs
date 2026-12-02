@@ -13,7 +13,7 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   const rows = [], check = (n, ok, got) => rows.push((ok ? '✓ ' : '✗ ') + n + (ok ? '' : ' — ' + got));
   const lc = a => (a || []).map(x => String(x).toLowerCase());
   const svg = () => F.buildSymbolSVG().replace(/<metadata>[^<]*<.metadata>/, '');
-  const strip = () => q('cell-palette-strip').__paletteKit;
+  const strip = () => q('fvs-palette').__paletteKit;
   const pick = async (k, hex) => { strip().sw.setColor(k, hex); await w(120); };
   const E3 = ['#e01010', '#10a010', '#1010e0'];
   // a saved Element (three inks) and a saved Component
@@ -39,8 +39,18 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
 
   // 1 · an Element in context: its colours, This cell only
   F.state.symbolSelection = new Set([0]); F.symbolDoublePress(0); await w(250);
-  check('an Element in context shows its Palette strip with its own three colours', !q('cell-palette').hidden && strip() && strip().o.get().colors.length === 3, q('cell-palette').hidden + ' ' + JSON.stringify(strip() && strip().o.get().colors));
+  check('an Element in context shows its Palette strip with its own three colours', q('panel').classList.contains('is-cell-colours') && strip() && strip().o.get().colors.length === 3, !q('panel').classList.contains('is-cell-colours') + ' ' + JSON.stringify(strip() && strip().o.get().colors));
   check('…titled with the Element\\'s name', q('cell-palette-hint').textContent === EN, q('cell-palette-hint').textContent);
+  const vis = el => !!el && el.getClientRects().length > 0;
+  const secs = [...q('panel').querySelectorAll('.panel-section')].filter(vis).map(x => (x.querySelector('h3') || {}).textContent || '').map(t => t.trim().split(/\\s/)[0]);
+  const at = t => secs.indexOf(t);
+  check('the column is the Element step\\'s: Layers, Shape, Look, then Palette (and Gradient, Shadow) — only the edit line on top', at('Layers') > -1 && at('Layers') < at('Shape') && at('Shape') < at('Look') && at('Look') < at('Palette') && at('Palette') < at('Gradient'), JSON.stringify(secs));
+  check('…the Layers whole: Add layer shows', vis(q('btn-layer-add')), 'hidden');
+  check('…Colour by and Paper (the Symbol\\'s) step back', !vis(q('sel-color-rule')) && !vis(q('sw-paper')), 'shown');
+  const nL = () => { const L = (C[0].seedParams || {}).layers; return Array.isArray(L) ? L.length : L && L.items ? L.items.length : 0; }, l0 = nL();
+  q('btn-layer-add').click(); await w(200);
+  check('Add layer in context adds a layer to the cell\\'s Element', nL() === Math.max(l0, 1) + 1 && nL() > 1, l0 + ' → ' + nL());
+  check('…and never a colour to the Symbol\\'s Palette', F.state.colors.length === 2, JSON.stringify(F.state.colors));
   await pick(1, '#00aa00');
   check('a colour changed goes to the edited cell (colour 2), colorsSet', lc(C[0].ownColors)[1] === '#00aa00' && C[0].colorsSet === true, JSON.stringify(C[0].ownColors));
   check('…and to no other cell (This cell)', lc(C[1].ownColors)[1] === E3[1] && !C[1].colorsSet, JSON.stringify(C[1].ownColors));
@@ -55,6 +65,7 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   check('…back to This cell: it is as it was', lc(C[1].ownColors)[1] === E3[1] && !C[1].colorsSet, JSON.stringify(C[1].ownColors));
   const libN = Object.keys(F.ELEMENT_LIB.read()).length;
   q('btn-symbol-edit-done').click(); await w(200);
+  check('after Done the Palette strip is the Symbol\\'s again (Colour by back)', lc(strip().o.get().colors).join() === '#111111,#777777' && !q('panel').classList.contains('is-cell-colours') && vis(q('sel-color-rule')), JSON.stringify(strip().o.get().colors));
   const ent = F.ELEMENT_LIB.read()[C[0].elementName];
   check('Done keeps it in the library as a new Element, with the colours and the Shadow', Object.keys(F.ELEMENT_LIB.read()).length === libN + 1 && ent && lc(ent.colors)[1] === '#00aa00' && ent.inkShades && ent.inkShades['#00aa00'], C[0].elementName + ' ' + JSON.stringify(ent && ent.colors));
   check('…the original Element is unchanged', lc(F.ELEMENT_LIB.read()[EN].colors)[1] === E3[1], JSON.stringify(F.ELEMENT_LIB.read()[EN].colors));
@@ -62,7 +73,7 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
 
   // 2 · a Component, two of its three cells selected
   F.state.symbolSelection = new Set([2, 3]); F.symbolDoublePress(2); await w(300);
-  check('two cells of a Component: the strip shows its colours', !q('cell-palette').hidden && JSON.stringify(lc(strip().o.get().colors)) === JSON.stringify(lc(CE.colors)), JSON.stringify(strip() && strip().o.get().colors));
+  check('two cells of a Component: the strip shows its colours', q('panel').classList.contains('is-cell-colours') && JSON.stringify(lc(strip().o.get().colors)) === JSON.stringify(lc(CE.colors)), JSON.stringify(strip() && strip().o.get().colors));
   await pick(0, '#ff8800');
   F.state.symbolSelection = new Set(); F.renderCellPropertiesPanel(); await w(250);
   const nn = C[2].componentName, ne = F.LIBRARY.peek()[nn];
@@ -72,7 +83,7 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
 
   // 3 · a mixed selection: an Element cell, a Component cell, a plain seed
   F.state.symbolSelection = new Set([1, 4, 5]); F.symbolDoublePress(1); await w(300);
-  check('a mixed selection opens one strip for all', !!F.symbolRecolour && !q('cell-palette').hidden && /3 cells · colours/.test(q('symbol-edit-state').textContent), q('symbol-edit-state').textContent);
+  check('a mixed selection opens one strip for all', !!F.symbolRecolour && q('panel').classList.contains('is-cell-colours') && /3 cells · colours/.test(q('symbol-edit-state').textContent), q('symbol-edit-state').textContent);
   await pick(0, '#123456');
   const it4 = () => F.buildSymbolItems().find(x => x.index === 4);
   check('…every cell takes colour 1 by slot (Element, Component, plain seed)', lc(C[1].ownColors)[0] === '#123456' && lc(C[5].ownColors)[0] === '#123456' && lc(it4().nestedColors)[0] === '#123456', JSON.stringify([C[1].ownColors, C[5].ownColors, it4().nestedColors]));
@@ -96,7 +107,7 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   sw.checked = true; sw.dispatchEvent(new Event('change', { bubbles: true })); await w(150);
   // elsewhere the section hides
   F.setTier('element'); await w(400);
-  check('the section hides on the Element step', q('cell-palette').hidden, 'shown');
+  check('the section hides on the Element step', !q('panel').classList.contains('is-cell-colours'), 'shown');
   return rows;`);
 const errs = P.errors.filter(e => !/supabase|Failed to fetch|net::/i.test(String(e)));
 if (errs.length) rows.push('✗ page errors — ' + errs.slice(0, 3).join(' | '));

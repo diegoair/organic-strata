@@ -381,7 +381,9 @@ export function addLayer() {
   if (base.type === 'segment' && L.items[L.active].roundedBeforeSegment != null) look.rounded = L.items[L.active].roundedBeforeSegment;
   L.items.push({ id: newLayerId(), role: 'fill', ink: slot, place: { mx: 0, my: 0, scale: NEW_LAYER_SCALE, rotate: 0 }, seed, look });
   // Above/below is only visible with different colours: make sure the Palette has one for this layer.
-  if (state.colors.length <= slot && state.colors.length < PALETTE_MAX) {
+  // in a Symbol cell edited in context the colour goes to what the cell holds, not to the Symbol's Palette (11-symbol-edit)
+  if (hooks.layerInkInContext && hooks.layerInkInContext(slot, hexKey(LAYER_NEW_INKS[(slot - 1) % LAYER_NEW_INKS.length]))) { /* taken */ }
+  else if (state.colors.length <= slot && state.colors.length < PALETTE_MAX) {
     state.colors = state.colors.concat(hexKey(LAYER_NEW_INKS[(slot - 1) % LAYER_NEW_INKS.length]));
     buildPalette(); syncColorRuleUI();
   }

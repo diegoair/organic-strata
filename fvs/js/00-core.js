@@ -83,6 +83,8 @@ function colourChanged() {
   refreshColourViews();
 }
 export function buildPalette() {
+  // a Symbol cell edited in context holds the strip (11-symbol-edit, Dec 2, 2026): a rebuild meanwhile (Undo, a layer…) is its
+  if (ctrl('panel').classList.contains('is-cell-colours') && hooks.syncCellPalette) return hooks.syncCellPalette();
   paletteKit = Organica.paletteKit.strip(ctrl('fvs-palette'), ctrl('fvs-shade'), {
     tool: 'Organic Visual System',   // the tool's visible name (was Flexible Visual System until Nov 25, 2026): Save as palette… proposes "‹name› · ‹tool›"
     max: PALETTE_MAX,

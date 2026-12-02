@@ -533,6 +533,9 @@ ctrl('btn-component-edit-save').addEventListener('click', saveComponentEditAsNew
 // its usual job), so no individual Seed slider needs touching.
 ctrl('panel').addEventListener('input', componentEditLiveBind);
 ctrl('panel').addEventListener('change', componentEditLiveBind);
+// the Layers' buttons in Edit shape… (Diego, Dec 2, 2026 — the Layers whole, as on the Element step): a click, once its
+// handler has run
+ctrl('panel').addEventListener('click', e => { if (e.target.closest('#btn-layer-add, #layer-ink-pop button, [data-layer-act]:not([data-layer-act="select"])')) setTimeout(() => componentEditLiveBind({ target: ctrl('layers-section') }), 0); });
 export function componentEditLiveBind(e) {
   if (!state.componentEditMode || !ceShaping() || !rt.cePicked.size) return;
   if (!e.target.closest('.tier-block[data-tier="element"]')) return;

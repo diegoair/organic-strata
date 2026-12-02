@@ -114,7 +114,7 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   await openComp();
   check('two cells of it selected, a double press opens its panel on them, no dim and no Done', editing() && S().kind === 'component' && S().soft && !q('symbol-frame').classList.contains('is-cell-editing') && q('fb-symbol-edit-actions').hidden, JSON.stringify(S() && [S().kind, S().soft]));
   check('…its cells take clicks on the sheet', q('symbol-frame').querySelectorAll('.sce-inner').length === 4, q('symbol-frame').querySelectorAll('.sce-inner').length);
-  check('…the Symbol\\'s Palette and shading wait', getComputedStyle(q('fvs-shade')).display === 'none', getComputedStyle(q('fvs-shade')).display);
+  check('…the Palette and its shading show the Component\\'s colours, not the Symbol\\'s (Dec 2, 2026)', q('panel').classList.contains('is-cell-colours') && getComputedStyle(q('fvs-shade')).display !== 'none' && q('sel-color-rule').getClientRects().length === 0, getComputedStyle(q('fvs-shade')).display);
   await pressInner(0);
   check('a press on one of its cells picks it: its Cell properties and, below, the Element panel on its shape (Dec 1, 2026)', [...S().picked].join() === '0' && !q('sce-cell-props').hidden && S().shaping && document.querySelector('.tier-block[data-tier="element"]').classList.contains('is-ce-shaping') && q('sce-btn-cellprop-editshape').hidden, [[...S().picked].join(), S().shaping].join(' / '));
   const fh0 = !!S().work.component.cells[0].flipH;
@@ -181,10 +181,10 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   check('an edit reaches every selected cell, and only what was touched', C3[0].ownAppearance.scale === C3[1].ownAppearance.scale && C3[0].seedParams.arcSweep === 160 && C3[1].seedParams.arcSweep === 120, JSON.stringify([C3[0].ownAppearance.scale, C3[1].ownAppearance.scale, C3[0].seedParams.arcSweep, C3[1].seedParams.arcSweep]));
   set('rg-arc-sweep', 210); await w(80);
   check('…Sweep on both', C3[0].seedParams.arcSweep === 210 && C3[1].seedParams.arcSweep === 210, [C3[0].seedParams.arcSweep, C3[1].seedParams.arcSweep].join(' / '));
-  check('…the cells\\' Palette (colours, Gradient + Shadow) shows', !q('cell-palette').hidden && q('cell-palette-strip').children.length > 0, 'hidden');
+  check('…the cells\\' Palette (colours, Gradient + Shadow) shows', q('panel').classList.contains('is-cell-colours') && q('fvs-palette').children.length > 0, 'hidden');
   check('…nothing went to the library', lib().length === n0 + 2, lib().length);
   F.state.symbolSelection = new Set([2]); F.renderCellPropertiesPanel(); await w(80);
-  check('an empty cell selected: the panel is the Element step\\'s Element again', !F.symbolBind && F.seedForSnapshot().arcSweep === sweepEl && q('cell-palette').hidden, String(F.seedForSnapshot().arcSweep));
+  check('an empty cell selected: the panel is the Element step\\'s Element again', !F.symbolBind && F.seedForSnapshot().arcSweep === sweepEl && !q('panel').classList.contains('is-cell-colours'), String(F.seedForSnapshot().arcSweep));
   F.state.symbolSelection = new Set([0]); F.renderCellPropertiesPanel(); await w(80);
   F.setTier('element'); await w(300);
   check('another step: the panel lets go', !F.symbolBind && F.seedForSnapshot().arcSweep === sweepEl, String(F.seedForSnapshot().arcSweep));
