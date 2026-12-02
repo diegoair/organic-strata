@@ -108,6 +108,13 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   const i0b = F.buildSymbolItems().find(x => x.index === 0);
   check('…clicked: the cell takes the Symbol\\'s Palette by slot again', !C[0].colorsSet && lc(i0b.inks)[0] === '#111111', JSON.stringify(i0b.inks));
   q('btn-symbol-edit-done').click(); await w(150);
+  // a flag left from before (Diego, Dec 2, 2026: two light cells), on two cells of one Element: the reset drops it on both
+  [0, 1].forEach(i => { C[i].colorsSet = true; C[i].ownColors = E3.slice(); });
+  F.state.symbolSelection = new Set([0, 1]); F.symbolDoublePress(0); await w(300);
+  check('two cells with an old flag: the reset is offered', !!F.symbolBind && vis(q('btn-cell-palette-reset')) && !q('btn-cell-palette-reset').disabled, !!F.symbolBind + ' ' + q('btn-cell-palette-reset').disabled);
+  q('btn-cell-palette-reset').click(); await w(150);
+  check('…clicked: neither keeps the flag, both take the Symbol\\'s Palette', !C[0].colorsSet && !C[1].colorsSet && lc(F.buildSymbolItems().find(x => x.index === 1).inks)[0] === '#111111', [C[0].colorsSet, C[1].colorsSet].join());
+  F.unbindSelection(); F.state.symbolSelection = new Set(); await w(100);
   sw.checked = true; sw.dispatchEvent(new Event('change', { bubbles: true })); await w(150);
   // elsewhere the section hides
   F.setTier('element'); await w(400);

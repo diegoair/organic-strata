@@ -521,7 +521,7 @@ function applyBound(B, i) {
   const o = B.orig.get(i), c = state.symbolCells[i];
   if (!c || c.locked || !o) return;
   if (B.colours) recolourSeed(c, o, B.colours.colors, B.colours.shades, i);
-  else if (B.reset) Object.assign(c, { ownColors: o.ownColors || null, ownShades: o.ownShades || null, ownPaper: o.ownPaper || null, color: o.color || null, colorsSet: o.colorsSet || undefined });
+  else if (B.reset) { settleCell(c, o); delete c.colorsSet; }   // the reset drops the flag, also one set before this session (as one cell's)
   if (!B.fullSp && !Object.keys(B.tSp).length && !Object.keys(B.tApp).length) return;
   const whole = B.fullSp || (o.seedType !== B.last.sp.type ? B.last.sp : null);   // another shape than the panel's: it takes the panel's whole shape (as before)
   const sp = whole ? { ...clone(whole), ...clone(B.tSp) } : { ...(o.seedParams || {}), ...clone(B.tSp) };
@@ -689,7 +689,7 @@ function applyRecolour(R) {
   R.cells.forEach(i => {
     const o = R.orig.get(i), c = state.symbolCells[i];
     if (!c || !o || o.locked) return;
-    if (!P) { state.symbolCells[i] = clone(o); return; }
+    if (!P) { state.symbolCells[i] = clone(o); if (R.reset) delete state.symbolCells[i].colorsSet; return; }
     if (c.source === 'component') {
       const e = LIBRARY.peek()[o.componentName]; if (!e) return;
       const cols = (e.colors || [P.colors[0]]).map((_, k) => P.colors[k % P.colors.length]), m = {};
