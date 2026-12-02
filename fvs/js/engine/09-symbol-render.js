@@ -2,7 +2,7 @@
 // Uses no panel control, page element or timer — only the model (state, the saved-item stores), pure Organica maths
 // and the offscreen measuring helpers. Chosen mechanically at the split (Oct 2026); check.py "fvs engine" keeps it so. Map: docs/FVS.md §11.
 import {
-  cellInk, cellOwnInks, entryItemInk, live, offscreenCanvas, state
+  cellInk, cellInks, cellOwnInks, entryItemInk, live, offscreenCanvas, slotInks, state, symbolSlotOn
 } from './00-core.js';
 import {
   CELL_SHAPES, SEED_TYPES, cellAspectOf, cellShapeOf, elementBox, frameDims, frameSize, polygonCellTurn, resolveCellPlacement,
@@ -29,6 +29,20 @@ import {
   alignedPlacements, cellClips, getSymbolGrid, overlapGrowth, symbolFrame, symbolLook, withPlacementDefaults
 } from './08-symbol-grid.js';
 import { provide } from '../hooks.js';
+// By slot (Dec 1, 2026): is this saved-Element cell drawn with the Symbol's inks; and the shading its slotted inks carry —
+// its own shading moved onto the new colours (shadesFollow), and a Symbol ink shaded in the Symbol's Palette keeps that.
+const cellSlot = cell => symbolSlotOn() && !!(cell.ownColors && cell.ownColors.length);
+const _slotShadeMemo = new WeakMap();
+function slotShades(fromColors, fromShades, toColors) {
+  if (!toColors) return null;
+  const key = (fromColors || []).join(',') + '|' + JSON.stringify(fromShades || null) + '|' + JSON.stringify(state.inkShades || null), hit = _slotShadeMemo.get(toColors);
+  if (hit && hit.key === key) return hit.map;
+  const followed = fromColors && fromShades ? shadesFollow(fromColors, fromShades, toColors) : null, map = { ...(followed || {}) };
+  toColors.forEach(hex => { const k = String(hex).toLowerCase(), d = state.inkShades && state.inkShades[k]; if (d) map[k] = d; });
+  const out = Object.keys(map).length ? map : null;
+  _slotShadeMemo.set(toColors, { key, map: out });
+  return out;
+}
 // Names earlier files reach at run time (hooks.*) — live getters.
 provide({
   buildSymbolSVG: () => buildSymbolSVG, cellPolygon: () => cellPolygon, placeInBox: () => placeInBox
@@ -439,11 +453,14 @@ export function buildSymbolItems() {
       // buildComponentItems()'s color field always reads the live
       // colorAt(), not any particular saved snapshot's colours.
       // A cell may recolour its Component (cell.colourway, written by Suggest's Recolour).
-      const own = cell.colourway ? { ...entry, colors: cell.colourway.colors, paperColor: cell.colourway.paper } : entry;
+      // …or the Symbol's Palette does, by slot (Keep own colours off, Dec 1, 2026): ink n → the Symbol's ink n, its Paper
+      const cw = cell.colourway || (symbolSlotOn() && entry.colors && entry.colors.length ? { colors: slotInks(entry.colors, entry.inkShades), paper: state.paperColor, slot: true } : null);
+      const own = cw ? { ...entry, colors: cw.colors, paperColor: cw.paper } : entry;
       // its own shading travels with its colours (Nov 20, 2026); a colourway (Recolour, a Palette node) keeps it by place —
-      // from the entry's own shading, else the live Palette's for the entry's inks
-      if (!cell.colourway) registerEntryShades(own.colors, entry.inkShades);
-      else registerEntryShades(own.colors, shadesFollow(entry.colors || state.colors, entry.inkShades || state.inkShades, own.colors));
+      // from the entry's own shading, else the live Palette's for the entry's inks; by slot, a Symbol ink shaded in the
+      // Symbol's Palette takes that shading
+      if (!cw) registerEntryShades(own.colors, entry.inkShades);
+      else registerEntryShades(own.colors, cw.slot ? slotShades(entry.colors, entry.inkShades, own.colors) : shadesFollow(entry.colors || state.colors, entry.inkShades || state.inkShades, own.colors));
       let nestedItems = buildComponentItems({ cells: entry.component.cells }, entry.grid).map(entryItemInk(own, own !== entry ? entry.colors : null));
       // Fit › Repeat: the Component as a strip of copies along the cell, then stretched to close it
       const rep = !fb && cell.fitMode === 'repeat';
@@ -469,9 +486,9 @@ export function buildSymbolItems() {
     return {
       type: 'seed', index: i, ...(fb ? { free: fb } : {}), cx: baseCx + place.offsetX, cy: baseCy + place.offsetY, rotation: place.rotate != null ? place.rotate : cell.rotation,
       scaleX: place.scaleX * (cell.flipH ? -1 : 1), scaleY: place.scaleY * (cell.flipV ? -1 : 1),
-      color: cellInk(cell, i), geo, inks: registerEntryShades(cellOwnInks(cell), cell.ownShades), cellShape: cellShapeOf(cell.seedParams),   // inks: a saved Element's own palette (Colour by → Palette in order, `own`)
+      color: cellInk(cell, i), geo, inks: cellSlot(cell) ? registerEntryShades(cellInks(cell), slotShades(cell.ownColors, cell.ownShades, cellInks(cell))) : registerEntryShades(cellOwnInks(cell), cell.ownShades), cellShape: cellShapeOf(cell.seedParams),   // inks: a saved Element's own palette (Colour by → Palette in order, `own`)
       // …and its own Paper (colour + texture), drawn under it in the Element's 0..100 frame, like a Component's paper
-      ownPaper: cellOwnInks(cell) && cell.ownPaper ? cell.ownPaper : null, ownAppearance: cellOwnInks(cell) ? cell.ownAppearance : null,
+      ownPaper: !cellSlot(cell) && cellOwnInks(cell) && cell.ownPaper ? cell.ownPaper : null, ownAppearance: cellInks(cell) ? cell.ownAppearance : null,   // by slot its Paper is the Symbol's
       // the look it draws with: a saved Element's own appearance (Style — Fill / Stroke / Pattern —, stretch, scale) travels
       // with it whatever the colour rule — a Palette recolours it, it never restyles it (Diego, Oct 9, 2026: a Pattern
       // Element drew filled in a Figure) — + a cell's own appearance patch (the Figure graph's Pattern fill) over it

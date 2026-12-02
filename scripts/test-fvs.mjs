@@ -43,6 +43,7 @@ const JOBS = {
   'symbol-order':       node('test-fvs-symbol-order.mjs'),   // front / back in a Symbol (Dec 1, 2026, docs/FVS-SYMBOL-CONTROL.md §1)
   'symbol-clip':        node('test-fvs-symbol-clip.mjs'),   // Fit / Anchor / Clip to cell on the selection, Clip per cell (Dec 1, 2026, docs/FVS-SYMBOL-CONTROL.md §2)
   'symbol-free':        node('test-fvs-symbol-free.mjs'),   // free layers: Detach / Back to the grid (Dec 1, 2026, docs/FVS-SYMBOL-CONTROL.md §3)
+  'symbol-palette-slot': node('test-fvs-symbol-palette-slot.mjs'),   // the Symbol's Palette by slot — Keep own colours (Dec 1, 2026)
   'symbol-suggest':     node('test-fvs-symbol-suggest.mjs'),   // Suggest / More like this from the Symbol's own contents (Oct 27, 2026)
   'symbol-boards':      node('test-fvs-symbol-boards.mjs'),   // several Symbols on the Symbol board, Delete + Undo, reload, `current` read forward (Oct 27, 2026)
   'zones':              node('test-fvs-zones.mjs'),   // engine/11-zones: named selectors, whenFromCells, applyZones (Oct 27, 2026)

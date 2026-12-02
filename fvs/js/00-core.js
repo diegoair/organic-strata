@@ -133,6 +133,10 @@ export function syncColorRuleUI() {
   off.value = String(Math.min(state.colorRule.offset || 0, n - 1));
   ctrl('row-color-offset').hidden = !!(n < 2 || state.colorRule.mode === 'element');   // Element's colours: every cell slot 0, no start
   ctrl('chk-color-parts').checked = state.colorRule.parts === 'step';
+  // Keep own colours (the Symbol step only, Dec 1, 2026): off = the Elements and Components in the cells take this Palette
+  // by slot (colorRule.contents 'slot', engine/00-core.js cellInks / 09-symbol-render)
+  ctrl('row-contents-own').hidden = state.activeTier !== 'symbol';
+  ctrl('chk-contents-own').checked = state.colorRule.contents !== 'slot';
   syncColorPartsRow();
   syncQuadrantHint();
 }
@@ -155,7 +159,8 @@ export function refreshColourViews() {
   if (state.symbolGrid) hooks.renderSymbolCanvasOnly();
 }
 export function onColorRuleChange() {
-  state.colorRule = { mode: pv('sel-color-rule'), offset: parseInt(pv('sel-color-offset'), 10) || 0, ...(ctrl('chk-color-parts').checked ? { parts: 'step' } : {}) };
+  state.colorRule = { mode: pv('sel-color-rule'), offset: parseInt(pv('sel-color-offset'), 10) || 0, ...(ctrl('chk-color-parts').checked ? { parts: 'step' } : {}),
+    ...(state.activeTier === 'symbol' && !ctrl('chk-contents-own').checked ? { contents: 'slot' } : {}) };
   syncColorRuleUI();
   refreshColourViews();
 }

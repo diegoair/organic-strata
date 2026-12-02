@@ -171,6 +171,22 @@ export function entryItemInk(entry, from) {
 // Oct 26 it was left out here, so a saved Element dropped in a Symbol took the live palette's first ink and lost its own
 // Paper): the cell's saved Element palette, when it has one.
 export const cellOwnInks = cell => ((state.colorRule.mode === 'own' || state.colorRule.mode === 'element') && cell.ownColors && cell.ownColors.length) ? cell.ownColors : null;
+// The Symbol's Palette by slot (Diego, Dec 1, 2026 — Palette › Keep own colours off): a content's ink n becomes the
+// Symbol's ink n (wrapping when it has more inks than the strip). Memoised per list, so one array is drawn every frame
+// (shadesFollow memoises on the array).
+const _slotMemo = new Map();
+// Stored on the Symbol's colour rule as `contents: 'slot'` (absent = Keep own colours, today's drawing): it travels wherever
+// the Symbol's Palette does — its work, the library entry, the thumbnails, the Figure's level.
+export const symbolSlotOn = () => !!(state.colorRule && state.colorRule.contents === 'slot') && state.colors && state.colors.length > 0;
+export function slotInks(colors, shades) {   // shades: the content's own — part of the key, as the array carries its shading (registerEntryShades)
+  if (!colors || !colors.length || !state.colors.length) return colors;
+  const key = colors.join(',') + '>' + state.colors.join(',') + (shades ? '|' + JSON.stringify(shades) : '');
+  let out = _slotMemo.get(key);
+  if (!out) { out = colors.map((_, i) => state.colors[i % state.colors.length]); if (_slotMemo.size > 400) _slotMemo.clear(); _slotMemo.set(key, out); }
+  return out;
+}
+// The inks a saved Element cell draws with: by slot when the Symbol's Palette says so, else its own (cellOwnInks)
+export const cellInks = cell => (symbolSlotOn() && cell.ownColors && cell.ownColors.length) ? slotInks(cell.ownColors, cell.ownShades) : cellOwnInks(cell);
 // ── The panel reader (Oct 2026). The engine (fvs/js/engine/) reads a control through pv / pc / val, never the
 // page: panelSource says where the values come from — today the controls themselves (setPanelSource, below);
 // a port can plug in its own state. Same values, read the same way. docs/FVS.md §11.
@@ -231,7 +247,7 @@ export function symbolCR() {
   return live._symCR.cr;
 }
 export function cellInk(cell, i) {
-  const own = cellOwnInks(cell);
+  const own = cellInks(cell);
   const p = own ? own[0] : ruleInk(i, symbolCR());
   // null = follow the palette; anything else is an explicit override set in Cell properties
   // (legacy colours that merely pinned the palette value are released when a saved Symbol loads).

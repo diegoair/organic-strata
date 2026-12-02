@@ -349,6 +349,7 @@ syncColorRuleUI();
 ctrl('sel-color-rule').addEventListener('change', onColorRuleChange);
 ctrl('sel-color-offset').addEventListener('change', onColorRuleChange);
 ctrl('chk-color-parts').addEventListener('change', onColorRuleChange);
+ctrl('chk-contents-own').addEventListener('change', onColorRuleChange);   // Keep own colours (the Symbol step)
 syncSeedUI();
 syncComponentRoleUI();
 syncRuleAvailability();

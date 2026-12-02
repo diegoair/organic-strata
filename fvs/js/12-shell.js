@@ -127,6 +127,7 @@ export function setTier(tier) {
   state.activeTier = tier;
   if (hooks.exitSymbolEdit && tier !== 'symbol') hooks.exitSymbolEdit({ leaving: true });   // again, the step changed: the Palette swap's redraw above ran while the step was still Symbol and could bind the selection again (a selected Component's panel stayed open on the Element step — Dec 1, 2026); with no edit it lets the selection's Element panel go
   syncShadeEditor();   // Shadow › Cell edge: only where cells meet
+  syncColorRuleUI();   // Keep own colours shows on the Symbol step only
   syncFigureTab();
   ctrl('tier-tabs').querySelectorAll('[data-tier]').forEach(t => t.setAttribute('aria-pressed', String(t.dataset.tier === tier)));
   document.querySelectorAll('.tier-block').forEach(b => b.classList.toggle('active', b.dataset.tier === tier));

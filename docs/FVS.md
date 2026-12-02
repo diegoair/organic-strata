@@ -1066,6 +1066,19 @@ its cells.
   Palette (`symbolPaletteSwap`, 18-step-boards.js): the Element's goes back on its Element, the Symbol's comes in; on the
   Symbol step the board writes nothing into the Element. Kept with the working Symbol (`fvs-symbol-work` › `palette`) and,
   as before, in a saved Symbol. The Palette title reads *Palette · Symbol’s own* there once it is changed on the Symbol step (while it still follows the Element, plain *Palette*).
+  - **Keep own colours** (Dec 1, 2026 — Diego: the Symbol's Palette reaches the whole Symbol, by slot). A switch under
+    the strip, before Colour by, on the Symbol step only (`#row-contents-own` / `#chk-contents-own`; shown by
+    `syncColorRuleUI`, 00-core.js, re-run on every step change in `setTier`). **On** (the default, every Symbol, new ones
+    too): today's drawing, byte-identical — a saved Component draws its own inks, a saved Element its own when Colour by
+    is *Element's colours* or *Palette in order*. **Off** = `colorRule.contents: 'slot'`: every saved Element and
+    Component cell takes the Symbol's inks **by slot** — its ink *n* becomes the Symbol's ink *n*, wrapping when it has
+    more inks than the strip (`engine/00-core.js` `slotInks` / `cellInks` / `symbolSlotOn`). A Component cell gets an
+    effective colourway {slot inks, the Symbol's Paper} (`engine/09-symbol-render.js`), unless the cell has its own
+    `cell.colourway` (Suggest's Recolour), which wins; an Element cell draws the slotted inks with no Paper of its own.
+    Shading: the content's own moves onto the new colours (`shadesFollow`), and a Symbol ink shaded in the Symbol's
+    Palette keeps that shade. Because it sits on the colour rule it travels wherever the Symbol's Palette does: the
+    working Symbol, the library entry, its thumbnails, the Figure's Symbol level. Not yet: the Palette in context (one
+    cell's content recoloured from the Symbol, *Apply to* this cell) — O-117. Test `scripts/test-fvs-symbol-palette-slot.mjs`.
 - **No seams.** Cells never show a light line where they meet: nested Components'
   papers are painted first under all ink, and each cell's content and clip reach
   0.1% of the page past its border (the Component's own cells too), so neighbours
