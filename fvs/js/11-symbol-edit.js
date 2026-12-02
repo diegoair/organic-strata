@@ -520,7 +520,7 @@ function bindEdit() {
 function applyBound(B, i) {
   const o = B.orig.get(i), c = state.symbolCells[i];
   if (!c || c.locked || !o) return;
-  if (B.colours) recolourSeed(c, o, B.colours.colors, B.colours.shades);
+  if (B.colours) recolourSeed(c, o, B.colours.colors, B.colours.shades, i);
   else if (B.reset) Object.assign(c, { ownColors: o.ownColors || null, ownShades: o.ownShades || null, ownPaper: o.ownPaper || null, color: o.color || null, colorsSet: o.colorsSet || undefined });
   if (!B.fullSp && !Object.keys(B.tSp).length && !Object.keys(B.tApp).length) return;
   const whole = B.fullSp || (o.seedType !== B.last.sp.type ? B.last.sp : null);   // another shape than the panel's: it takes the panel's whole shape (as before)
@@ -546,10 +546,25 @@ function drawnInks(i) {
   }
   return cellInks(c) || [cellInk(c, i)];
 }
+// colorsSet only for a real change (Diego, Dec 2, 2026: a cell kept the flag with the colours it already drew, then stood
+// out once Keep own colours went off): colours + shading equal to what the cell drew as it was (o) → the cell goes back
+// to o, flag included
+function sameAsDrawn(i, o, cols, shades) {
+  const cur = state.symbolCells[i];
+  let d;
+  state.symbolCells[i] = o;
+  try { d = drawnInks(i); } finally { state.symbolCells[i] = cur; }
+  const L = a => (a || []).map(h => String(h).toLowerCase()).join(',');
+  if (L(cols) !== L(d)) return false;
+  const os = o.ownShades || {}, J = v => JSON.stringify(v || null);
+  return cols.every(h => J(shades && shades[h]) === J(os[h]));
+}
+const settleCell = (c, o) => Object.assign(c, { ownColors: o.ownColors || null, ownShades: o.ownShades || null, ownPaper: o.ownPaper || null, color: o.color || null, colorsSet: o.colorsSet || undefined });
 // one Element cell, from the cell as it was (o), takes the strip by slot (S[k % n]) with the strip's shading
-function recolourSeed(c, o, S, shades) {
+function recolourSeed(c, o, S, shades, i) {
   const n = Math.max(1, (o.ownColors && o.ownColors.length) || 1), cols = Array.from({ length: n }, (_, k) => S[k % S.length]);
   const m = {}; cols.forEach(h => { if (shades && shades[h]) m[h] = clone(shades[h]); });
+  if (i != null && !o.colorsSet && sameAsDrawn(i, o, cols, m)) { settleCell(c, o); return; }
   Object.assign(c, { ownColors: cols, ownShades: Object.keys(m).length ? m : null, ownPaper: o.ownPaper || null, color: null, colorsSet: true });
 }
 // the session's colours: get → { colors, shades }, set ← { colors?, shades? }
@@ -567,6 +582,11 @@ function cellPalTarget() {
       set: p => { const x = c(), cols = p.colors || (x.colorsSet && x.ownColors) || drawnInks(E.index);
         const m = {}, sh = p.shades || x.ownShades || {}; cols.forEach(h => { if (sh[h]) m[h] = sh[h]; });
         if (E.wasEmpty && !E.dirty && x.source !== 'seed') return;   // an empty cell takes its colours once it holds a shape
+        const o = E.orig.get(E.index);
+        if (o && !o.colorsSet && sameAsDrawn(E.index, o, cols, m)) {
+          settleCell(x, o); E.coloured = false;
+          scopeTargets(E).forEach(i => { const c = state.symbolCells[i], v = E.orig.get(i); if (i !== E.index && c && v && !c.locked) settleCell(c, v); });
+          spreadElement(E); return; }
         Object.assign(x, { ownColors: cols.slice(), ownShades: Object.keys(m).length ? m : null, color: null, colorsSet: true });
         E.dirty = true; E.coloured = true; spreadElement(E); },
     };
@@ -676,7 +696,7 @@ function applyRecolour(R) {
       cols.forEach(h => { if (P.shades && P.shades[h]) m[h] = clone(P.shades[h]); });
       c.colourway = { colors: cols, paper: e.paperColor, ...(Object.keys(m).length ? { shades: m } : {}) }; c.colorsSet = true;
       R.comps.set(o.componentName, true);
-    } else if (c.source === 'seed') recolourSeed(c, o, P.colors, P.shades);
+    } else if (c.source === 'seed') recolourSeed(c, o, P.colors, P.shades, i);
   });
 }
 // the session ends: each recoloured Component becomes ‹name› ′ (its colours by slot), the selected cells use it

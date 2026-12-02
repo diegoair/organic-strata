@@ -47,6 +47,10 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   check('the column is the Element step\\'s: Layers, Shape, Look, then Palette (and Gradient, Shadow) — only the edit line on top', at('Layers') > -1 && at('Layers') < at('Shape') && at('Shape') < at('Look') && at('Look') < at('Palette') && at('Palette') < at('Gradient'), JSON.stringify(secs));
   check('…the Layers whole: Add layer shows', vis(q('btn-layer-add')), 'hidden');
   check('…Colour by and Paper (the Symbol\\'s) step back', !vis(q('sel-color-rule')) && !vis(q('sw-paper')), 'shown');
+  await pick(1, E3[1]);
+  check('a colour picked equal to the one drawn sets nothing (no colorsSet)', !C[0].colorsSet, JSON.stringify(C[0].ownColors));
+  await pick(1, '#00aa00'); await pick(1, E3[1]);
+  check('…changed and changed back: the cell is as it was, flag gone', !C[0].colorsSet && lc(C[0].ownColors).join() === lc(E3).join(), JSON.stringify(C[0].ownColors));
   const nL = () => { const L = (C[0].seedParams || {}).layers; return Array.isArray(L) ? L.length : L && L.items ? L.items.length : 0; }, l0 = nL();
   q('btn-layer-add').click(); await w(200);
   check('Add layer in context adds a layer to the cell\\'s Element', nL() === Math.max(l0, 1) + 1 && nL() > 1, l0 + ' → ' + nL());

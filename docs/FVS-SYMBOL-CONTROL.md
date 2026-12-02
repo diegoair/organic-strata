@@ -372,6 +372,8 @@ Diego (Dec 2, 2026), three stories:
   with `min = max` = the content's number of colours; it replaces the old `#cell-shade` (ink 1 only).
 - `cell.colorsSet: true` on every cell coloured here — it wins over Colour by and Keep own colours; listed in
   `CONTENT_FIELDS`, so copy / paste / Zones keep it.
+  Only a real change sets it (Dec 2, 2026): an Element cell whose colours and shading come back to what it drew
+  before the session returns to the cell as it was, flag gone — so it keeps following Keep own colours later.
 - A Component cell's `colourway` may carry `shades` (the mixed session's while it lasts).
 - The reset follows Keep own colours (DS consult): *Use its own colours* / *Use their own colours*, or *Use the
   Symbol’s colours* when it is off.
