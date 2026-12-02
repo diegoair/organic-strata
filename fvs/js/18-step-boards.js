@@ -113,7 +113,7 @@ function applyGallery(g) {
 // A new Element (and the one Clear board leaves) starts black on white (O-68 a, b); the other Elements' Palettes are
 // offered in the Palette's "Pick from a palette" menu (opts.palettes, 00-core.js buildPalette).
 const DEFAULT_PALETTE = { colors: ['#000000'], colorRule: { ...DEFAULT_COLOR_RULE }, paperColor: '#ffffff' };   // an Element saved with no Palette
-const NEW_PALETTE = { ...DEFAULT_PALETTE, colorRule: { ...NEW_COLOR_RULE } };   // a new Element's (Element's colours, Oct 15, 2026)
+const NEW_PALETTE = { ...DEFAULT_PALETTE, colorRule: { ...NEW_COLOR_RULE }, paperColor: 'none' };   // a new Element's (Element's colours, Oct 15, 2026; a transparent Paper, Diego, Dec 2, 2026)
 // + `shades` (hex → an Organica.shading definition) when the Palette carries a TuneSutra palette's shading (Nov 20, 2026);
 // absent otherwise, so a flat Palette saves and compares exactly as before.
 const livePalette = () => { const sh = inkShadesSnapshot(); return clone({ colors: state.colors, colorRule: state.colorRule, paperColor: state.paperColor, ...(sh ? { shades: sh } : {}) }); };

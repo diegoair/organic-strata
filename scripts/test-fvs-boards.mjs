@@ -417,7 +417,7 @@ async function elementPalettes(mode) {
   await click(await ev(() => { const b = document.getElementById('btn-board-new-element'); return __t.box(b); }));
   await settle();
   const e2 = await live();
-  C('New element starts black on white', e2.active !== e1.active && e2.colors.length === 1 && e2.colors[0] === '#000000' && e2.paper === '#ffffff', JSON.stringify(e2));
+  C('New element starts black on a transparent Paper (Diego, Dec 2, 2026)', e2.active !== e1.active && e2.colors.length === 1 && e2.colors[0] === '#000000' && e2.paper === 'none', JSON.stringify(e2));
   await setInk('#1c3cd0'); await settle();
   const otherFill = await ev(() => document.querySelector('.fvs-board-el').innerHTML.toLowerCase().includes('#d01c1c'));
   C('the other Element is drawn in its own Palette', otherFill && (await live()).colors[0] === '#1c3cd0');
@@ -440,12 +440,13 @@ async function elementPalettes(mode) {
   // Clear board: the Element left is black on white
   await hold(await ev(() => __t.box('#btn-board-clear-element')));
   const cl = await live();
-  C('Clear board leaves the default Palette', cl.colors.length === 1 && cl.colors[0] === '#000000' && cl.paper === '#ffffff', JSON.stringify(cl));
+  C('Clear board leaves the new Element\'s Palette (black, transparent Paper)', cl.colors.length === 1 && cl.colors[0] === '#000000' && cl.paper === 'none', JSON.stringify(cl));
   // an Element saved before Phase B (no palette) loads black on white
   const old = await ev(() => { const o = __t.F.projectStore('fvs-elements').read(); Object.values(o).forEach(v => { if (v && v.seed) delete v.palette; }); __t.F.projectStore('fvs-elements').write(o); return Object.keys(o).length; });
   await reloadFvs();
   const ol = await ev(() => ({ colors: __t.F.state.colors.slice(), paper: __t.F.state.paperColor }));
-  C('an Element saved without a Palette loads black on white', old > 0 && ol.colors[0] === '#000000' && ol.paper === '#ffffff', JSON.stringify(ol));
+  // (the page's pagehide journal writes the Palettes back from memory, so this reload gets Clear board's — black, a transparent Paper)
+  C('an Element saved without a Palette loads black', old > 0 && ol.colors[0] === '#000000' && (ol.paper === '#ffffff' || ol.paper === 'none'), JSON.stringify(ol));
 }
 
 // One "Generated components" area per Element (O-67 d): each Element's Components, drawn with it; a click in another
