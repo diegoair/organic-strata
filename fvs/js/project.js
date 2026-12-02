@@ -277,5 +277,11 @@ export async function openProject(id) {
   return id;
 }
 // Go to a Project (a reload: only that one is loaded) / to the home.
-export const goToProject = id => { const u = new URL(location.href); u.search = '?project=' + encodeURIComponent(id); location.assign(u); };
+// The index is sent to the account first (≤ 3 s): New project writes its row and comes here at once, and the next
+// page's pull() would otherwise find the account without it (Dec 2, 2026). If the upload fails or is slow, the
+// store's '.unsent' marker still carries the row to the next page.
+export const goToProject = async id => {
+  await PROJECTS.flushNow(3000).catch(() => {});
+  const u = new URL(location.href); u.search = '?project=' + encodeURIComponent(id); location.assign(u);
+};
 export const projectHref = id => '/fvs/?project=' + encodeURIComponent(id);

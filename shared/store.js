@@ -20,6 +20,9 @@
  *                   render the preset list from the result.
  *   push()        → Promise      — upsert the whole current cache (rarely needed;
  *                   write() already syncs incrementally).
+ *   flushNow(ms)  → Promise<bool> — upload what is waiting now and resolve when the
+ *                   account holds it (false on failure / after ms). Before a page
+ *                   change that follows a write (FVS New project).
  *   onSync(cb)    → unsub fn      — cb(obj) after every successful pull, and
  *                   after a background write flush, so the UI can re-render.
  *   isRemote()    → bool          — signed in AND the cloud reachable this session.
@@ -71,6 +74,7 @@
 
   var FLUSH_MS = 700;
   var instances = {};   // tool → store (one per tool per page)
+  var leavers = [];     // each store's markUnsent, run on pagehide
 
   // ── the idb backend's memory copy (Nov 26, 2026) ──
   // mem[cacheKey] = the cached JSON text, filled by preload(); writes go through to IndexedDB, one in flight
@@ -103,6 +107,7 @@
   global.addEventListener('pagehide', function () {
     leaving = true;
     Object.keys(idbDirty).forEach(function (key) { if (idbDirty[key] && key in mem) journal(key); });
+    leavers.forEach(function (fn) { try { fn(); } catch (e) {} });   // rows written but not yet uploaded → '<key>.unsent'
   });
   global.addEventListener('pageshow', function (ev) { if (ev.persisted) leaving = false; });
 
@@ -189,14 +194,21 @@
       return { upserts: upserts, deletes: deletes };
     }
 
+    // flushNow() callers waiting for the account to hold the cache: settled when a flush ends with nothing left to send
+    // (true), or fails (false — the retry and the unsent marker carry on without them)
+    var waiters = [];
+    function settle(ok) {
+      var w = waiters; waiters = [];
+      w.forEach(function (res) { res(ok); });
+    }
     function flush() {
       flushTimer = null;
-      if (!remote || !sb) return;
+      if (!remote || !sb) { settle(false); return; }
       if (flushing) { pending = true; return; }         // one flush in flight — coalesce
       if (!(auth && auth.userIdSync())) { pending = true; flushTimer = setTimeout(flush, 1500); return; }   // session not ready — retry
       var next = readCache();
       var d = computeDiff(next);
-      if (!d.upserts.length && !d.deletes.length) { pending = false; return; }
+      if (!d.upserts.length && !d.deletes.length) { pending = false; clearUnsent(); settle(true); return; }
 
       var jobs = [];
       if (d.upserts.length) {
@@ -211,12 +223,44 @@
       Promise.all(jobs).then(function (results) {
         flushing = false;
         var err = results.find(function (r) { return r && r.error; });
-        if (err) { pending = true; flushTimer = setTimeout(flush, 2000); return; }   // retry later
+        if (err) { pending = true; flushTimer = setTimeout(flush, 2000); settle(false); return; }   // retry later
         lastSynced = next;
         pending = false;
         fireSync(next);
-        if (pending) queueFlush();
-      }).catch(function () { flushing = false; pending = true; flushTimer = setTimeout(flush, 2000); });
+        if (pending) { if (waiters.length) flush(); else queueFlush(); }   // written meanwhile: a waiter wants that too
+        else { clearUnsent(); settle(true); }
+      }).catch(function () { flushing = false; pending = true; flushTimer = setTimeout(flush, 2000); settle(false); });
+    }
+
+    // ── unsent rows across a page change (Dec 2, 2026) ──
+    // A write queues its upload FLUSH_MS later; a page that changes sooner (FVS's New project writes the Project index
+    // and navigates at once) used to take the upload with it, and the next page's pull() then replaced the cache with
+    // the account's copy — the row was gone. On pagehide, a store with a write still waiting names those rows in
+    // '<key>.unsent' (each with the value it started from), and the next pull() keeps them as if this page had made
+    // them: mergePending, so a row the account changed meanwhile still follows the account.
+    var UNSENT = cacheKey + '.unsent';
+    function clearUnsent() { try { localStorage.removeItem(UNSENT); } catch (e) {} }
+    function markUnsent() {
+      if (!remote || !pending || foreignCache(cacheKey)) return;
+      var base = lastSynced || {}, next = readCache(), d = computeDiff(next), rows = {};
+      d.upserts.forEach(function (u) { rows[u.name] = u.name in base ? { v: base[u.name] } : {}; });
+      d.deletes.forEach(function (n) { rows[n] = { v: base[n] }; });
+      if (!Object.keys(rows).length) return;
+      try { localStorage.setItem(UNSENT, JSON.stringify({ uid: auth && auth.userIdSync(), rows: rows })); } catch (e) {}
+    }
+    leavers.push(markUnsent);
+    // → { local, base } to merge over `server` (only the marked rows differ from it), or null
+    function takeUnsent(server, uid) {
+      var m = null;
+      try { m = JSON.parse(localStorage.getItem(UNSENT) || 'null'); } catch (e) {}
+      if (!m || !m.rows || m.uid !== uid) { if (m) clearUnsent(); return null; }
+      var local = readCache(), mineLocal = {}, mineBase = {};
+      Object.keys(server).forEach(function (k) { mineLocal[k] = server[k]; mineBase[k] = server[k]; });
+      Object.keys(m.rows).forEach(function (k) {
+        if (k in local) mineLocal[k] = local[k]; else delete mineLocal[k];
+        if ('v' in m.rows[k]) mineBase[k] = m.rows[k].v; else delete mineBase[k];
+      });
+      return { local: mineLocal, base: mineBase };
     }
 
     function queueFlush() {
@@ -233,7 +277,7 @@
       peek: peekCache,
       write: function (obj) {
         var ok = writeCache(obj);
-        if (remote) queueFlush();
+        if (remote) { queueFlush(); if (leaving) markUnsent(); }   // a save made by a later pagehide listener
         return ok;
       },
 
@@ -263,7 +307,10 @@
             }
             // A diff may still be pending from an offline edit, or a failed flush waiting for its retry:
             // keep those rows over the server copy, else the retry finds nothing to send and the edit is lost.
-            var merged = pending ? mergePending(server, local, lastSynced || {}) : server;
+            // …or a page closed before its upload went (the '.unsent' marker): its rows are kept the same way.
+            var left = pending ? null : takeUnsent(server, uid);
+            var merged = pending ? mergePending(server, local, lastSynced || {}) : left ? mergePending(server, left.local, left.base) : server;
+            if (left) { clearUnsent(); if (JSON.stringify(merged) !== JSON.stringify(server)) pending = true; }
             lastSynced = server;
             writeCache(merged, true);
             if (pending) queueFlush();
@@ -278,6 +325,20 @@
         if (!remote) return Promise.resolve();
         lastSynced = {};            // force every row to count as changed
         return new Promise(function (res) { flush(); res(); });
+      },
+
+      // flushNow(ms) → Promise<bool>: send what is waiting now, not FLUSH_MS later, and resolve once the account holds
+      // it (true), or when the upload fails / is not possible / takes longer than ms (false). For a page change
+      // right after a write. Nothing waiting → true at once.
+      flushNow: function (ms) {
+        if (!remote || !sb) return Promise.resolve(false);
+        if (!pending && !flushing) return Promise.resolve(true);
+        return new Promise(function (res) {
+          var done = false, t = setTimeout(function () { if (!done) { done = true; res(false); } }, ms || 3000);
+          waiters.push(function (ok) { if (!done) { done = true; clearTimeout(t); res(ok); } });
+          if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
+          if (!flushing) flush();
+        });
       },
 
       onSync: function (cb) {
@@ -356,7 +417,7 @@
     delete mem[key];
     delete instances[tool];
     delete idbDirty[key];
-    try { localStorage.removeItem(key); localStorage.removeItem(key + OWNER); localStorage.removeItem(key + PENDING); } catch (e) {}
+    try { localStorage.removeItem(key); localStorage.removeItem(key + OWNER); localStorage.removeItem(key + PENDING); localStorage.removeItem(key + '.unsent'); } catch (e) {}
     var jobs = [idbOn() ? Organica.idb.del(key) : Promise.resolve()];
     if (sb && auth && auth.userIdSync && auth.userIdSync()) {
       jobs.push(sb.from('presets').delete().eq('tool', tool).then(function (r) { return !r.error; }));

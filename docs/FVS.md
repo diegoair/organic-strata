@@ -2290,6 +2290,11 @@ work that is completely different and work that has grown too large: only the op
   The card's picture is `Organica.idb` key `fvs-project-thumb:<pid>` (local only: drawn again when the Project is open).
 - **Sync conflicts** (`mergePending` in `store.js`, Diego: *the account wins*): a pull while edits wait to go up keeps a
   row edited only here; a row the account changed too is the account's, with one notice.
+- **A write the page change outran** (Dec 2, 2026): a write is uploaded 700 ms later, and New project wrote the index and
+  changed page at once — the next page's pull replaced the cache with the account's copy and the new Project was gone
+  (it opened the last Project instead). Now `goToProject()` awaits `PROJECTS.flushNow(3000)` first, and any store with an
+  upload still waiting on `pagehide` names those rows in `localStorage['<key>.unsent']`; the next pull keeps them through
+  the same `mergePending` rule (the account still wins a row it changed too; another user's marker is ignored).
 
 **Opening** — `main.js` runs `chooseProject()` before anything else: `?home` → the home; `?project=<id>` → that one; else
 the last one on this browser (`organica.fvs.project.last`); else the home. With no Project at all, the work of before
@@ -2319,5 +2324,6 @@ comes in as *‹name› (imported)* and the boards are pointed at it.
   applied to a closed Project when it next opens (`applyRenames`, newer than its `renamesSeen`).
 
 Tests: `scripts/test-fvs-projects.sh` (39 checks: migration, switching, IndexedDB reload, the library across Projects,
-the home, the file, armed Delete, Escape), `scripts/test-store-merge.mjs` (the conflict rule). Not checked: Safari /
+the home, the file, armed Delete, Escape), `scripts/test-store-merge.mjs` (the conflict rule),
+`scripts/test-store-unsent.mjs` (a write the page change outran, 12 checks). Not checked: Safari /
 Firefox IndexedDB.
