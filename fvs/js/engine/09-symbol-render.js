@@ -458,7 +458,7 @@ export function buildSymbolItems() {
       // colorAt(), not any particular saved snapshot's colours.
       // A cell may recolour its Component (cell.colourway, written by Suggest's Recolour).
       // …or the Symbol's Palette does, by slot (Keep own colours off, Dec 1, 2026): ink n → the Symbol's ink n, its Paper
-      const cw = cell.colourway || (symbolSlotOn() && !cell.colorsSet && entry.colors && entry.colors.length ? { colors: slotInks(entry.colors, entry.inkShades), paper: state.paperColor, slot: true } : null);
+      const cw = cell.colourway || (symbolSlotOn() && !cell.colorsSet && entry.colors && entry.colors.length ? { colors: slotInks(entry.colors, entry.inkShades), paper: isPaperNone(entry.paperColor) ? entry.paperColor : state.paperColor, slot: true }   /* a transparent Paper stays transparent (Diego, Dec 2, 2026) */ : null);
       const own = cw ? { ...entry, colors: cw.colors, paperColor: cw.paper } : entry;
       // its own shading travels with its colours (Nov 20, 2026); a colourway (Recolour, a Palette node) keeps it by place —
       // from the entry's own shading, else the live Palette's for the entry's inks; by slot, a Symbol ink shaded in the

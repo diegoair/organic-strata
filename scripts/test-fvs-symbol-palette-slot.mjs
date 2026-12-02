@@ -51,6 +51,9 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   check('off: the Element\\'s ink n = the Symbol\\'s ink n (wrapping past the strip)', JSON.stringify(lc(el1.inks)) === JSON.stringify(want) && lc([el1.color])[0] === S[0], JSON.stringify(el1.inks) + ' color ' + el1.color);
   const cw = co1 && co1.nestedColors;
   check('off: the Component\\'s inks by slot too, with the Symbol\\'s Paper', cw && lc(cw).every((c, i) => c === S[i % S.length]) && String(co1.nestedPaper).toLowerCase() === String(F.state.paperColor).toLowerCase(), JSON.stringify(cw) + ' paper ' + (co1 && co1.nestedPaper));
+  { const all = F.LIBRARY.read(), was = all[CN].paperColor; all[CN].paperColor = 'none'; F.LIBRARY.write(all);   // a transparent Paper stays transparent (Diego, Dec 2, 2026)
+    const p = items().find(it => it.index === 1).nestedPaper; const back = F.LIBRARY.read(); back[CN].paperColor = was; F.LIBRARY.write(back);
+    check('off: a Component with a transparent Paper keeps it transparent', p === 'none', String(p)); }
   check('off: the drawing changed', svg() !== svgOwn, 'same SVG');
   check('off: no Element Paper of its own under it (the Symbol\\'s)', !el1.ownPaper, String(el1.ownPaper));
   // a cell's own colour still wins; a Recolour colourway is kept
