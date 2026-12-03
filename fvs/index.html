@@ -44,7 +44,6 @@
   <span class="org-floatbar__sep" aria-hidden="true"></span>
   <span class="org-floatbar__group" id="tier-tabs">
     <button class="org-floatbar__btn" data-tier="element" aria-pressed="true" aria-label="Element" data-icon-slot></button>
-    <button class="org-floatbar__btn" data-tier="component" aria-pressed="false" aria-label="Component" data-icon-slot></button>
     <button class="org-floatbar__btn" data-tier="symbol" aria-pressed="false" aria-label="Symbol" data-icon-slot></button>
     <button class="org-floatbar__btn" data-tier="figure" aria-pressed="false" aria-label="Figure" data-icon-slot></button>
   </span>
@@ -52,7 +51,7 @@
 <div class="org-floatbar" role="toolbar" aria-label="Actions">
   <!-- Cell shape (test, Oct 6, 2026): the cell the Element is drawn for — Square is today's box; the others clip the
        shape to their outline, set its turns, and give the Component its own grid. One setting, shown on the Element
-       and Component steps (setTier). Icons filled at boot. -->
+       step and Component Edit (setTier; one step since Dec 3, 2026). Icons filled at boot. -->
   <div id="fb-cell-shape" class="fvs-fb-group">
     <span class="org-floatbar__group" role="group" aria-label="Cell shape">
       <button class="org-floatbar__btn" data-cell="square" aria-pressed="true" aria-label="Cell shape: Square" data-icon-slot></button>
@@ -97,6 +96,9 @@
     <button class="org-floatbar__btn" id="btn-board-clear-element" aria-label="Clear board — hold to confirm" data-hold="Clear board — click again to confirm">
       <svg class="ico" data-icon="eraser" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 13.5 2.7 10a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.4 0l3.2 3.2a1 1 0 0 1 0 1.4L8.5 13.5"/><path d="M6.5 13.5h7"/></svg>
     </button>
+    <!-- Save all (Dec 3, 2026 — from the rail's Components head, gone with that group): every generated component of the
+         edited Element to the library, saved ones skipped -->
+    <button class="org-floatbar__btn" id="btn-save-all-components" aria-label="Save all components to library" data-icon-slot></button>
     <button class="org-floatbar__btn" id="btn-board-undo-element" aria-label="Undo (⌘Z)" disabled>
       <svg class="ico" data-icon="undo" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3 2.5 6l3 3"/><path d="M3 6h6.5a3.5 3.5 0 0 1 0 7H6"/></svg>
     </button>
@@ -105,7 +107,7 @@
     </button>
     <span class="org-floatbar__sep" aria-hidden="true"></span>
   </div>
-  <!-- Component-tier action — undo the last Generate / Clear / Add / Tile. Shown only on that tier by setTier(). -->
+  <!-- Component action — undo the last Generate / Clear / Add / Tile. Shown only in Component Edit by setTier(); on the Element step the Element's Undo steps back both. -->
   <div id="fb-component-actions" class="fvs-fb-group" hidden>
     <!-- Generate components (Oct 15, 2026 — Diego: Symbol's Fill the grid icon, behaviour and arrival): runs the rule and
          replaces the edited Element's Components (Manual: "Add component"). aria-disabled + the reason in its label when it
@@ -333,7 +335,7 @@
         <button class="org-btn" id="btn-export-svg">SVG</button>
         <button class="org-btn" id="btn-export-figma" title="Send the active step’s SVG to the Organica Figma plugin">Send to Figma</button>
       </div>
-      <p class="org-popover__hint" id="export-hint">Exports the selected component only — click one in the gallery first. Paper background (Palette section), real vector geometry (one path per cell).</p>
+      <p class="org-popover__hint" id="export-hint">Exports the selected component only — click one on the board first. Paper background (Palette section), real vector geometry (one path per cell).</p>
       <div class="org-popover__divider"></div>
 
       <div id="print-size-host"></div>
@@ -409,7 +411,6 @@
     <div class="fvs-rail__scroll">
       <div id="rail-g-poses" hidden><div class="sub-label">Element</div><div class="fvs-rail__grid" id="rail-poses"></div></div>
       <div id="rail-g-elements"><div class="sub-label">Elements</div><div class="fvs-rail__grid" id="rail-elements"></div></div>
-      <div id="rail-g-components"><div class="fvs-rail__head"><div class="sub-label">Components</div><button type="button" class="mini-btn" id="btn-rail-save-all">Save all</button></div><div class="fvs-rail__grid" id="rail-components"></div></div>
       <div id="rail-g-symbols"><div class="sub-label">Symbols</div><div class="fvs-rail__grid" id="rail-symbols"></div></div>
       <div id="rail-g-assets"><div class="sub-label">Assets</div><div class="fvs-rail__grid" id="rail-assets"></div></div>
       <div id="rail-g-sets" hidden><div class="sub-label">Sets</div><div class="fvs-rail__grid" id="rail-sets"></div></div>
@@ -462,6 +463,12 @@
             <button type="button" class="nc-frame__label fvs-board-sheet__label" aria-label="New element — drag to move">New element</button>
             <div class="fvs-board-sheet__body"><button type="button" class="fvs-board-new" id="btn-board-new-element" aria-label="New element" data-theme="light" data-icon-slot></button></div>
           </div>
+          <!-- The edited Element's generated components (Dec 3, 2026 — Element and Component are one step): beside its Element
+               on this board; the other Elements' areas are drawn from their snapshot (18-step-boards.js). -->
+          <div class="fvs-board-sheet" id="board-gallery">
+            <button type="button" class="nc-frame__label fvs-board-sheet__label" aria-label="Generated components — drag to move">Generated components</button>
+            <div class="fvs-board-sheet__body fvs-board-gallery"><div id="gallery"></div></div>
+          </div>
         </div>
       </div>
       <div class="fvs-board-hud">
@@ -472,22 +479,16 @@
         <div id="element-edit-toolbar" class="fvs-edit-toolbar" hidden>
           <span id="element-edit-hint" class="hint" hidden></span>
         </div>
+        <div id="gallery-empty">
+          <p>No generated components yet — choose a rule in the panel and press Generate components in the bar below</p>
+        </div>
+        <div id="gallery-status"></div>
       </div>
     </div>
     <div class="tier-view" data-tier="component">
       <div class="nc-stage fvs-board-stage" data-board="component" role="application" tabindex="0" aria-label="Component board">
         <div class="nc-board fvs-board">
-          <div class="fvs-board-sheet" id="board-gallery">
-            <button type="button" class="nc-frame__label fvs-board-sheet__label" aria-label="Generated components — drag to move">Generated components</button>
-            <div class="fvs-board-sheet__body fvs-board-gallery"><div id="gallery"></div></div>
-          </div>
         </div>
-      </div>
-      <div class="fvs-board-hud">
-        <div id="gallery-empty">
-          <p>No generated components yet — choose a rule in the panel and press Generate components in the bar below</p>
-        </div>
-        <div id="gallery-status"></div>
       </div>
       <!-- Component Edit mode — a big single-component view, shown instead of
            #gallery while state.componentEditMode is true. Each cell is
@@ -570,7 +571,6 @@
         <div class="seg-ctrl fvs-libview__filter" id="libview-filter" role="group" aria-label="Show">
           <button type="button" class="seg-btn" data-kind="all" aria-pressed="true">All</button>
           <button type="button" class="seg-btn" data-kind="element" aria-pressed="false">Elements</button>
-          <button type="button" class="seg-btn" data-kind="component" aria-pressed="false">Components</button>
           <button type="button" class="seg-btn" data-kind="symbol" aria-pressed="false">Symbols</button>
           <button type="button" class="seg-btn" data-kind="asset" aria-pressed="false">Assets</button>
           <button type="button" class="seg-btn" data-kind="genesis" aria-pressed="false">Seeds</button>
@@ -2280,7 +2280,7 @@
     </div>
     <div id="content-sec-components">
       <div class="sub-label" style="margin-top:var(--space-3)">Components</div>
-      <div id="symbol-content-overlay__components-empty" class="org-empty">No saved Components yet — build one in the Component step first.</div>
+      <div id="symbol-content-overlay__components-empty" class="org-empty">No saved Components yet — generate and save one on the Element step first.</div>
       <div id="symbol-content-overlay__components" class="fvs-library"></div>
     </div>
   </div>

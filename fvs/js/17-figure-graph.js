@@ -703,7 +703,7 @@ function renderNodebar(cat, panel) {
     const s = savedEntries();
     const block = (kind, title, list, step) => `<div class="sub-label">${title}</div>` + (list.length
       ? `<div class="fvs-rail__grid">${list.map(e => `<button type="button" class="fvs-library-item fg-nodebar__tile" data-kind="${kind}" data-name="${esc(e.name)}" aria-label="Add ${kind === 'element' ? 'Element' : 'Component'}: ${esc(e.name)}">${entryThumb(kind, e.name, e.entry)}</button>`).join('')}</div>`
-      : `<p class="nc-nodebar__empty">Nothing saved yet — save ${kind === 'element' ? 'an Element in the Element' : 'a Component in the Component'} step first.</p>`);
+      : `<p class="nc-nodebar__empty">Nothing saved yet — save ${kind === 'element' ? 'an Element' : 'a Component'} on the Element step first.</p>`);
     html += block('element', 'Elements', s.element) + block('component', 'Components', s.component);
     const sets = Object.keys(SETS.read()).sort((a, b) => a.localeCompare(b));
     if (!composing) html += `<div class="sub-label">Saved Sets</div>` + (sets.length ? `<div class="nc-nodebar__list">${sets.map(n => `<button type="button" class="nc-nodebar__item fg-nodebar__set" data-set="${esc(n)}" aria-label="Add Set: ${esc(n)}">${esc(n)}</button>`).join('')}</div>` : `<p class="nc-nodebar__empty">No Sets yet — New Set makes one</p>`);
@@ -927,7 +927,7 @@ function renderInspectorBody(box, ids) {
   } else if (node.type === 'element' || node.type === 'component') {
     const s = savedEntries()[node.type];
     rows.push({ html: s.length ? `<div class="sub-label">Saved ${node.type === 'element' ? 'Elements' : 'Components'}</div><div class="fvs-rail__grid" id="fgi-pick">${s.map(e => `<button type="button" class="fvs-library-item${e.name === p.name ? ' selected' : ''}" data-name="${esc(e.name)}" aria-label="${esc(e.name)}" aria-pressed="${e.name === p.name}">${entryThumb(node.type, e.name, e.entry)}</button>`).join('')}</div>`
-      : `<p class="org-empty">Nothing saved yet — save ${node.type === 'element' ? 'an Element in the Element' : 'a Component in the Component'} step first.</p>`,
+      : `<p class="org-empty">Nothing saved yet — save ${node.type === 'element' ? 'an Element' : 'a Component'} on the Element step first.</p>`,
       bind: () => { const g = ctrl('fgi-pick'); if (g) g.addEventListener('click', e => { const b = e.target.closest('[data-name]'); if (!b) return; Object.assign(p, addContent(node.type, b.dataset.name).params); node.name = b.dataset.name; edited(node, true); ctl.refresh(); renderInspector(ids); ctl.paint(node.id); }); } });
   } else if (node.type === 'export') {
     const fm = p.formats || (p.formats = { svg: true }), sc = p.scales || (p.scales = [1]), files = exportFiles(node), n = files.length;
@@ -1016,7 +1016,7 @@ function renderInspectorBody(box, ids) {
     if (node.params.symbolId) rows.push({ html: `<button type="button" class="panel-btn fg-block" id="fgi-on-symbol">Edit on the Symbol step</button>`, bind: () => ctrl('fgi-on-symbol').addEventListener('click', () => openOnSymbolStep(node)) });   // a Symbol's Figure: what its double-click does, first (REVIEW Oct 30)
     rows.push({ html: `<button type="button" class="panel-btn fg-block" id="fgi-compose">Compose</button>`, bind: () => ctrl('fgi-compose').addEventListener('click', () => enterCompose(node.id)) });   // the node's main verb
     const fromSymbol = !!p.symbolId;   // a Symbol's Figure: its canvas, grid and cells are the Symbol's (no Canvas · Grid · Content, no Fit · Clip)
-    if (!fromSymbol && !ctl.model.edges.some(e => e.to.node === node.id && e.to.port === 'content')) rows.push({ html: `<p class="org-empty">${savedEntries().element.length + savedEntries().component.length ? 'No content yet — add an Element or a Component from Content nodes on the left, then connect it to this Figure.' : 'No content yet — save an Element or a Component in its step first, or start from a built-in Figure with New Figure…'}</p>` });
+    if (!fromSymbol && !ctl.model.edges.some(e => e.to.node === node.id && e.to.port === 'content')) rows.push({ html: `<p class="org-empty">${savedEntries().element.length + savedEntries().component.length ? 'No content yet — add an Element or a Component from Content nodes on the left, then connect it to this Figure.' : 'No content yet — save an Element or a Component on the Element step first, or start from a built-in Figure with New Figure…'}</p>` });
     ['canvas', 'grid', 'palette'].forEach((t, k) => {
       if (fromSymbol && t !== 'palette') return;
       const summary = n => t === 'canvas' ? canvasSummary(canvasOf(n.params)) : t === 'grid' ? gridSummary({ gen: n.params.gen, params: n.params.params }) : (k => k + (k === 1 ? ' ink' : ' inks'))((n.params.colors || []).length);
@@ -1248,7 +1248,7 @@ function setEditor(node, ids) {
     <button type="button" class="org-btn org-btn--sm org-btn--icon" data-act="del" data-i="${i}" aria-label="Remove ${esc(it.name)} from the Set">${Organica.icons.get('close')}</button></div></div>`;
   const tiles = (kind, list) => list.map(e => `<button type="button" class="fvs-library-item" data-add="${kind}" data-name="${esc(e.name)}" aria-label="Add ${kind === 'element' ? 'Element' : 'Component'}: ${esc(e.name)}">${entryThumb(kind, e.name, e.entry)}</button>`).join('');
   return { html: `<div class="fg-list" role="list" id="fgi-set-items">${items.length ? items.map(row).join('') : '<p class="org-panel__hint">No items yet — add saved Elements or Components below.</p>'}</div>
-    <div class="sub-label">Add</div><div class="fvs-rail__grid" id="fgi-set-add">${tiles('element', s.element) + tiles('component', s.component) || '<p class="org-panel__hint">Nothing saved yet — save an Element or a Component in its step first.</p>'}</div>
+    <div class="sub-label">Add</div><div class="fvs-rail__grid" id="fgi-set-add">${tiles('element', s.element) + tiles('component', s.component) || '<p class="org-panel__hint">Nothing saved yet — save an Element or a Component on the Element step first.</p>'}</div>
     <div class="sub-label">Saved Sets</div>
     <div class="ctrl-row"><select class="panel-select" id="fgi-set-saved" aria-label="Saved Sets"><option value="">${saved.length ? 'Open a saved Set…' : 'No Sets yet'}</option>${saved.map(n => `<option>${esc(n)}</option>`).join('')}</select></div>
     <div class="row-btns"><button type="button" class="mini-btn" id="fgi-set-save">Save Set</button>${SETS.read()[nodeLabel(node)] ? `<button type="button" class="mini-btn" id="fgi-set-delete" data-armed="Delete — click again to confirm">Delete saved Set</button>` : ''}</div>`,

@@ -197,7 +197,10 @@ export function saveAllComponentsToLibrary() {
     all[name] = entry;
     added.push([comp, name]);
   });
-  if (!added.length) return;
+  if (!added.length) {   // the floatbar button is always there now (Dec 3, 2026): say why nothing happened
+    Organica.notice(state.components.length ? 'Every Component is saved' : 'No Components yet — press Generate components', { kind: 'info' });
+    return;
+  }
   if (!LIBRARY.write(all)) return;   // storage full: the store showed the notice — nothing is marked saved
   added.forEach(([comp, name]) => { noteSaved(comp, name); addSavedToPool(name); });
   renderLibrary();

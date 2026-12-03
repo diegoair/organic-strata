@@ -1,8 +1,8 @@
 # Flexible Visual System — User Manual
 
-> Organica · Flexible Visual System — Element → Component → Symbol → Grid
+> Organica · Flexible Visual System — Element (with its Components) → Symbol → Figure
 > Live: [theorganicalanguage.vercel.app/fvs/](https://theorganicalanguage.vercel.app/fvs/)
-> Last updated: October 13, 2026 (§5 Component rewritten and checked against the code; Split)
+> Last updated: October 13, 2026 (§5 Component rewritten and checked against the code; Split) · Dec 3, 2026: Element and Component one step (§2, §5, §7, §13 — Phase 1, data unchanged)
 
 ---
 
@@ -19,26 +19,39 @@ Vanilla HTML/CSS/JS, no build step: `fvs/index.html` (markup) + `fvs/fvs.css` + 
 
 ---
 
-## 2. The four steps
+## 2. The three steps — Element · Symbol · Figure
 
-The step buttons at the top of the left dock move along the chain; each step builds on
-the one before.
+The **Steps** bar at the top (`#fvs-stepbar`, `.org-floatbar--top`, since Oct 28, 2026) moves along the chain; each
+step builds on the one before.
 
 | Step | What you make | Built from |
 |---|---|---|
-| **Element** | The Seed shape and how it is drawn — several Elements side by side on its board | a Seed type, its extras, Look & place, Palette, layers, Divide into parts |
-| **Component** | A small cell arrangement (columns × rows, rectangular, or a cell shape) | the Element, placed by a **rule**; cells edited one by one in Component Edit |
+| **Element** | The Seed shape and how it is drawn — several Elements side by side on its board — **and its Components**: the Element repeated on a small grid by a rule, drawn beside it | a Seed type, its extras, Look & place, Palette, layers, Divide into parts; for the Components the Grid, a **rule**, Transform axes, Colourways (§5); cells edited one by one in Component Edit |
 | **Symbol** | A larger grid inside a Canvas whose every cell holds a saved Component or Element | a grid generated in the canvas; Suggest proposes variations |
 | **Figure** | A figure made of those, as a node graph | saved Elements, Components and Sets, rules, variations (§12) |
 
-(Until Oct 2026 the fourth step was **Grid**, tiling a Symbol; it became the Figure step, §12.)
+**Element and Component are one step** (Dec 3, 2026 — Phase 1 of *Element with Repeat*, plan
+`~/.claude/plans/analizza-su-come-element-clever-willow-of-3ee90b14-6214-4345-82f1-b4187c38c17f.md`, local; ledger §2 2026-12-03). A **Component** is an Element repeated: a saved
+Component is a saved Element plus a grid and its cells, and a 1×1 Component is already *one Element on its own*
+(§5.1). The step bar has no Component button; the Element board shows each Element with its **Generated components**
+to its right (§13); the panel holds the Element's sections, then the Component's (§5); the Library rail and the
+Library view list saved Elements and Components in one *Elements* group (§7). Component Edit (§5.6) is unchanged and
+is the one place the internal `'component'` step still shows (`setTier('component', {edit: true})`); asked for
+anywhere else — `?step=component`, a saved Component opened, a recipe, an old caller — it lands on the Element step
+with that Component in focus (`shownStep`, `12-shell.js`). **Phase 1 changes the UI only**: the two libraries
+(`fvs-element`, `fvs`), Symbol cells and Figure nodes keep their two kinds; one library (Phase 2) and one kind of saved
+item in the Symbol and the Figure (Phase 3) are planned, Phase 3 after Diego's call on copy vs reference in a Symbol
+cell (ledger §1). The word for the repeated thing stays *Component* until Diego decides (ledger §1).
+
+(Until Oct 2026 the fourth step was **Grid**, tiling a Symbol; it became the Figure step, §12. Until Dec 3, 2026
+there were four steps, Component the second.)
 
 ---
 
-**The boards** (Oct 2026, §13) — Element, Component and Symbol each sit on an infinite board, the
-way Figure does: the wheel zooms it, **Space / ⌥ + drag** or the **middle button** pans it,
+**The boards** (Oct 2026, §13) — Element and Symbol each sit on an infinite board, the
+way Figure does (Component had its own until Dec 3, 2026; its Components now sit on the Element board): the wheel zooms it, **Space / ⌥ + drag** or the **middle button** pans it,
 **Shift+1** fits everything, **Shift+2** the selection. A plain click keeps doing what it does
-(select cells, drag borders). **Component Edit** is the Component board's single view and keeps its
+(select cells, drag borders). **Component Edit** is the (internal) Component board's single view and keeps its
 own zoom (wheel, Space-drag, *reset*). ⌘+ / ⌘− / ⌘0 are the browser's (the old gallery zoom on them
 is gone); the candidates sit on the board at 2×.
 
@@ -266,7 +279,7 @@ is gone); the candidates sit on the board at 2×.
 
 ### 3a. Cell shape — Square · Circle · Triangle · Hexagon (Oct 6, 2026) · Rectangle (Oct 26, 2026, §3a′)
 
-The cell the Element is drawn for. Four icon buttons in the floatbar, on the Element and Component steps (one setting, shown on both). **Square** is the original 0–100 box and changes nothing. The others:
+The cell the Element is drawn for. Four icon buttons in the floatbar, on the Element step and in Component Edit (one setting, shown on both; the Component step until Dec 3, 2026). **Square** is the original 0–100 box and changes nothing. The others:
 
 - **Element.** The canvas *is* the cell: Paper only inside its outline, transparent outside (big frame, turns strip, SVG/PNG export). The turns strip shows the shape's own turns — Triangle 0/120/240 + Mirror, Hexagon 60° steps + Flip H/V, Circle as Square. **Arc** on a triangle = a 60° slice pivoted on a corner, radius half a side (six close a circle); **Arc truchet** on a hexagon = bands around three alternate corners, centred on the edge midpoints (they run on into any neighbour). Every other shape — built-in, Genesis seed or uploaded SVG — is **fitted whole inside** the cell (Diego, Oct 6, 2026; it was cut to the outline, so a Circle on a triangle became a solid triangle and a seed lost its ends): its box centre on the cell's centre, the largest scale at which every outline point is inside (`fitGeoToCell` — the cells are convex, so it is exact, no search; cached). Measured: 24 shapes × circle / triangle / hexagon, 0 points outside, each whole against its square-cell drawing. No FVS sheet casts a shadow since Oct 8, 2026 (Diego: only the floatbar keeps one — the blurs made pan / zoom / drag slow; `16-cell-shadow.js` deleted). The turns-strip tiles and the Component gallery thumbnails: their **hover / selected / saved** marks follow the cell's (or the grid's) own outline, never a square box — the strip's outline polygon turns `--ink`, a Component thumbnail gets chained 1px `drop-shadow` rings (2 in `--ink` = selected, 3 in `--tool` = saved). Outlines + turns: `Organica.shapes.CELL_SHAPES` (each centred on 50,50 — the triangle's centroid, so it pokes above y 0).
 - **Component.** Columns/Rows give way to **Grid shape** (Hexagon · Triangle · Diamond · Square — only what the cell shape can fill; triangles can't make a square) and **Grid size** (1–4, cells along each side). Cell counts at sizes 1–4: triangle cells → Hexagon 6/24/54/96, Triangle 1/4/9/16, Diamond 2/8/18/32; hexagon and circle cells → Hexagon 1/7/19/37, Triangle 1/3/6/10, Diamond and Square 1/4/9/16 (hexagons: stepped edges, offset columns; circles: packed, Square = square packing, Paper in the gaps). The Component canvas is the grid's own outline. Rules: Uniform, Radial (each cell turned towards the centre; on triangles the Arc's pivot corner goes to the nearest corner), Checkerboard (up/down on triangles; a true checkerboard on square-packed circles; on hex-packed cells — every hexagon grid, packed circles — alternating lines of cells, each differing from 4 of its 6 neighbours, since no two-state pattern can do better; by position since Oct 7, 2026 — it was the cell's number, `i % 2`), Random, Exhaustive — every turn a step of the shape's own; the others grey out ("… needs square cells"). **Show grid** (floatbar, Component) draws each cell's outline and, on a cell-shape lattice, the **Grid shape that wraps the cells** as a dashed `--tool` guide — the triangle round three packed circles, the hexagon round seven, the diamond, the square — so the Component reads as one shape, the way it sits in a Symbol grid (`gridWrapper`: the tightest polygon of that shape, per edge the support of every cell point, the orientation of least area; measured on 44 cell × Grid shape × size cases: right side count, no cell outside, every edge touching). The gallery thumbnail grows its viewBox to take it in. Screen only, never exported. Changing Grid shape, Grid size, Columns or Rows after a Generate runs the current rule again on the new grid when the cell count changes (Manual brings back the starter set; §5.1). **Cell size** was removed from the panel (Oct 6, 2026): every view fits the Component to its box, so it changed nothing visible — the output size is set at export (×1/×2/×4, or Print).
@@ -453,8 +466,23 @@ Diego: *debug the Element's units — where a figure in the Element can meet or 
 
 ## 5. Component — how Components are made and generated
 
-*Checked against the code on Oct 13, 2026. This section is the reference for the Component step;
-the other sections it points to keep their detail.*
+*Checked against the code on Oct 13, 2026. This section is the reference for the Components (the
+Component step until Dec 3, 2026, now part of the Element step — §2); the other sections it points to keep their detail.*
+
+**Where the controls sit since Dec 3, 2026** (Element and Component one step). On the Element step the panel shows
+the **Element's sections** (Layers, Shape, Look & place) and **then the Component's**: **Grid** (5.1), **Rule** (5.3),
+**Transform axes** (5.2) and **Colourways** (5.4) — the Component's `.tier-block` shown under the Element's
+(`setTier`, `12-shell.js`; `body.fvs-step-element`). Palette, Gradient and Shadow were already shared. **Shadow ›
+Cell edge** now shows on the Element step too (it acts where cells meet, and the Components are there —
+`buildPalette` `cast.edge`, `00-core.js`; ledger §1 asks whether to keep it). **Component Edit** keeps its own
+sections (`.ce-only`, Grid / Tile / Cell properties, *Edit shape…*) and its own Clear board and Undo. The floatbar on
+the Element step: the Cell shape group, the Element's actions (View, Tile layout and turn, Snap, Reset Element,
+**Clear board**, **Save all components to library**, **Undo**, Upload SVG), then the Component group (**Generate
+components**, Show grid, Clip to cell, Show guides). **Export** follows the last thing pressed or focused on the
+board — the Element, or one of its Components (`live.stepFocus`, `exportsComponent()` in
+`engine/15-export-library-view.js`, the one rule for Export and `tierSVG()`); back from Component Edit the edited
+Component keeps the focus (`setTier('element', {focus: 'component'})`); a recipe saved with a Component in focus
+records `tier: 'component'`.
 
 A **Component** is the small building block: one Element placed in every cell of a small grid,
 each cell with its own **state** — rotation, flip H / V, scale (+ optional per-cell content and
@@ -736,7 +764,7 @@ so it works on any grid size; only a real 2×2 (TL, TR, BL, BR) uses the origina
     variant per ink — every part's ink moved along the Palette by 1, 2, … (`partInkTurns`), not every
     combination.
   - Above 2,048 results the first 2,048 are shown and the board says how many exist (512 until Oct 15, 2026).
-- **Colourways** — a section at the bottom of the Component step (after Transform axes; Oct 21, 2026 — Diego: *move it to
+- **Colourways** — a section at the bottom of the Component's sections (after Transform axes; on the Element step since Dec 3, 2026; Oct 21, 2026 — Diego: *move it to
   the bottom, make it a toggle*), holding **Layer colour variants** (moved from Rule) and the switch **Each component in its
   colourways** (was the button *Colourways of the selection*, which replaced the list with the selected Component's
   colourways). On, **Generate makes every Component once per colourway** of the live palette — the first is the palette as
@@ -753,12 +781,16 @@ so it works on any grid size; only a real 2×2 (TL, TR, BL, BR) uses the origina
   or the cell shape differ from the last run (`generateInputsSig` vs `state.componentGenSig`, kept per Element); Palette does
   not light it; cleared by Generate, Undo, or going back to the last run's settings; the name reads *… — the rule changed*.
   An over-cap Exhaustive makes it `aria-disabled` with the reason in its name, shown as a notice on click. **Clear board** (the floatbar eraser, hold to confirm — the panel's own button went Oct 15, 2026; one Component goes with Select + Delete) empties every Element's set. The candidates are drawn
-  on the Component board as **Generated components** — one area per Element, 4 across, at 2× (§13).
+  on the Element board as **Generated components** — one area per Element, to the right of it, 4 across, at 2× (§13;
+  on the Component board until Dec 3, 2026). **Clear board** is the Element step's one Clear board since Dec 3, 2026:
+  it empties the Elements **and** their Components (the Element left gets an empty set of its own, not the starter set).
   A click selects one; a click in another Element's area edits that Element and selects it.
 - **The starter set**: an Element never generated shows each starter rule's first 4 candidates —
   square cells: Checkerboard, Step turn, Mirror, Radial (when eligible); other cells: Radial,
   Checkerboard, Uniform. It stays **live** (follows the Element and the grid) until an explicit
-  action — Generate, Add, Clear, a library load (`starterComponents`, `componentAutoGenerated`).
+  action — Generate, Add, Clear, a library load (`starterComponents`, `componentAutoGenerated`). Since Dec 3, 2026 it is
+  drawn at boot on the Element step (it was drawn when the Component step opened); the Figure evaluator's pristine model
+  still starts with no generated list (`captureFigurePristine`, `00-core.js`).
 - **Drawing**: a plain-Fill stack is drawn **layer by layer across the cells** (`layerPasses`), so a
   layer reaching into the next cell stays under that cell's upper layers; masks and per-cell content
   keep cell-by-cell drawing (§13 *Component board*).
@@ -829,7 +861,10 @@ The **Role** section (Blend · Role) shows only in **Component Edit** (Diego, Oc
 
 - **Quick save** (the circle on a candidate): saves it to the library as *‹rule name› ‹time›* — the menu's word, *Uniform 14:02*, *Step turn 14:02* (`ruleLabel`, engine/03-rules.js; until Oct 13, 2026 the code key, *identity 14:02*; names already saved are kept) (no
   message; its ✓ says it; a second click on the ✓ removes it). **Save all to library**: every
-  candidate of the **edited Element's** set, already-saved ones skipped, *Saved n Components*.
+  candidate of the **edited Element's** set, already-saved ones skipped, *Saved n Components* — since Dec 3, 2026 a
+  floatbar button on the Element step (`save` icon, `#btn-save-all-components`, *Save all components to library*; it was
+  the rail's Components head, gone with that group); with nothing new it says *Every Component is saved*, or with no
+  Components *No Components yet — press Generate components* (`saveAllComponentsToLibrary`, `07-library.js`).
   A saved Component keeps its Element, grid, cells, palette and rule, Paper + texture, layer inks,
   part colours, blend, role and clip — so it draws the same inside Symbols and Figures (§7).
   Its thumbnails (Library, rail, Library view, the Pick-underlying and cell-content lists) draw with its **own saved look**
@@ -846,15 +881,18 @@ The **Role** section (Blend · Role) shows only in **Component Edit** (Diego, Oc
   Generated components). **Save all** skips what is saved by content. The Library view's tile then offers **Replace** on
   the earlier version (*Replace ‹name› with the current version*, a confirm — *Symbols that use it change too*): the saved
   Component takes the current version under the same name. Test: `scripts/test-fvs-versions.sh`.
-- **Undo** (floatbar, ⌘Z on the Component step): the last **20** steps of Generate, Add, Clear /
+- **Undo** (floatbar, ⌘Z — the Component step's until Dec 3, 2026): the last **20** steps of Generate, Add, Clear /
   Clear board (all Elements at once), Colourways and Save as new component; each step remembers its
-  Element, so undoing a step of another Element edits that Element first. It never touches the Element.
+  Element, so undoing a step of another Element edits that Element first. It never touches the Element. Since Dec 3,
+  2026 the Element step has **one Undo** (`#btn-board-undo-element`, ⌘Z) over both histories: each step carries a time
+  (`t`), and Undo takes back the **newer** of the Element board's last step and this one (`componentUndoTop`,
+  `06-component-ui.js`; `18-step-boards.js`). Component Edit keeps its own Undo (`#btn-undo-components`).
 
 ### 5.9 Where the rest lives
 
 §3a cell shapes (lattices, Grid shape counts, Show grid, Blend, Match cell in the Symbol) · §3b parts
 and part colours · §4 Palette / Colour by · §6a layer roles · §6b Colourways and Recolour · §7 the
-library (save, rename, delete, double-click to edit) · §13 the Component board (Generated components,
+library (save, rename, delete, double-click to edit) · §13 the Element board's Generated components and the Component board (
 Component Edit gestures, layer-by-layer drawing, Clip to cell) and the Element board's colour groups.
 The Symbol has its **own** rules (§6 — including its own Rhythm, the Component’s Beat only: Angle on step Phase of Period); do not confuse them with these.
 
@@ -1653,7 +1691,7 @@ Diego: the Selection section reads as a tool, not a form. Design-system CONSULT 
 The saved Elements, Components and Symbols live in one place: the **Library rail**, the
 floating rail on the left (`#fvs-rail` + `#fvs-rail-panel`). The right-sidebar Component and
 Symbol libraries were removed when the rail arrived (Oct 3, 2026, `edafc4d`). The rail is shown on
-the Element, Component and Symbol steps (not on step 4, Figure).
+the Element and Symbol steps and in Component Edit (not on the Figure step).
 
 **Library view** (Oct 6, 2026) — everything in one place, larger: the **Library** button in the
 floatbar (`library` icon, on every step, Figure included) covers the step's view with a page of
@@ -1666,9 +1704,12 @@ holes kept; when Paper.js's union drops part of a shape (Petal turn's four petal
 the parts are kept side by side, wound clockwise. Measured Oct 6, 2026: all 13 Base Seeds and 12
 synthetic cases (rings, transforms, open / closed / zigzag strokes, round / miter / butt) match their
 source at IoU ≥ 0.95 (Sun 0.997 at high resolution). It opens on **All**;
-a segmented filter (*All · Elements · Components · Symbols · Genesis seeds*) and *Search by name*
+a segmented filter (*All · Elements · Symbols · Assets · Seeds* — *Components* had its own filter until Dec 3, 2026;
+since then **Elements** holds the saved Elements and Components together, newest first by `savedAt`, a Component's tile
+carrying its grid as a badge, *4 × 2* — `.fvs-tile-badge`, `LIBVIEW_KINDS` / `libviewItems`) and *Search by name*
 narrow it; empty groups are not shown. A tile's click opens it — an Element in the Element step, a
-Component in the Component step, a Symbol in the Symbol step, a Genesis seed as the Element's Shape.
+Component on the Element step with that Component in focus (the Component step until Dec 3, 2026), a Symbol in the
+Symbol step, a Genesis seed as the Element's Shape.
 Under each tile: **Rename**, **Duplicate** (*‹name› copy*, *‹name› copy 2* …), **SVG** / **PNG**
 (the thumbnail's own drawing, Paper included; PNG 2000 px on the long side — screen only, no
 Print), **Delete** (the rail's rules, below). Genesis seeds are read-only: SVG / PNG only. Thumbnails
@@ -1679,7 +1720,8 @@ onto Symbol cells. Code: `renderLibview`, `libviewTile`, `openLibview` / `closeL
 
 **Open by URL** (Nov 25, 2026 — home-hero backlog 1.3): `/fvs/?element=<name>`, `?component=<name>` and `?symbol=<name>`
 open that saved piece of the signed-in account's library on its step, exactly as a click on its Library tile does
-(`libviewOpenItem`); `?step=element|component|symbol|figure` opens a step. It runs once every library pull and both step
+(`libviewOpenItem`); `?step=element|component|symbol|figure` opens a step (since Dec 3, 2026 `?component=` and
+`?step=component` land on the Element step, the Component in focus — §2). It runs once every library pull and both step
 boards' pulls have settled (`rt.boardPulls`, `99-boot.js`), so a late account sync cannot draw over what the link opened;
 the parameters are then taken off the address (`history.replaceState`), so a reload does not reopen the piece over the
 work since. A name not in the library opens the piece's step and says why (the link may be from another account, or the
@@ -1690,7 +1732,8 @@ not be reached. The Library view's **Copy link** (`link` icon, Elements · Compo
 
 - **Nothing to show** — on the Element step with nothing saved the toggle is disabled (`aria-disabled`,
   still focusable) and says why: *Library rail — save an Element, a Component or a Symbol first* (`railBlock`,
-  Oct 6, 2026). On the Component and Symbol steps it always opens (Save all lives there; the Symbol's *Save Symbol* footer went on Dec 3, 2026).
+  Oct 6, 2026). On the Symbol step it always opens (the Symbol's *Save Symbol* footer went on Dec 3, 2026; *Save all*, which
+  kept it open on the Component step, moved to the Element step's floatbar the same day).
 - **Open / close** — the rail's toggle (**Library rail**, `grid` icon) opens it; the toggle or Esc inside the rail closes it.
   Since Oct 28, 2026 (Diego: *"Rail aperta di default: sì"*, reversing Oct 5's always-closed start) it **opens by default**
   and remembers a close by hand in `localStorage['organica.fvs.rail-open']` (only the toggle and Esc write it; a step that
@@ -1700,15 +1743,19 @@ not be reached. The Library view's **Copy link** (`link` icon, Elements · Compo
   width (`#canvas-wrap`'s left padding up to the panel's right edge + `--space-5`, `syncRailSpace`),
   so the Component gallery and the Symbol sheet move right and re-centre instead of sitting under
   it; closing gives the space back.
-- **Three groups** — Elements, Components, Symbols, two thumbnails per row. An empty group is
-  hidden; Components stays visible on the Component step (for *Save all*).
+- **Groups** — **Elements** (since Dec 3, 2026 the saved Elements **and** Components together, newest first; a
+  Component's tile shows its grid as a small badge, *4 × 2*, `.fvs-tile-badge`, hidden from assistive tech — the tile's
+  name carries it: *Load Component ‹name› · 4 × 2*; when no Element is saved the live Element's tile leads the group and
+  the saved Components follow it), Symbols, Assets (and Sets while composing), two thumbnails per row. An empty group is
+  hidden. Until Dec 3, 2026 Components was a group of its own, kept visible on the Component step for *Save all* (now a
+  floatbar button on the Element step, §5.8). Each tile keeps its kind: drag, the Brush and the Enter verb read it.
 - **A click on a tile depends on the step** (the tile's `aria-label` says which):
   - a **Symbol** tile loads that Symbol on the Symbol step (asks first if the Symbol on the
     canvas has unsaved changes);
   - on the **Symbol** step, an Element or Component tile goes into the selected cells — or is
     **dragged** onto a cell (a drop on a selected cell fills the whole selection);
-  - on the other steps, a Component tile loads it on the Component step, and an Element tile
-    becomes the Paper tile (*Paper Pattern = Element*).
+  - on the other steps, a Component tile loads it on the Element step (the Component step until Dec 3, 2026), and an
+    Element tile becomes the Paper tile (*Paper Pattern = Element*).
   - **a saved Symbol goes into cells — in Compose only** (Diego, Oct 8, 2026; the same day: “in symbol the user don't drag a symbol” — in the Symbol step a Symbol tile does not drag, a click loads it): **drag** a Symbol
     tile onto a cell. Its 4 central cells (the centre cell for an odd side) start at that cell — the anchor is
     the dropped-on cell — every other cell keeps its place relative to them, and what falls outside the
@@ -1721,19 +1768,19 @@ not be reached. The Library view's **Copy link** (`link` icon, Elements · Compo
     (= at the first selected cell), becomes a **paste** region rule (below); a saved **Set** (the rail's **Sets**
     group, shown only while composing — Nov 17, 2026, O-54) dragged onto a cell, or clicked for the selection,
     becomes an **Arrange** region rule of its items (below).
-- **Newest first** (Oct 5, 2026) — each group (Elements, Components, Symbols) lists the most recently
+- **Newest first** (Oct 5, 2026) — each group (Elements — with the Components since Dec 3, 2026 —, Symbols) lists the most recently
   saved at the top, so a save is in view at once (at the end it sat below the panel's fold). A
   one-click save (the quick-save circle) shows no notice — its ✓ says it (Diego, Oct 6, 2026: the
   *Saved as …* toast removed); *Save all* still says *Saved 4 Components*.
 - **Double-click to edit** (Oct 5, 2026) — double-click an Element tile and the Element step opens
   with it loaded (its shape, layers, look, palette and Paper); double-click a Component tile and the
-  Component step opens with it. A mouse single click waits a moment (≈0.2 s) for a possible second
+  Element step opens with it in focus (the Component step until Dec 3, 2026). A mouse single click waits a moment (≈0.2 s) for a possible second
   click, so double-clicking never also places the tile or makes it the Paper tile; Enter on a focused
   tile and a Symbol tile act at once. An Element saved without its settings can be placed, not edited
   (the rail says so).
 - **Saving** — Elements and Components save from their own thumbnails (the quick-save circle);
-  *Save all* (Components group) saves every Component in the gallery, skipping those already
-  saved. The Symbol saves from the Symbol floatbar's **Save to library** (group *Board*, `#btn-symbol-save`, Dec 3, 2026),
+  *Save all* (the Element step's floatbar since Dec 3, 2026 — the rail's Components group until then) saves every
+  Component of the edited Element, skipping those already saved. The Symbol saves from the Symbol floatbar's **Save to library** (group *Board*, `#btn-symbol-save`, Dec 3, 2026),
   under its board name, no prompt — see *Several Symbols* (§13). Until Dec 3, 2026 it was the rail's footer **Save Symbol**
   (`#btn-rail-save-lib`, was *Save library* until Oct 6, 2026), which asked for a name.
 - **Rename / delete** on each tile (pencil and trash, shown on hover or focus). Rename opens a dialog
@@ -2145,8 +2192,10 @@ Diego, Oct 9, 2026 (plan *Figure rework*, phase C; ledger §2): “Figure is a c
 
 ## 13. Step boards (Oct 2026)
 
-Element, Component and Symbol each sit on an **infinite board**, the way Figure does — migrated from the
-prototype `fvs/_proto-board/` (branch `proto/step-boards`, Oct 10–11, 2026) in October 2026. The board is
+Element, Component and Symbol each sat on an **infinite board**, the way Figure does — migrated from the
+prototype `fvs/_proto-board/` (branch `proto/step-boards`, Oct 10–11, 2026) in October 2026. Since Dec 3, 2026
+(Element and Component one step, §2) the **Generated components sit on the Element board**, each area to the right of
+its Element, and the Component board keeps only Component Edit's single view. The board is
 `fvs/js/16-board.js`; the three steps' own boards are `fvs/js/18-step-boards.js`; the markup is the tier
 views' own (`fvs/index.html`, `.fvs-board-stage` = node-canvas's `.nc-stage`, `.fvs-board` = `.nc-board`);
 the CSS is the *step boards* block at the end of `fvs/fvs.css`.
@@ -2207,6 +2256,19 @@ the CSS is the *step boards* block at the end of `fvs/fvs.css`.
 - **Delete** on a selected group removes that Element — the one being edited too (editing moves to the nearest Element left; Diego, Oct 11, 2026) — never the last one. **Undo** (⌘Z, or the floatbar's Undo beside Clear board) brings it back — up to 20 steps for Delete, Clear board and **every edit to the Element** (since Oct 26, 2026: a change to its shape, look, layers, parts or Palette that settles — 500 ms after the last input or click, so a slider drag is one step — keeps what the Element was before it; ⌘Z right after a change undoes it; a step taken on another Element opens that Element; Diego: *sull'element metti i comandi cmd z e undo*); ⌘Z stays the drawing's while a Freehand has points to undo (a blank one leaves it to the board); the Element being edited keeps what was done to it since (Diego, Oct 11, 2026).
 - **Clear board** (floatbar eraser, hold to confirm): every Element goes, one fresh Arc is left; disabled
   when there is nothing to clear (one Element, a fresh Arc). Undo brings them back, as Component's Clear board.
+  Since Dec 3, 2026 it is the step's **one** Clear board: it empties the **Components** too — the Arc left gets an
+  empty set of its own (`gallery = {components: [], auto: false…}`), not the starter set — and one ⌘Z brings Elements
+  and Components back together. The Component's own Clear board (`#btn-board-clear-component`) shows only in Component Edit.
+- **Its Components beside it** (Dec 3, 2026): each Element's **Generated components** area sits **to its right**
+  (`REP_GAP` 160 board units from the wider of its sheet and Views), level with the top of its Views; a tall area pushes
+  the next one down rather than over it (`layoutAreas`, `18-step-boards.js`). The area's Element thumbnail
+  (`.fvs-board-gallery__el`) is hidden here — the Element itself is beside it. Moving an Element moves its area
+  with it; an area **moved by hand** keeps its place (`repPos` on the Element's row, in Element-board units; the old
+  Component board's `galPos` is left in place, unread) — and from then on no longer follows its Element (ledger §1).
+  Shift+2 / the step's focus fit the edited Element, its Views and its area (`G.fitFocus`).
+- **One Undo** (Dec 3, 2026): the floatbar's Undo / ⌘Z on the Element step steps back the **newer** of the Element
+  board's last step and the Components' (Generate, Add, Clear, Colourways, Save as new component), each step stamped
+  with its time (`t`; `componentUndoTop`, `undoComponents`). Enabled while either history has a step.
 - **Single view**: double-click the Element (the second press, not `dblclick` — the first click redraws the parts),
   or Enter on it (focusable, *‹name› — double-click or press Enter to open*) → the classic Element page: *Back to board*
   at the top (focused), the Views, the hint, the sheet — a view, nothing more; the part the first press picked is
@@ -2218,13 +2280,17 @@ the CSS is the *step boards* block at the end of `fvs/fvs.css`.
   read forward when the store is empty, and left in place; an Element without a shape is dropped. The model is
   `state.elements` + `state.activeElement` (engine).
 
-**Component board**
+**Component board** — since Dec 3, 2026 it keeps only **Component Edit's single view** (`setTier('component', {edit: true})`);
+the Generated components below are drawn on the Element board (`addSheet(G, 'gallery', …)`, `G = elementBoard`). The
+bullets below still describe how they draw and behave.
 - **Drawn layer by layer** (Diego, Oct 12, 2026 — a debug of the generation: a layer moved out of its cell, Y −64, covered the neighbour cell's upper layers, cells being drawn one after the other; it looked like the layer order changing with the turn): a Component of a plain-Fill stack is drawn **every cell's lowest layer first, then the next** (`layerPasses`, SVG + Canvas), so a lower layer reaching into the next cell stays under its upper layers; masks / subtract roles and cells with their own content keep the cell-by-cell drawing. Pixel-identical where cells do not overlap (the regression's 5 changed markup hashes were rasterised before / after: identical). **Clip to cell** (Grid section, under Gap; Oct 12): each cell cut to its own frame (`cellcut-*` clipPaths / a canvas clip) — kept with the Element's Generated components and in a saved Component (`clip: true`).
 - **Layer colour variants on a divided Element** (Diego, Oct 12, 2026 — a Polygon in 8 parts × 6 inks gave 7⁸ = 5,764,801 combinations, the first 512 shown, a jumble): **off by default** for a divided Element, kept on its Division (`parts.layerInks`, saved with it); **on**, it gives **one variant per ink** — every part's ink moved along the Palette by 1, 2, … (a part on the cell's colour stays), duplicates dropped — instead of every combination (`partInkTurns`, engine/06). Elements with plain layers keep every combination as before.
-- **Drawn only when shown** (Oct 11, 2026, Diego: *the Palette is very slow when I change the Paper colour on Symbol*): `renderGallery` draws the Component list only while the Component step shows (or Component Edit) — off it, every Palette / Paper / shape change used to rebuild the hidden list (33,280 nodes with layer colour variants + a Paper line pattern). `setTier` draws it when the step shows. Measured, 128 Components + a Paper pattern: 10 ms → 3.5 ms per Paper change on Symbol, 0 thumbnails rebuilt (was 128 per change).
+- **Drawn only when shown** (Oct 11, 2026, Diego: *the Palette is very slow when I change the Paper colour on Symbol*): `renderGallery` draws the Component list only while the Component step shows (the Element step since Dec 3, 2026) (or Component Edit) — off it, every Palette / Paper / shape change used to rebuild the hidden list (33,280 nodes with layer colour variants + a Paper line pattern). `setTier` draws it when the step shows. Measured, 128 Components + a Paper pattern: 10 ms → 3.5 ms per Paper change on Symbol, 0 thumbnails rebuilt (was 128 per change).
 - **One *Generated components* area per Element** (O-67 d, Diego, Oct 11, 2026 — *it is not a gallery but the Generated
   Components: each Element, by its rules, generates a number of possible Components*). Labelled *‹Element name› ·
-  Generated components* (the edited one *· editing*), one under the other in the Element board's order; each starts
+  Generated components* (the edited one *· editing*), one under the other in the Element board's order (since Dec 3, 2026:
+  each to the right of its Element on the Element board, the Element thumbnail hidden there — *Its Components beside it*
+  above); each starts
   with a **thumbnail of its Element** (double-click / Enter / Space → that Element on the Element board, centred and focused) and
   the Element sits centred on its list, one thumbnail-width clear of it, captioned *Element* (the baseline — Diego, Oct 11); it
   lays its Components **4 across**, as many rows as needed, at 2× (`galleryZoomTo(2)`). One item is a **Component**
@@ -2251,7 +2317,8 @@ the CSS is the *step boards* block at the end of `fvs/fvs.css`.
   with the Seeds and **Empty** (`openCellContentOverlay({ seedsOnly, count, apply, done })` — an Element tile carries its
   `seedParams`; Empty since Oct 14, 2026); a saved Element dragged from the rail onto a cell, or the selection (`setRailTarget({ apply,
   cellSel })`); **Delete** empties the picked cells (`cell.empty` — nothing drawn, still selectable; Tropism Phase 0, Oct 14, 2026).
-- **Clear board**: FVS's `clearGallery`, so ⌘Z brings the candidates back.
+- **Clear board**: FVS's `clearGallery`, so ⌘Z brings the candidates back (in Component Edit only since Dec 3, 2026; on
+  the Element step the one Clear board above clears Elements and Components).
 - A further Component model is to be reviewed after this migration (Diego, Oct 11, 2026).
 
 **Symbol board**
@@ -2293,7 +2360,7 @@ the single views and their Esc order, Component Edit's marquee / second click / 
 held on both boards (⌘Z on Component), the Symbol's variations and % labels. Pre-commit (FVS UI, node-canvas,
 core) and CI. `scripts/test-fvs-qa.sh` checks the three stages.
 
-**Decided (Diego, Oct 11, 2026 — O-66)**: the Component area stays **Gallery** *(amended the same day: **Generated components**, one per Element — O-67 d)*; the Element board has undo; the panel's button reads **Clear board**, as the floatbar's. Still open: the small sheets' pile (≥ 120 px pile, outline below — Diego's visual test). Ledger: `docs/DESIGN-DECISIONS.md`.
+**Dec 3, 2026 — Element and Component one step** (ledger §2 2026-12-03; open: O-120 – O-126). **Decided (Diego, Oct 11, 2026 — O-66)**: the Component area stays **Gallery** *(amended the same day: **Generated components**, one per Element — O-67 d)*; the Element board has undo; the panel's button reads **Clear board**, as the floatbar's. Still open: the small sheets' pile (≥ 120 px pile, outline below — Diego's visual test). Ledger: `docs/DESIGN-DECISIONS.md`.
 
 
 ## 14. Projects (Nov 26, 2026 — ledger O-67 a)

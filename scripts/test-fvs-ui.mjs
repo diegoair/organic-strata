@@ -192,16 +192,16 @@ if (want('J1')) {
       const rb = document.getElementById('btn-rail'), p = document.getElementById('fvs-rail-panel');
       const out = { disabled: rb.getAttribute('aria-disabled') === 'true', reason: rb.getAttribute('aria-label') || '' };
       rb.click(); await __t.wait(300); out.stayedShut = !railIsOpen();
-      setTier('component'); await __t.wait(250); await __t.openRail();
+      setTier('symbol'); await __t.wait(250); await __t.openRail();   // no Component step since Dec 3, 2026 (Save all is on the floatbar)
       out.open = railIsOpen(); out.none = /None saved yet/.test(p.textContent);
-      out.groups = ['elements', 'components', 'symbols'].map(k => getComputedStyle(document.getElementById('rail-g-' + k)).display);
+      out.groups = ['elements', 'symbols'].map(k => getComputedStyle(document.getElementById('rail-g-' + k)).display);
       rb.click(); await __t.wait(350); out.closed = !railIsOpen(); out.inert = p.hasAttribute('inert');
       return out;
     });
     expect(c, s.disabled && /save an Element/i.test(s.reason), 'Element step, nothing saved: the toggle is not disabled with its reason (' + s.reason + ')');
     expect(c, s.stayedShut, 'a click on the disabled toggle opened the rail');
     expect(c, !s.none, 'still prints "None saved yet"');
-    expect(c, s.groups[0] === 'none' && s.groups[1] !== 'none' && s.groups[2] === 'none', 'Component step, empty: groups should be hidden / Components / hidden, got ' + s.groups.join('/'));
+    expect(c, s.groups[0] !== 'none' && s.groups[1] === 'none', 'Symbol step, empty library: Elements (the live one) / Symbols hidden, got ' + s.groups.join('/'));
     expect(c, s.open && s.closed && s.inert, 'open/close/inert wrong');
     await invariants(c, 'J1.1');
   });
@@ -265,10 +265,10 @@ if (want('J2')) {
     // Coverage check: with the rail OPEN, which gallery quick-save circles are under the panel (unreachable)?
     const cov = await ev(async () => { await __t.openRail(); const bs = [...document.querySelectorAll('#gallery .fvs-thumb-quicksave')]; const hit = bs.filter(b => { const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e && e.closest('#fvs-rail-panel, #fvs-rail'); }).length; document.getElementById('btn-rail').click(); await __t.wait(350); return { total: bs.length, covered: hit }; });
     if (cov.covered) c.notes.push(`FINDING M · open rail covers ${cov.covered}/${cov.total} gallery quick-save circles (unreachable while open)`);
-    const p = await ev(() => { const b = document.querySelector('#gallery .fvs-thumb-quicksave'); if (!b) return null; b.scrollIntoView({ block: 'center' }); return __t.center(b); });
+    const p = await ev(async () => { const b = document.querySelector('#gallery .fvs-thumb-quicksave'); if (!b) return null; window.__fvs.boards.element.fit(['gallery']); await __t.wait(300); return __t.center(b); });   // the Components are on the Element board since Dec 3, 2026: frame them
     expect(c, !!p, 'no quick-save circle in the Component gallery');
     if (p) { await click(p.x, p.y); await sleep(300); }
-    const r = await ev(async () => { await __t.openRail(); const a = libraryNames(LIBRARY.read()).length; document.getElementById('btn-rail-save-all').click(); await __t.wait(500); return { a, b: libraryNames(LIBRARY.read()).length, rail: __t.tiles('component').length, comps: state.components.length }; });
+    const r = await ev(async () => { await __t.openRail(); const a = libraryNames(LIBRARY.read()).length; document.getElementById('btn-save-all-components').click(); await __t.wait(500); return { a, b: libraryNames(LIBRARY.read()).length, rail: __t.tiles('component').length, comps: state.components.length }; });
     expect(c, r.a >= 1, 'quick-save did not save'); expect(c, r.b >= r.a, 'Save all lost entries'); expect(c, r.rail === r.b, `rail ${r.rail} != store ${r.b}`);
     await shot('J2.1'); await invariants(c, 'J2.1');
   });
@@ -277,16 +277,16 @@ if (want('J2')) {
     expect(c, !r.still, `gallery still marks "${r.name}" as saved after removal (H1)`);
     await invariants(c, 'J2.2');
   });
-  await test('J2.3', 'rename a Component → store/gallery/pool follow (H4); load from the rail on the Element tab hops tab', async c => {
+  await test('J2.3', 'rename a Component → store/gallery/pool follow (H4); load from the rail on the Element step', async c => {
     const r = await ev(async () => {
       await __t.openRail(); const old = __t.tiles('component')[0]; if (!old) return { skip: true };
       addSavedToPool(old); const had = state.symbolPool.some(p => p.name === old);
       __t.tile('component', old).parentElement.querySelector('[data-rail-rename]').click(); await __t.answer('Comp renamed'); await __t.wait(400);
       const out = { had, store: !!LIBRARY.read()['Comp renamed'] && !LIBRARY.read()[old], pool: state.symbolPool.some(p => p.name === 'Comp renamed'), poolOld: state.symbolPool.some(p => p.name === old) };
-      setTier('element'); await __t.wait(300); __t.tile('component', 'Comp renamed').click(); await __t.wait(500); out.tier = state.activeTier; return out;
+      setTier('element'); await __t.wait(300); __t.tile('component', 'Comp renamed').click(); await __t.wait(500); out.tier = state.activeTier; out.loaded = !!state.selectedId; return out;
     });
     if (r.skip) { c.notes.push('no Component to rename'); c.ok = false; return; }
-    expect(c, r.store, 'Component not renamed'); expect(c, r.pool && !r.poolOld, 'pool entry not repointed on rename (H4)'); expect(c, r.tier === 'component', 'tile click on the Element tab did not hop to Component: ' + r.tier);
+    expect(c, r.store, 'Component not renamed'); expect(c, r.pool && !r.poolOld, 'pool entry not repointed on rename (H4)'); expect(c, r.tier === 'element' && r.loaded, 'tile click on the Element step did not load the Component there: ' + JSON.stringify(r));
     await invariants(c, 'J2.3');
   });
 }
@@ -511,7 +511,7 @@ if (want('D')) {
     for (const w of [1440, 769]) {
       await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: 900, deviceScaleFactor: 1, mobile: false }); await sleep(400);
       out[w] = await ev(() => {
-        const g = getComputedStyle(document.getElementById('rail-components')).gridTemplateColumns, sc = document.querySelector('.fvs-rail__scroll');
+        const g = getComputedStyle(document.getElementById('rail-elements')).gridTemplateColumns, sc = document.querySelector('.fvs-rail__scroll');
         const r = id => document.querySelector(id).getBoundingClientRect(); const hit = (a, b) => !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
         const pan = r('#fvs-rail-panel'), panel = r('#panel'), fb = document.querySelector('.org-floatbar:not(#fvs-rail):not(#fvs-rail-panel)'), hd = document.querySelector('.org-header');
         return { cols: g, hOver: sc.scrollWidth - sc.clientWidth, panelMax: pan.height <= 0.6 * innerHeight + 1, overPanel: hit(pan, panel), overFloatbar: fb ? hit(pan, fb.getBoundingClientRect()) : false, overHeader: hd ? hit(pan, hd.getBoundingClientRect()) : false, bodyScroll: document.documentElement.scrollHeight > innerHeight };

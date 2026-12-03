@@ -120,7 +120,8 @@ export function dupName(all, base) {
 // Base Seeds + the user's own) in one view over the canvas, opened from the floatbar on every tier.
 // A tile's click opens / loads it (a Genesis seed becomes the Element's Shape); Rename · Duplicate ·
 // SVG · PNG · Delete under it. The rail stays for dragging onto Symbol cells.
-export const LIBVIEW_KINDS = [['element', 'Elements'], ['component', 'Components'], ['symbol', 'Symbols'], ['asset', 'Assets'], ['genesis', 'Seeds']];
+// Elements holds the saved Elements and Components together, newest first (Dec 3, 2026: one Element step, a Component = an Element repeated)
+export const LIBVIEW_KINDS = [['element', 'Elements'], ['symbol', 'Symbols'], ['asset', 'Assets'], ['genesis', 'Seeds']];
 export function libviewVerb(kind, name) {
   return kind === 'element' ? 'Edit Element ' + name : kind === 'component' ? 'Load Component ' + name
     : kind === 'symbol' ? 'Load Symbol ' + name : kind === 'asset' ? 'Place asset ' + name + ' from the selected cell' : 'Use as Element shape: ' + name;
@@ -129,8 +130,10 @@ export function libviewVerb(kind, name) {
 export function libviewBlock() { return ''; }
 export const fileSlug = n => String(n).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item';
 export const KIND_WORD = { element: 'Element', component: 'Component', symbol: 'Symbol', asset: 'Asset' };
+// The Element step holds the Element and its Components (Dec 3, 2026): Export takes the Component when one was picked
+export const exportsComponent = () => state.activeTier === 'component' || (state.activeTier === 'element' && live.stepFocus === 'component' && !!state.selectedId);
 export function tierSVG() {
-  const t = state.activeTier;
+  const t = exportsComponent() ? 'component' : state.activeTier;
   if (t === 'symbol') return getSymbolGrid() ? buildSymbolSVG() : '';
   if (t === 'grid') return buildFvsGridSVG();
   if (t === 'element') return buildSeedPreviewSVG(getSeed(), 0, false, false, 400);
@@ -178,7 +181,13 @@ export function railPatch(kind, name) {
 export function elementInLivePaper(name) { return !!(live.paperPatternOn && pv('sel-ground-tile') === 'saved:' + name) || !!(hooks.usedElsewhere && hooks.usedElsewhere('element', name) > 0); }   // …or a Paper tile of another Project's boards (Nov 26, 2026)
 export function libviewItems(kind) {
   const newest = all => (a, b) => String((all[b] || {}).savedAt || '').localeCompare(String((all[a] || {}).savedAt || ''));
-  if (kind === 'element') { const all = ELEMENT_LIB.read(); return shownElementNames(all).sort(newest(all)).map(n => ({ name: n, svg: () => savedElementThumb(all[n]) })); }
+  if (kind === 'element') {   // the Elements and the Components, one list by savedAt (Dec 3, 2026)
+    const els = ELEMENT_LIB.read(), cs = LIBRARY.read(), at = (all, n) => String((all[n] || {}).savedAt || '');
+    const grid = g => (g && g.cols && g.rows ? `${g.cols} × ${g.rows}` : '');
+    return [...shownElementNames(els).map(n => ({ name: n, kind: 'element', t: at(els, n), svg: () => savedElementThumb(els[n]) })),
+      ...libraryNames(cs).map(n => ({ name: n, kind: 'component', t: at(cs, n), badge: grid(cs[n].grid), svg: () => componentThumbSVG(n) }))]
+      .sort((a, b) => b.t.localeCompare(a.t));
+  }
   if (kind === 'component') { const all = LIBRARY.read(); return libraryNames(all).sort(newest(all)).map(n => ({ name: n, svg: () => componentThumbSVG(n) })); }
   if (kind === 'symbol') { const all = SYMBOL_LIBRARY.read(); return Object.keys(all || {}).sort(newest(all)).map(n => ({ name: n, svg: () => symbolEntryThumbSVG(all[n]) })); }
   if (kind === 'asset') { const all = ASSET_LIBRARY.read(); return Object.keys(all || {}).sort(newest(all)).map(n => ({ name: n, svg: () => assetThumbSVG(all[n]) })); }

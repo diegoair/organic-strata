@@ -38,7 +38,7 @@ const PAGE = `(() => { if (window.__g) return;
     const thumbs = [...document.querySelectorAll('#gallery .fvs-thumb')];
     const thumbIds = thumbs.map(t => (t.getAttribute('aria-label') || '').split(' ').find(w => comps.some(c => c.id === w)) || '?' + t.getAttribute('aria-label'));
     const sel = [...document.querySelectorAll('#gallery .fvs-thumb-wrap')].filter(w => /is-sel|selected/.test(w.className) || w.querySelector('[aria-pressed="true"]')).length;
-    const B = F.boards && F.boards.component, st = B && B.stage.getBoundingClientRect(), g = document.querySelector('#gallery');
+    const B = F.boards && F.boards.element, st = B && B.stage.getBoundingClientRect(), g = document.querySelector('#gallery');
     const gr = g && g.getBoundingClientRect();
     return {
       n: comps.length,

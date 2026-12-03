@@ -877,11 +877,11 @@ async function battery() {
   }
 
   // 25b — layer-ink colour variants: every candidate × every Fill layer's ink choice
-  // (on the Component step: the list is drawn only there since Oct 11, 2026 — Generate and the thumbnails live there)
+  // (on the Element step since Dec 3, 2026 — the Component step folded into it; the list is drawn only there)
   const tier25b = state.activeTier;
   try {
     reset();
-    state.activeTier = 'component';
+    state.activeTier = 'element';
     ctrl('chk-layer-inks').checked = true;   // this section tests the variants: on (the panel's default is off since Oct 15, 2026)
     chg('sel-seed-type', 'triangle');
     state.colors = ['#111111', '#e8321e', '#1f5fd6']; buildPalette();

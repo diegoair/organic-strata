@@ -18,7 +18,7 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   // no Element saved yet: the Element on the Element step, as it is, is the rail's one Element tile, and what B takes (Diego, Oct 29, 2026)
   F.setTier('symbol'); await w(700);
   const liveT = [...document.querySelectorAll('#rail-elements .fvs-library-item')], liveName = F.state.elements.find(x => x.id === F.state.activeElement).name;
-  check('nothing saved: the rail shows the Element as it is, one tile, by its name', liveT.length === 1 && liveT[0].dataset.railKind === 'pose' && liveT[0].dataset.railName === liveName && !q('rail-g-elements').hidden, liveT.length + ' ' + (liveT[0] && liveT[0].dataset.railName) + ' vs ' + liveName);
+  check('nothing saved: the rail shows the Element as it is, one tile, by its name (first; the saved Components follow it since Dec 3, 2026)', liveT.filter(t => t.dataset.railKind !== 'component').length === 1 && liveT[0].dataset.railKind === 'pose' && liveT[0].dataset.railName === liveName && !q('rail-g-elements').hidden, liveT.length + ' ' + (liveT[0] && liveT[0].dataset.railName) + ' vs ' + liveName);
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', bubbles: true })); await w(100);
   check('…B takes it: ringed, its drawing in the button', liveT[0].classList.contains('is-brush') && !q('symbol-brush-thumb').hidden && q('btn-symbol-mode-brush').getAttribute('aria-label') === 'Brush: ' + liveName + ' (B)', q('btn-symbol-mode-brush').getAttribute('aria-label'));
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true })); await w(80);

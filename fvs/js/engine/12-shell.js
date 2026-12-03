@@ -10,7 +10,7 @@ import {
 // ── Components ↔ Symbols tab switch ──
 export const STEP_EXPORT_HINTS = {
   element: 'Exports the current Element on its own, at 0°.',
-  component: 'Exports the selected component only — click one in the gallery first. Paper background (Palette section), real vector geometry (one path per cell).',
+  component: 'Exports the selected component only — click one on the board first. Paper background (Palette section), real vector geometry (one path per cell).',
   symbol: 'Exports the current Symbol. Paper background (Palette section), real nested vector geometry.',
   figure: 'Exports the figure as drawn (SVG: real vector geometry, one path per shape; PNG: the same drawing rasterised).',
 };

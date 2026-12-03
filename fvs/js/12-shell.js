@@ -2,6 +2,7 @@
 // An ES module of fvs/js/main.js. It imports what it uses from earlier files; later files it reaches through hooks.*.
 // Architecture + file map: docs/FVS.md §11.
 import { pruneEmptyFree } from './engine/11-symbol-ui.js';
+import { exportsComponent } from './engine/15-export-library-view.js';
 import { rt } from './rt.js';
 import {
   DEFAULT_COLOR_RULE, live, pv, state, val
@@ -75,6 +76,7 @@ import { hooks, provide } from './hooks.js';
 import { isFigureLoaded, loadFigureTier } from './lazy.js';
 // Names earlier files reach at run time (hooks.*) — live getters.
 provide({
+  setTier: () => setTier, syncExportHint: () => syncExportHint,
   autoProportions: () => autoProportions, syncProportionsUI: () => syncProportionsUI, fitSeedToCanvas: () => fitSeedToCanvas,
   fireChange: () => fireChange, onAppearanceChange: () => onAppearanceChange,
   paperSwatch: () => paperSwatch, setPaperUI: () => setPaperUI, syncArcType: () => syncArcType,
@@ -102,7 +104,17 @@ export function syncExportButton() {
   b.setAttribute('aria-label', graph ? 'Export — show the Export node' : 'Export');
   if (graph) { b.removeAttribute('aria-expanded'); b.removeAttribute('aria-haspopup'); } else { if (!b.hasAttribute('aria-expanded')) b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-haspopup', 'dialog'); }
 }
-export function setTier(tier) {
+// Element and Component are one step since Dec 3, 2026 (Diego — "Element with Repeat", docs/FVS.md §2): the Element step
+// shows each Element with its generated components beside it, and the panel holds the Element's sections and its
+// Grid / Rule / Axes / Colourways. 'component' stays an internal step for Component Edit only (its single view, the
+// Component block alone); asked for anywhere else (a saved Component opened, ?step=component, an old caller) it is
+// the Element step. The step bar shows Element pressed for both.
+export const shownStep = tier => (tier === 'component' ? 'element' : tier);
+export function setTier(tier, opts = {}) {
+  // The Component step is part of the Element step (Dec 3, 2026): asking for it lands there with a Component in focus
+  // (a recipe, a saved Component opened), so Export takes the Component; asking for the Element puts the Element in focus
+  if (tier === 'component' && !opts.edit && !state.componentEditMode) { tier = 'element'; live.stepFocus = 'component'; }
+  else if (tier === 'element') live.stepFocus = opts.focus || 'element';
   // Navigating away mid-edit abandons it (no auto-save) — otherwise
   // #component-edit-view and the disabled Grid/Rule controls would stay
   // stuck in their edit-mode state the next time Component tier is shown.
@@ -129,14 +141,20 @@ export function setTier(tier) {
   syncShadeEditor();   // Shadow › Cell edge: only where cells meet
   syncColorRuleUI();   // Keep own colours shows on the Symbol step only
   syncFigureTab();
-  ctrl('tier-tabs').querySelectorAll('[data-tier]').forEach(t => t.setAttribute('aria-pressed', String(t.dataset.tier === tier)));
-  document.querySelectorAll('.tier-block').forEach(b => b.classList.toggle('active', b.dataset.tier === tier));
+  ctrl('tier-tabs').querySelectorAll('[data-tier]').forEach(t => t.setAttribute('aria-pressed', String(t.dataset.tier === shownStep(tier))));
+  // the Element step: the Element's sections and then the Component's (Grid · Rule · Axes · Colourways)
+  document.querySelectorAll('.tier-block').forEach(b => b.classList.toggle('active', b.dataset.tier === tier || (tier === 'element' && b.dataset.tier === 'component')));
+  document.body.classList.toggle('fvs-step-element', tier === 'element');
   document.querySelectorAll('#canvas-wrap .tier-view').forEach(v => v.classList.toggle('active', v.dataset.tier === tier));
-  ctrl('export-hint').textContent = STEP_EXPORT_HINTS[tier] || STEP_EXPORT_HINTS.component;
+  syncExportHint();
   // Reset / Upload only act on the Element's Shape.
   ctrl('fb-cell-shape').hidden = !(tier === 'element' || tier === 'component');
   ctrl('fb-element-actions').hidden = !(tier === 'element');
-  ctrl('fb-component-actions').hidden = !(tier === 'component');
+  // the Component's bar on the Element step too (Generate, Show grid); its own Clear board and Undo only in Component Edit —
+  // the Element's act on both (18-step-boards.js)
+  ctrl('fb-component-actions').hidden = !(tier === 'component' || tier === 'element');
+  ctrl('btn-board-clear-component').hidden = tier !== 'component';
+  ctrl('btn-undo-components').hidden = tier !== 'component';
   ctrl('fb-symbol-actions').hidden = !(tier === 'symbol');
   if (hooks.syncSymbolPaletteHint) hooks.syncSymbolPaletteHint(); else ctrl('palette-symbol-hint').hidden = true;   // “Symbol’s own” only once it is (Oct 26, 2026)
   ctrl('fb-figure-actions').hidden = !(tier === 'figure' && !document.body.classList.contains('fg-composing'));
@@ -156,7 +174,11 @@ export function setTier(tier) {
     renderSymbolPool(); renderSymbol(); renderSymbolLibrary();
     if (!state.symbolGrid) buildEmptySymbolGrid();
   }
-  else if (tier === 'element') { renderSeedPreview(); }
+  else if (tier === 'element') {
+    renderSeedPreview();
+    if (state.components.length === 0 && state.componentAutoGenerated !== false) populateComponentStarterGallery();
+    else renderGallery();
+  }
   else if (tier === 'figure') {   // Figure loads on demand (lazy.js): the first visit renders once it has arrived
     if (isFigureLoaded()) hooks.renderFigureTier();
     else loadFigureTier().then(() => { if (state.activeTier === 'figure') hooks.renderFigureTier(); });
@@ -1041,10 +1063,12 @@ export function exportByTier(format) {
   if (state.activeTier === 'figure') return exportByTierName(state.figureTier || 'symbol', format);
   return exportByTierName(state.activeTier, format);
 }
+// On the Element step Export follows the last thing clicked on the board: the Element, or one of its Components.
+export function syncExportHint() { ctrl('export-hint').textContent = STEP_EXPORT_HINTS[exportsComponent() ? 'component' : state.activeTier] || STEP_EXPORT_HINTS.component; }
 export function exportByTierName(tier, format) {
   if (tier === 'symbol') return exportSymbol(format);
   if (tier === 'grid') return exportFvsGrid(format);
-  if (tier === 'element') return exportElement(format);
+  if (tier === 'element' && !(state.activeTier === 'element' && exportsComponent())) return exportElement(format);
   return exportSelected(format);
 }
 // Set a control and fire its event, as a user edit would (Split, Figure recipes).

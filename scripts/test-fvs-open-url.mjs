@@ -20,7 +20,7 @@ const out = await P.ev(`const F = window.__fvs, r = [];
   ck('?element opens on the Element step', res && res.name === eName && F.state.activeTier === 'element', [res, F.state.activeTier]);
   ck('address cleaned, other params kept', location.search === '?x=1', location.search);
   history.replaceState(null, '', '/fvs/?component=' + encodeURIComponent('Nope “x”'));
-  res = F.openFromUrl(); ck('missing → notice + its step', res.missing && F.state.activeTier === 'component' && notices[0] === 'No Component called “Nope “x”” in your library — the link may be from another account, or the Component was renamed', [notices, F.state.activeTier]);
+  res = F.openFromUrl(); ck('missing → notice + its step', res.missing && F.state.activeTier === 'element' && notices[0] === 'No Component called “Nope “x”” in your library — the link may be from another account, or the Component was renamed', [notices, F.state.activeTier]);
   history.replaceState(null, '', '/fvs/?symbol=Gone'); F.openFromUrl(location.search, true); ck('offline → its own notice', notices[1] === 'Could not reach your library — check the connection, then open the link again', notices[1]);
   history.replaceState(null, '', '/fvs/?symbol='); F.setTier('element'); res = F.openFromUrl(); ck('empty name → step, no notice', F.state.activeTier === 'symbol' && notices.length === 2, [F.state.activeTier, notices.length]);
   // Copy link on a Library tile
@@ -33,7 +33,7 @@ const out = await P.ev(`const F = window.__fvs, r = [];
   ck('link icon registered', Organica.icons.names().includes('link'));
   F.closeLibview && F.closeLibview();
   ck('missing → address cleaned', location.search === '', location.search);
-  history.replaceState(null, '', '/fvs/?step=component'); res = F.openFromUrl(); ck('?step=component', F.state.activeTier === 'component', F.state.activeTier);
+  history.replaceState(null, '', '/fvs/?step=component'); res = F.openFromUrl(); ck('?step=component lands on the Element step (Dec 3, 2026)', F.state.activeTier === 'element', F.state.activeTier);
   ck('no params → nothing', F.openFromUrl('') === null && F.openFromUrl('?foo=1') === null);
   ck('pieceUrl encodes', F.pieceUrl('symbol', 'Leaf wave / 2') === location.origin + '/fvs/?symbol=Leaf%20wave%20%2F%202', F.pieceUrl('symbol', 'Leaf wave / 2'));
   ck('boardPulls collected', Array.isArray(F.rt ? F.rt.boardPulls : null) ? F.rt.boardPulls.length === 2 : 'no rt');

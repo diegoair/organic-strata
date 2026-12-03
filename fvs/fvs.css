@@ -189,7 +189,7 @@
   .fvs-libview__section { display: flex; flex-direction: column; gap: var(--space-3); }
   .fvs-libview__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--space-4); }
   .fvs-libview__tile { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
-  .fvs-libview__thumb { aspect-ratio: 1; width: 100%; padding: var(--space-2); background: var(--paper); border: 1px solid var(--border); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .fvs-libview__thumb { position: relative; aspect-ratio: 1; width: 100%; padding: var(--space-2); background: var(--paper); border: 1px solid var(--border); cursor: pointer; display: flex; align-items: center; justify-content: center; }
   @media (hover: hover) { .fvs-libview__thumb:hover { border-color: var(--ink); } }
   .fvs-libview__thumb svg { max-width: 100%; max-height: 100%; width: 100%; height: 100%; display: block; }
   .fvs-libview__name { width: 100%; margin: 0; }
@@ -672,6 +672,8 @@
   /* the Element — the baseline its Components are made from: centred on the list, one thumbnail-width clear of it (Diego, Oct 11) */
   .fvs-board-gallery__el { align-self: center; display: flex; flex-direction: column; gap: var(--space-1); margin-right: calc(var(--thumb-w, 96px) - var(--space-7)); }
   .fvs-board-gallery__el-cap { text-align: center; }
+  /* on the Element step (Dec 3, 2026) each area sits beside its own Element: the Element's thumbnail at its head goes */
+  .tier-view[data-tier="element"] .fvs-board-gallery__el { display: none; }
   .fvs-board-gallery__el-box { width: var(--thumb-w, 96px); aspect-ratio: var(--el-ar, 1); border: 1px solid var(--border); background: var(--paper); cursor: pointer; }
   .fvs-board-gallery__el-box:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .fvs-board-gallery__el-box > svg { display: block; width: 100%; height: 100%; }
@@ -921,4 +923,4 @@
   #sel-seq .seg-btn { padding-inline: var(--space-1); }
   #symbol-rule-block.is-selection .fvs-sel-hide { display: none; }   /* in a selection the rule applies to it: no Apply / Reset / content buttons */
   .fvs-suggest__item { position: relative; }
-  .fvs-suggest__badge { position: absolute; left: var(--space-1); bottom: var(--space-1); padding: 0 var(--space-1); font-size: var(--fs-micro); font-family: var(--font-display); color: var(--ink); background: var(--paper); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); pointer-events: none; }   /* a variation that uses generated components (Zones, Oct 27, 2026) */
+  .fvs-suggest__badge, .fvs-tile-badge { position: absolute; left: var(--space-1); bottom: var(--space-1); padding: 0 var(--space-1); font-size: var(--fs-micro); font-family: var(--font-display); color: var(--ink); background: var(--paper); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); pointer-events: none; }   /* a variation that uses generated components (Zones, Oct 27, 2026) · a Component's grid on a rail / Library tile (Dec 3, 2026) */

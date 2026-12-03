@@ -111,7 +111,7 @@ const SHIFT = 8, META = 4;
 // ── in-page probes ──
 const PAGE = `(() => {
   const w = window; if (w.__t) return;
-  const F = w.__fvs, B = t => F.boards[t];
+  const F = w.__fvs, B = t => F.boards[t === 'component' && !F.state.componentEditMode ? 'element' : t];   // the Component step is the Element step since Dec 3, 2026: its board is the Element board, Component Edit keeps its own
   const box = el => { if (typeof el === 'string') el = document.querySelector(el); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, l: r.x, t: r.y, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
   const view = t => ({ zoom: B(t).zp.zoom, x: B(t).zp.pan.x, y: B(t).zp.pan.y });
   const sheetAt = (t, id) => { const s = B(t).sheets[id]; return s ? { x: s.p.x, y: s.p.y } : null; };
@@ -147,7 +147,7 @@ async function openFvs() {
   consoleErrors = [];
 }
 async function reloadFvs() { await ev(() => { window.__leaving = true; }); await cdp('Page.reload'); await untilReady(); await cdp('Runtime.evaluate', { expression: PAGE }); }
-const step = async t => { await click(await ev(t => __t.box(`#tier-tabs [data-tier="${t}"]`), t)); };
+const step = async t => { await click(await ev(t => __t.box(`#tier-tabs [data-tier="${t === 'component' ? 'element' : t}"]`), t)); };   // no Component tab since Dec 3, 2026
 
 async function elementBoard(mode) {
   const C = (n, ok, d) => check(mode, 'Element · ' + n, ok, d);
@@ -381,8 +381,8 @@ async function componentBoard(mode) {
   await press('Escape', 'Escape', 27);
   C('no gesture state left (Component)', (await ev(() => __t.leftovers('component'))).length === 0, (await ev(() => __t.leftovers('component'))).join(', '));
   // Clear board (held), then ⌘Z
-  await hold(await ev(() => __t.box('#btn-board-clear-component')));
-  const cl = await ev(() => ({ n: __t.F.state.components.length, dis: document.getElementById('btn-board-clear-component').disabled }));
+  await hold(await ev(() => __t.box('#btn-board-clear-element')));   // one Clear board on the Element step since Dec 3, 2026
+  const cl = await ev(() => ({ n: __t.F.state.components.length, dis: document.getElementById('btn-board-clear-element').disabled }));
   await press('KeyZ', 'z', 90, META);
   const un = await ev(() => __t.F.state.components.length);
   C('Clear board (held) empties the gallery, ⌘Z brings it back', cl.n === 0 && cl.dis && un === n0, `${n0} → ${cl.n} (disabled ${cl.dis}) → ${un}`);
@@ -460,7 +460,7 @@ async function generatedPerElement(mode) {
   for (const t of ['cross', 'drop']) { await press('Digit1', '!', 49, SHIFT); await click(await ev(() => __t.box('#btn-board-new-element'))); await setType(t); }
   await ev(() => { { const b = document.querySelector('#fvs-palette .rmx-color__pick'); b.click(); const x = document.querySelector('.org-cpick__hex'); x.value = '#c0392b'; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); Organica.colorPicker.close(); } }); await settle();
   await step('component');
-  const areas = () => ev(() => [...document.querySelectorAll('#canvas-wrap .tier-view[data-tier="component"] [data-sheet]')].filter(s => s.dataset.sheet === 'gallery' || s.dataset.sheet.startsWith('gl-')).map(s => ({ id: s.dataset.sheet, label: (s.querySelector('.fvs-board-sheet__label') || {}).textContent, n: s.querySelectorAll('.fvs-thumb').length, red: s.querySelector('.fvs-thumb') ? s.querySelector('.fvs-thumb').innerHTML.toLowerCase().includes('#c0392b') : null, el: !!s.querySelector('.fvs-board-gallery__el-box svg') })));
+  const areas = () => ev(() => [...document.querySelectorAll('#canvas-wrap .tier-view[data-tier="element"] [data-sheet]')].filter(s => s.dataset.sheet === 'gallery' || s.dataset.sheet.startsWith('gl-')).map(s => ({ id: s.dataset.sheet, label: (s.querySelector('.fvs-board-sheet__label') || {}).textContent, n: s.querySelectorAll('.fvs-thumb').length, red: s.querySelector('.fvs-thumb') ? s.querySelector('.fvs-thumb').innerHTML.toLowerCase().includes('#c0392b') : null, el: !!s.querySelector('.fvs-board-gallery__el-box svg') })));
   const a0 = await areas();
   C('one area per Element, each with its Element thumbnail and its Components', a0.length === 3 && a0.every(a => a.n > 0 && a.el && / · Generated components/.test(a.label)) && a0.filter(a => /editing/.test(a.label)).length === 1, JSON.stringify(a0));
   C('each area is drawn in its own Element\'s Palette', a0.find(a => a.id === 'gallery').red === true && a0.filter(a => a.id !== 'gallery').every(a => a.red === false), JSON.stringify(a0.map(a => [a.id, a.red])));
@@ -494,8 +494,8 @@ async function generatedPerElement(mode) {
       const now = document.getElementById('sel-rule').value, stale = document.getElementById('btn-generate').classList.contains('is-stale');
       H.boardActivateElement(me); await new Promise(r => setTimeout(r, 300)); return { made, now, stale }; });
     C('a group comes back with the Rule its Components were made with, not a panel kept over it', res.skip || (res.now === res.made && !res.stale), JSON.stringify(res)); }
-  // Clear board: every area; ⌘Z brings them all back
-  await hold(await ev(() => __t.box('#btn-board-clear-component')));
+  // Clear board (one button on the Element step since Dec 3, 2026): every Element and its Components; ⌘Z brings them all back
+  await hold(await ev(() => __t.box('#btn-board-clear-element')));
   const cl = await areas();
   C('Clear board clears every Element\'s Components', cl.every(a => a.n === 0), JSON.stringify(cl.map(a => a.n)));
   await click(await ev(() => __t.empty('component')));
@@ -520,14 +520,13 @@ async function generatedPerElement(mode) {
   const lab = await ev(() => document.querySelector('#board-gallery > .fvs-board-sheet__label').textContent);
   C('the area label follows a shape changed just before opening Component', /^Lens · Generated components/.test(lab), lab);
   C('a cell shape change redraws only the edited Element\'s Components', cs.live === 'triangle' && cs.html === other.html, JSON.stringify({ other, cs }));
+  await ev(() => __t.F.boards.element.fit()); await settle();   // the Element board holds every area now (Dec 3, 2026): frame it so the other area is on screen
   await click(await ev(id => __t.box(document.querySelector(`[data-sheet="${id}"] button[data-k]`)), other.id));
   const back = await ev(() => ({ shape: __t.F.state.cellShape, pressed: document.querySelector('#fb-cell-shape [aria-pressed="true"]') && document.querySelector('#fb-cell-shape [aria-pressed="true"]').dataset.cell }));
   C('editing the other Element shows its own cell shape', back.shape === 'square' && back.pressed === 'square', JSON.stringify(back));
-  // a double-click on an area's Element thumbnail: that Element, edited on the Element board
-  const eb = await ev(() => { const s = [...document.querySelectorAll('[data-sheet^="gl-"]')][0]; return { ...__t.box(s.querySelector('.fvs-board-gallery__el-box')), el: s.dataset.sheet.slice(3) }; });
-  await dblclick(eb);
-  const ge = await ev(() => ({ tier: __t.F.state.activeTier, active: __t.F.state.activeElement }));
-  C('double-click on an area\'s Element thumbnail edits that Element on the Element board', ge.tier === 'element' && ge.active === eb.el, JSON.stringify(ge));
+  // each area sits to the right of its own Element (Dec 3, 2026: the Components are drawn beside the Element they repeat)
+  const side = await ev(() => __t.F.state.elements.map(e => { const a = document.querySelector(`[data-sheet="${e.id === __t.F.state.activeElement ? 'gallery' : 'gl-' + e.id}"]`), el = document.querySelector(`[data-sheet="el-${e.id}"]`); return !!a && !!el && a.getBoundingClientRect().left > el.getBoundingClientRect().right; }));
+  C('each area sits beside its Element', side.length === 3 && side.every(Boolean), JSON.stringify(side));
 }
 
 // The working Symbol is kept across reloads (Diego, Oct 11): grid, cells, pool, settings — not the colours (the edited

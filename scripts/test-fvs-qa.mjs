@@ -131,7 +131,7 @@ phase = 'figure-tab-click';
 // 2 — every view
 async function visitViews(tag) {
   const out = {};
-  for (const t of ['element', 'component', 'symbol', 'figure']) {
+  for (const t of ['element', 'symbol', 'figure']) {   // no Component step since Dec 3, 2026: it is part of the Element step
     phase = `${tag}:tier:${t}`; const e0 = errors.length;
     if (t === 'figure') await ev(`if (window.__fvs && __fvs.loadFigureTier) await __fvs.loadFigureTier(); return 1;`);
     out[t] = await ev(`F('setTier')('${t}'); await idle(400);
@@ -145,7 +145,7 @@ async function visitViews(tag) {
     ['rail', `F('setTier')('symbol'); F('setRailOpen')(true); await idle(300); const ok = !document.getElementById('fvs-rail-panel').hidden || F('railIsOpen')(); F('setRailOpen')(false); return ok;`],
     ['libview', `F('openLibview')(); await idle(400); const v = document.getElementById('fvs-libview'); const ok = !v.hidden && v.querySelectorAll('*').length > 0; F('closeLibview')(); return ok;`],
     // the step boards (Oct 2026): each step's stage fills the view, and the Symbol's Variations is a sheet on its board
-    ['step-boards', `let ok = true; for (const t of ['element', 'component', 'symbol']) { F('setTier')(t); await idle(200); const st = document.querySelector('.tier-view[data-tier="' + t + '"] > .fvs-board-stage'); ok = ok && !!st && st.getBoundingClientRect().height > 100 && st.querySelectorAll('.fvs-board-sheet').length > 0; } const v = document.getElementById('board-variations'); return ok && !!v && v.hidden;`],
+    ['step-boards', `let ok = true; for (const t of ['element', 'symbol']) { F('setTier')(t); await idle(200); const st = document.querySelector('.tier-view[data-tier="' + t + '"] > .fvs-board-stage'); ok = ok && !!st && st.getBoundingClientRect().height > 100 && st.querySelectorAll('.fvs-board-sheet').length > 0; } const v = document.getElementById('board-variations'); return ok && !!v && v.hidden;`],
     ['figure-new', `F('setTier')('figure'); await idle(300); document.getElementById('btn-fg-new').click(); await idle(800); const m = document.querySelector('.fg-new'); const ok = !!m && m.querySelectorAll('.fg-new__thumb svg').length > 0; if (m) m.querySelector('[data-act="close"]').click(); return ok;`],
     // the Library rail must be reachable (not covered by the Figure node bar) on Element / Component / Symbol
     ['rail-reachable', `F('setTier')('figure'); await idle(300); let ok = true; for (const t of ['element', 'component', 'symbol']) { F('setTier')(t); await idle(150); const nb = document.getElementById('fg-nodebar-dock'); const b = document.getElementById('btn-rail'); const r = b.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); ok = ok && getComputedStyle(nb).display === 'none' && r.width > 0 && !!hit && b.contains(hit); } return ok;`],

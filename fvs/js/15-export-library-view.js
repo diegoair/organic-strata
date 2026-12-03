@@ -38,7 +38,7 @@ import {
 import {
   DEFAULT_VARIANTS, KIND_WORD, LIBVIEW_KINDS, RAIL_DBL_MS, componentUsage, dupName, elementInLivePaper,
   fileSlug, libviewBlock, libviewItems, libviewSVG, libviewVerb, plateSVG, plateInks, railBlock, railPatch,
-  railTileVerb, renderVariant, svgBaseDims, svgInnerOf, tierSVG
+  railTileVerb, renderVariant, svgBaseDims, svgInnerOf, tierSVG, exportsComponent
 } from './engine/15-export-library-view.js';
 import {
   buildPalette, ctrl, onColorRuleChange, printSizePanel, setStatus, syncColorRuleUI
@@ -276,7 +276,7 @@ export async function runSocial() {   // Export, or Cancel while it runs
 export function buildRecipe() {
   const symName = state.fvsGridSymbolName;
   return {
-    tool: 'fvs-recipe', version: 1, tier: state.activeTier,
+    tool: 'fvs-recipe', version: 1, tier: exportsComponent() ? 'component' : state.activeTier,   // a Component picked on the Element step reopens as one
     component: buildLibraryEntry(),
     symbol: buildSymbolLibraryEntry(),
     grid: { componentName: state.fvsGridComponentName, componentEntry: state.fvsGridComponentName ? (LIBRARY.read()[state.fvsGridComponentName] || null) : null,
@@ -390,7 +390,10 @@ export function syncRailSpace() {
 }
 window.addEventListener('resize', () => syncRailSpace());
 // One tile: the thumbnail button plus (siblings, so a click on them never starts a drag) rename and remove.
-export function railTile(kind, name, svg, w, h) {
+// badge: a Component's grid ("2 × 2") on its tile, since Components and Elements share one group (Dec 3, 2026); the
+// tile's name carries it, the badge itself is hidden from assistive tech
+const railTileName = (kind, name, badge) => railTileVerb(kind) + ' ' + name + (badge ? ' · ' + badge : '');   // the verb already says Component
+export function railTile(kind, name, svg, w, h, badge) {
   const tile = document.createElement('div');
   tile.className = 'fvs-rail__tile';
   const b = document.createElement('button');
@@ -398,9 +401,9 @@ export function railTile(kind, name, svg, w, h) {
   b.className = 'fvs-library-item';
   b.dataset.railKind = kind; b.dataset.railName = name;
   b.title = name;
-  b.setAttribute('aria-label', railTileVerb(kind) + ' ' + name);
+  b.setAttribute('aria-label', railTileName(kind, name, badge));
   if (w) { b.style.width = w + 'px'; b.style.height = h + 'px'; }
-  b.innerHTML = svg;
+  b.innerHTML = svg + (badge ? `<span class="fvs-tile-badge" aria-hidden="true">${badge}</span>` : '');
   const ren = document.createElement('button');
   ren.type = 'button'; ren.className = 'rmx-x fvs-rail__rename'; ren.dataset.railRename = '1';
   ren.innerHTML = Organica.icons.get('pencil', { size: 'xs' });
@@ -423,9 +426,9 @@ export function syncRailGroup(group, specs) {
   const old = new Map();
   [...group.children].forEach(t => { const k = railTileKey.get(t); if (k != null && !old.has(k)) old.set(k, t); });
   specs.forEach((spec, i) => {
-    const k = [spec[0], spec[1], drawIdFree(spec[2]), spec[3], spec[4]].join('\u0000');
+    const k = [spec[0], spec[1], drawIdFree(spec[2]), spec[3], spec[4], spec[5]].join('\u0000');
     let t = old.get(k);
-    if (t) { old.delete(k); t.querySelector('.fvs-library-item').setAttribute('aria-label', railTileVerb(spec[0]) + ' ' + spec[1]); }   // a kept tile is named for this step too
+    if (t) { old.delete(k); t.querySelector('.fvs-library-item').setAttribute('aria-label', railTileName(spec[0], spec[1], spec[5])); }   // a kept tile is named for this step too
     else { t = railTile(...spec); railTileKey.set(t, k); }
     if (group.children[i] !== t) group.insertBefore(t, group.children[i] || null);
   });
@@ -443,16 +446,25 @@ export function renderLibraryRail() {
   ctrl('fvs-rail-panel').dataset.railTier = state.activeTier;   // the Symbol tab's tiles drag (grab cursor)
   syncRailButton();
   if (!railIsOpen()) return;   // drawn when it opens
-  const els = ctrl('rail-elements'), comps = ctrl('rail-components'), syms = ctrl('rail-symbols');
+  const els = ctrl('rail-elements'), syms = ctrl('rail-symbols');
   // newest first (Diego, Oct 5, 2026): a save lands at the top, in view — at the end it sat below the fold
   const newestFirst = all => (a, b) => String((all[b] || {}).savedAt || '').localeCompare(String((all[a] || {}).savedAt || ''));
   const elAll = ELEMENT_LIB.read(), elNames = shownElementNames(elAll).sort(newestFirst(elAll));
   // None saved yet: the Element on the Element step, as it is, is the Elements group's one tile on the Symbol step — what
   // the Brush takes by default (Diego, Oct 29, 2026: "bring the basic element 1 only in the library rail as default").
   const live = !elNames.length && state.activeTier === 'symbol' && !elementIsEmpty();
-  syncRailGroup(els, live ? [['pose', liveElementName(), buildSeedPreviewSVG(getSeed(), 0, false, false, 48)]] : elNames.map(n => ['element', n, savedElementThumb(elAll[n])]));
-  const cAll = LIBRARY.read(), cNames = libraryNames(cAll).sort(newestFirst(cAll));
-  syncRailGroup(comps, cNames.map(n => { const size = frameDims(cAll[n].grid), box = fitThumbBox(size.w, size.h, 48); return ['component', n, componentThumbSVG(n), box.w, box.h]; }));
+  // One group, Elements (Dec 3, 2026 — Element and Component are one step): the saved Elements and Components together,
+  // newest first; each tile keeps its kind (drag, the Brush and the Enter verb read it), a Component shows its grid
+  const cAll = LIBRARY.read(), cNames = libraryNames(cAll);
+  const gridBadge = g => (g && g.cols && g.rows ? `${g.cols} × ${g.rows}` : '');
+  const at = (all, n) => String((all[n] || {}).savedAt || '');
+  const mixed = [...elNames.map(n => ['element', n]), ...cNames.map(n => ['component', n])].sort((a, b) => at(b[0] === 'element' ? elAll : cAll, b[1]).localeCompare(at(a[0] === 'element' ? elAll : cAll, a[1])));
+  // the live Element (none saved yet) leads, the saved Components follow it — never hidden by it
+  syncRailGroup(els, [...(live ? [['pose', liveElementName(), buildSeedPreviewSVG(getSeed(), 0, false, false, 48)]] : []), ...mixed.map(([k, n]) => {
+    if (k === 'element') return ['element', n, savedElementThumb(elAll[n])];
+    const size = frameDims(cAll[n].grid), box = fitThumbBox(size.w, size.h, 48);
+    return ['component', n, componentThumbSVG(n), box.w, box.h, gridBadge(cAll[n].grid)];
+  })]);
   // No group of the Element's seven poses any more (Diego, Oct 28, 2026: "non è necessario portare tutti gli element nel
   // library rail ma solo quello salvato"): the rail shows the saved Elements; a turn or a flip is a click again on a cell.
   const poses = [];
@@ -463,10 +475,9 @@ export function renderLibraryRail() {
   syncRailGroup(ctrl('rail-assets'), aNames.map(n => ['asset', n, assetThumbSVG(aAll[n])]));
   const sets = rt.railTarget && rt.railTarget.sets ? rt.railTarget.sets() : [];   // Compose only (O-54): the saved Sets, given by 17-figure-graph
   syncRailGroup(ctrl('rail-sets'), sets);
-  // An empty group is not shown (no "None saved yet"); Components stays on its own tab for Save all.
-  const onComp = state.activeTier === 'component', visible = [['poses', poses.length], ['elements', elNames.length || live], ['components', cNames.length || onComp], ['symbols', sNames.length], ['assets', aNames.length], ['sets', sets.length]];
+  // An empty group is not shown (no "None saved yet").
+  const visible = [['poses', poses.length], ['elements', elNames.length || cNames.length || live], ['symbols', sNames.length], ['assets', aNames.length], ['sets', sets.length]];
   visible.forEach(([k, on]) => { ctrl('rail-g-' + k).hidden = !on; });
-  ctrl('btn-rail-save-all').hidden = !onComp;
   // nothing to show at all (and no Save footer) → no empty glass box beside the toggle
   ctrl('fvs-rail-panel').classList.toggle('is-empty', !visible.some(([, on]) => on) && state.activeTier !== 'symbol');
   if (rt.brush) setBrush(rt.brush);   // the Brush's tile stays pressed after a redraw (gone if its item was deleted)
@@ -642,7 +653,8 @@ railPanel.addEventListener('click', e => {
   if (e.detail >= 2) { if (kind === 'asset') return; if (kind === 'pose') setTier('element'); else (kind === 'element' ? openSavedElement : openSavedComponent)(name); return; }
   railClickTimer = setTimeout(() => (rt.brush && brushable(kind) ? setBrush({ kind, name }) : railUse(kind, name)), RAIL_DBL_MS);   // Brush on: a click takes the tile as the Brush; Select: it goes in the selected cells
 });
-ctrl('btn-rail-save-all').addEventListener('click', saveAllComponentsToLibrary);
+ctrl('btn-save-all-components').innerHTML = Organica.icons.get('save');
+ctrl('btn-save-all-components').addEventListener('click', saveAllComponentsToLibrary);
 
 // ── Brush (Diego, Oct 28, 2026 — the asset-learn page's tray: "clic sulla tile la prende, clic sulle celle la mette,
 // clic di nuovo ruota e ribalta, Esc la lascia"). A mouse click on an Element, a pose of the Element or a Component tile
@@ -836,6 +848,7 @@ export function libviewTile(kind, item) {
   b.dataset.lvKind = kind; b.dataset.lvName = item.id || item.name;
   b.setAttribute('aria-label', libviewVerb(kind, item.name));
   try { b.innerHTML = item.svg(); } catch (e) { b.innerHTML = ''; }
+  if (item.badge) { b.insertAdjacentHTML('beforeend', `<span class="fvs-tile-badge" aria-hidden="true">${item.badge}</span>`); }   // a Component's grid
   const cap = document.createElement('span');
   cap.className = 'fvs-library-caption fvs-libview__name'; cap.textContent = item.name; cap.title = item.name;
   const acts = document.createElement('div');
@@ -872,7 +885,7 @@ export function renderLibview() {
     sec.className = 'fvs-libview__section';
     const h = document.createElement('h3'); h.className = 'sub-label'; h.textContent = title + ' · ' + items.length;
     const grid = document.createElement('div'); grid.className = 'fvs-libview__grid';
-    items.forEach(it => grid.appendChild(libviewTile(kind, it)));
+    items.forEach(it => grid.appendChild(libviewTile(it.kind || kind, it)));
     sec.append(h, grid); body.appendChild(sec);
   });
   if (!shown) {

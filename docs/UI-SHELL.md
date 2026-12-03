@@ -33,7 +33,7 @@ Halide, Komorebi and, in spirit, Living Path):
 you **add** to the canvas: a library of things to place, the node bar. A bar of toggles (`.org-dock__bar`, an
 `.org-floatbar` with `aria-orientation="vertical"`) and one sibling opaque panel (`.org-dock__panel`, `data-open` +
 `inert`), both direct children of the dock, the dock a direct child of `<body>`. One occupant per tool step (FVS:
-the Library rail on Element / Component / Symbol, the node bar on the Figure graph). The dock is transformed
+the Library rail on Element / Symbol — and in Component Edit —, the node bar on the Figure graph). The dock is transformed
 (centred), so a drag ghost or a popover goes on `<body>`, never inside it. Actions stay in the bottom floatbar;
 the panel on the right stays the place for settings. Not a deviation from the Tool template — no `OWN_LAYOUT` entry.
 
@@ -44,7 +44,7 @@ the top**, `.org-floatbar.org-floatbar--top` (`shared/floatbar.css`): the same b
 popovers opening **below** it. Both are direct children of `<body>` (the template check's *floatbar a child of body*
 holds for each), each its own `role="toolbar"` with its own `aria-label` (FVS: *Steps* on top, *Actions* below); no
 actions in the top bar, no navigation in the bottom one, nothing of the kind in the left dock (that is for what you
-add to the canvas). First consumer: FVS `#fvs-stepbar` (Element · Component · Symbol · Figure, `aria-pressed`, one
+add to the canvas). First consumer: FVS `#fvs-stepbar` (Element · Symbol · Figure since Dec 3, 2026 — Element and Component one step, ledger §2; `aria-pressed`, one
 group). Reference `/design-system/#floatbar-top`. Not a deviation from the Tool template — no `OWN_LAYOUT` entry.
 
 ### Three templates (decided Oct 2, 2026 — `docs/DESIGN-DECISIONS.md` O-6)

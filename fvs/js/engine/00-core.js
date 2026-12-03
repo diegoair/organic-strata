@@ -221,6 +221,7 @@ export const live = {
   partInkOverride: null,    // {partKey: 'cell'|slot} — one Component cell's own part colours (cell.partInks), while it draws
   partStep: null,           // {base, order: {partKey: k}} — the parts step through the inks from the cell's slot (colorRule.parts 'step')
   paperPatternOn: false,
+  stepFocus: 'element',   // on the Element step: what the last press picked — 'element' or 'component' (one of its repeats); Export follows it (Dec 3, 2026)
   variantAppearance: null,
 };
 // ── The Figure evaluator's starting point (Oct 2026, docs/FVS.md §12). evalFigure() renders a figure from its
