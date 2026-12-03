@@ -15,6 +15,7 @@
  *   S.defs(hex, ctx)              → { soft, speckle, base, print, <texture>… }   the presets of a colour
  *   S.normalize(def)              → def   upgrades a saved definition (TuneSutra's normalizeGrad)
  *   S.withColour(def, hex, ctx)   → def   the colour's stop set to hex (the 900 follows while auto2)
+ *   S.followColour(def, from, to, ctx) → def   a copy made on `from` put on `to`: every colour in it recalculated for `to`
  *   S.plates(def, w, h, ctx)      → plates, cached (def + box + palette)
  *   S.gradPlates(def, w, h, ctx)  → plates, uncached
  *   S.shadowInks(def, hex, ctx)   → [halftone, core]
@@ -578,6 +579,33 @@
     if (def.auto2 === true && def.stops.length === 2) def.stops[1 - ci] = shadeDefs(hex, ctx).soft.stops[1];
     return def;
   }
+  // Same on every colour (Dec 3, 2026 — Diego: "rendili coerenti, entrambi ricalcolati per ogni colore"): a shading
+  // made on `from` put on `to`, every colour in it recalculated for `to` by one rule. The colour's own stop becomes `to`
+  // (withColour, the auto 900 follows); every other stop and the hand-picked Halftone / Core keep their relation to the
+  // colour — a step of its scale stays that step of `to`'s scale, any other colour keeps its offset in OKLCH (lightness
+  // shift, chroma in proportion, hue turn). Transparent stays transparent.
+  function followColour(def, from, to, ctx) {
+    const C = Organica.color, d = withColour(JSON.parse(JSON.stringify(def)), to, ctx);
+    if (!C || !from || String(from).toLowerCase() === String(to).toLowerCase()) return d;
+    const lc = h => String(h).toLowerCase();
+    const sFrom = C.scale(from).map(st => lc(st.hex)), sTo = C.scale(to).map(st => st.hex);
+    const A = C.hexToOklch(from), B = C.hexToOklch(to), grey = 0.02;
+    const move = hex => {
+      if (!hex || isClear(hex)) return hex;
+      const k = sFrom.indexOf(lc(hex));
+      if (k >= 0) return sTo[k];
+      const X = C.hexToOklch(hex);
+      const l = Math.max(0, Math.min(1, X.l + (B.l - A.l)));
+      const c = A.c > grey ? X.c * (B.c / A.c) : X.c;
+      const h = A.c > grey && B.c > grey ? (X.h + (B.h - A.h) + 360) % 360 : X.h;
+      return C.oklchToHex(l, c, h);
+    };
+    const ci = colourStop(d), auto = d.auto2 === true && d.stops.length === 2 ? 1 - ci : -1;
+    d.stops = d.stops.map((v, i) => (i === ci || i === auto ? v : move(v)));
+    if (d.inkMid) d.inkMid = move(d.inkMid);
+    if (d.inkCore) d.inkCore = move(d.inkCore);
+    return d;
+  }
   function fadesToPaper(def) { return def.type !== 'flat' && def.stops.some(isClear); }
 
   // Saved before Nov 18, 2026: the raster options are gone — Conic becomes Linear, Ordered becomes Noise,
@@ -809,7 +837,7 @@
   Organica.shading = {
     DEFAULT: DEFAULT, SHADE_MODES: SHADE_MODES, SHADE_NAME: SHADE_NAME, TEXTURES: TEXTURES, TEXTURE_SIZE: TEXTURE_SIZE,
     SHADOW_CELL: SHADOW_CELL,
-    defs: shadeDefs, flatDef: flatDef, pollenDef: pollenDef, normalize: normalizeGrad, withColour: withColour,
+    defs: shadeDefs, flatDef: flatDef, pollenDef: pollenDef, normalize: normalizeGrad, withColour: withColour, followColour: followColour,
     plates: plates, gradPlates: gradPlates, smoothPlates: smoothPlates, shadowInks: shadowInks,
     gradStops: gradStops, smoothStops: smoothStops, smoothGeom: smoothGeom, smoothMarkup: smoothMarkup, smoothFill: smoothFill,
     drawPlates: drawPlates, platesSVG: platesSVG, boxOf: boxOf, overlaySVG: overlaySVG, overlayCanvas: overlayCanvas, shapePlates: shapePlates,

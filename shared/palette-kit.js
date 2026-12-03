@@ -80,6 +80,13 @@
       return K.o.sheet ? Object.assign(c, { sheet: K.o.sheet() }) : c;
     };
     const label = i => 'Palette colour ' + (i + 1);   // the chip's own name (palette.js)
+    function setEvery(d) {
+      const m = {}, colors = K.o.get().colors;
+      // each colour recalculated for itself (Organica.shading followColour, Dec 3, 2026): stops and hand-picked inks alike
+      if (d && (d.type !== 'flat' || S().hasNoise(d))) colors.forEach((h, j) => { m[h] = j === K.at ? d : S().followColour(d, colors[K.at], h, ctx()); });
+      K.o.set({ shades: m }, 'shade');
+      repaint();
+    }
     function repaint() { if (K.sw) { K.sw.rebuild(); K.sw.setActive(withShading ? K.at : null); } }
     function syncEditor() {
       if (!withShading || !Organica.shadeEditor || !S()) return;
@@ -93,14 +100,23 @@
         ...(K.o.cast ? { cast: { edge: () => !!(K.o.cast && K.o.cast.edge && K.o.cast.edge()) } } : {}),
         // the colour's own stop on the bar: the chip's colour, picked as on the chip
         onColourStop: anchor => Organica.colorPicker.open(anchor, { value: K.o.get().colors[K.at], label: label(K.at), onChange: h => { if (K.sw && h !== K.o.get().colors[K.at]) K.sw.setColor(K.at, h); } }),
-        // Use on every colour: this colour's Gradient + Shadow on all, each on its own colour (hand-picked inks left out)
-        everyColour: d => {
-          const m = {}, colors = K.o.get().colors;
-          if (d && (d.type !== 'flat' || S().hasNoise(d))) colors.forEach((h, j) => { m[h] = j === K.at ? d : S().withColour(Object.assign(clone(d), { inkMid: null, inkCore: null }), h, ctx()); });
+        // Same on every colour: this colour's Gradient + Shadow on all, each on its own colour (hand-picked inks left out)
+        everyColour: d => { setEvery(d); syncEditor(); },
+        // the switch's state lives here, not in the editor (rebuilt on a chip change, an Undo); kept for the session
+        // on keeps the shading as it was (K.everyBefore); off brings it back — what was made while on is dropped
+        // (Diego, Dec 3, 2026: "quando faccio switch off deve tornare ai setting precedenti"), one Undo step
+        every: { on: () => !!K.every, set: on => {
+          K.every = !!on;
+          if (on) { K.everyBefore = clone(K.o.get().shades || {}); return; }
+          const before = K.everyBefore; K.everyBefore = null;
+          if (!before) return;
+          const m = {};
+          K.o.get().colors.forEach(h => { if (before[h]) m[h] = before[h]; });   // a colour changed meanwhile has nothing to go back to: flat
           K.o.set({ shades: m }, 'shade');
           repaint(); syncEditor();
-        },
+        } },
         onChange: def => {
+          if (K.every) { setEvery(def); return; }   // on: every edit reaches every colour
           const h = K.o.get().colors[K.at], m = Object.assign({}, K.o.get().shades || {});
           if (def) m[h] = def; else delete m[h];
           K.o.set({ shades: m }, 'shade');

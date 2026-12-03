@@ -20,7 +20,11 @@
  *     onShading(mode) → true,   // optional: the host applies the Shading menu itself (TuneSutra's house / shape scope)
  *     shadingShown() → mode,    // optional: what the Shading menu shows (the host's scope)
  *     onColourStop(anchor),     // optional: a click on the colour's own stop (TuneSutra: the colour picker on the colour)
- *     everyColour(def),         // optional: shows "Use on every colour" after both sections — this colour's Gradient + Shadow on all
+ *     everyColour(def),         // optional: this colour's Gradient + Shadow on all (each on its own colour)
+ *     every: { on() → bool, set(on) },  // optional, with everyColour (Dec 3, 2026): a section Effects first (the colour's name
+ *                               // its hint) with the switch "Same on every colour", then Gradient, then Shadow. The host keeps
+ *                               // the state (the editor is rebuilt); on = the copy now and every later edit copied to all,
+ *                               // off = the shading as it was before on (the host's)
  *     cast: { edge() → bool },  // optional (FVS, Nov 22, 2026): the Shadow's Place (Inside · Outside · Both), and with Outside its
  *                               // Reach, Falls on and — where edge() says a cell has an edge — Cell edge (Organica.shading CAST)
  *   });
@@ -153,8 +157,15 @@
     const p = 'sed' + (++uid), liveMode = !!opts.edit;
     let hex = opts.hex, def = opts.def ? clone(opts.def) : null, label = opts.label || '', sel = 0;
     const ctxOf = () => (typeof opts.ctx === 'function' ? opts.ctx() : opts.ctx) || {};
+    // Gradient + Shadow are one definition per colour: with Same on every colour offered they sit under one title,
+    // Effects (Diego, Dec 3, 2026: "Colour non va bene … è più Effects"), the switch first, the colour's
+    // name its hint once; without it (TuneSutra) the two sections carry the name as before
+    const grouped = !!(opts.everyColour && opts.every), hint = grouped ? '' : ' <span class="hint" data-hint></span>';
     host.innerHTML =
-      `<div class="panel-section org-shade-editor" data-part="gradient"><h3>Gradient <span class="hint" data-hint></span></h3>`
+      (grouped ? `<div class="panel-section org-shade-editor" data-part="effects"><h3>Effects <span class="hint" data-hint></span></h3>`
+        + `<label class="check-row org-switch" data-part="every"><input type="checkbox" id="${p}-every" aria-describedby="${p}-every-hint"><span>Same on every colour</span></label>`
+        + `<p class="panel-note" id="${p}-every-hint">Gradient and Shadow, each on its own colour</p></div>` : '')
+      + `<div class="panel-section org-shade-editor" data-part="gradient"><h3>Gradient${hint}</h3>`
       + `<div class="sub-label">Type</div><div class="ctrl-row"><div class="seg-ctrl" data-seg="type" role="group" aria-label="Type">`
       + `<button type="button" class="seg-btn" data-v="flat" title="One colour, no gradient">Flat</button><button type="button" class="seg-btn" data-v="linear">Linear</button><button type="button" class="seg-btn" data-v="radial">Radial</button></div></div>`
       + rangeRow(p, 'angle')
@@ -167,7 +178,7 @@
       + `<div class="org-stopbar" data-bar role="group" aria-label="Stops"><div class="org-stopbar__rail"></div></div>`
       + `<div class="row-btns"><button type="button" class="mini-btn" data-act="reverse">Reverse</button><button type="button" class="mini-btn" data-act="even">Space evenly</button></div></div>`
       + `</div>`
-      + `<div class="panel-section org-shade-editor" data-part="shadow"><h3>Shadow <span class="hint" data-hint></span></h3>`
+      + `<div class="panel-section org-shade-editor" data-part="shadow"><h3>Shadow${hint}</h3>`
       + `<div class="ctrl-row"><select id="${p}-shading" aria-label="Shading">${optionsHTML(SHADING)}</select><div data-host="shading"></div></div>`
       + `<div data-block="wash"></div>`
       + `<div data-block="shadow">`
@@ -180,9 +191,7 @@
       + `<div class="color-row"><span class="color-name">Halftone</span><button type="button" class="color-swatch" data-ink="inkMid" aria-label="Halftone ink" aria-haspopup="dialog"></button><span class="ctrl-val" data-inkval="inkMid"></span></div>`
       + `<div class="color-row"><span class="color-name">Core</span><button type="button" class="color-swatch" data-ink="inkCore" aria-label="Core ink" aria-haspopup="dialog"></button><span class="ctrl-val" data-inkval="inkCore"></span></div>`
       + rangeRow(p, 'depth')
-      + `</div></div>`
-      // after both sections: it copies this colour's Gradient AND Shadow
-      + (opts.everyColour ? `<div class="panel-section org-shade-editor" data-part="every"><div class="row-btns"><button type="button" class="mini-btn" data-act="every">Use on every colour</button></div></div>` : '');
+      + `</div></div>`;
     const $ = q => host.querySelector(q);
     const selShading = $('#' + p + '-shading'), selInk = $('#' + p + '-ink'), bar = $('[data-bar]'), rail = bar.firstElementChild;
     const washHome = $('[data-block="wash"]'), fieldBlock = $('[data-block="field"]');
@@ -468,7 +477,9 @@
       renderStopBar();
     });
     $('[data-act="even"]').addEventListener('click', () => edit('stop', g => { g.pos = null; }));
-    if (opts.everyColour) $('[data-act="every"]').addEventListener('click', () => opts.everyColour(clone(cur())));
+    // on: this colour's Gradient + Shadow on every colour now; the host then copies every edit (off copies nothing back)
+    const chkEvery = opts.everyColour && opts.every ? $('#' + p + '-every') : null;
+    if (chkEvery) chkEvery.addEventListener('change', () => { opts.every.set(chkEvery.checked); if (chkEvery.checked) opts.everyColour(clone(cur())); });
     Object.keys(RANGES).forEach(k => {
       const r = $('#' + p + '-' + k), v = $('#' + p + '-v-' + k), u = RANGES[k].unit || '';
       r.addEventListener('input', () => {
@@ -512,6 +523,7 @@
     function sync() {
       const g = cur(), uses = S.gradUses(g), shadow = S.hasNoise(g), own = g.stops[S.colourStop(g)];
       host.querySelectorAll('[data-hint]').forEach(h => { h.textContent = label; });
+      if (chkEvery) chkEvery.checked = !!opts.every.on();
       host.querySelectorAll('[data-seg="type"] .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.v === g.type));
       // The Wash is a Shading (Diego, Nov 21, 2026, evening: "mettilo in shadow come se fosse un camo dither"): its Colour by
       // is the menu's entry, its own rows (Mix, Size, Slope, Ripple, Seed) sit in the Shadow section under the menu. The

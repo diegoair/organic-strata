@@ -199,8 +199,30 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
     check('…taken from the menu: its colours, flat', F.state.colors[0] === '#d94e66' && !Object.keys(F.state.inkShades).length, JSON.stringify(F.state.inkShades));
     const host = q('fvs-shade'), ssel = host.querySelector('select[aria-label="Shading"]');
     ssel.value = 'pollen-dot'; ssel.dispatchEvent(new Event('change', { bubbles: true })); await w(300);
-    host.querySelector('[data-act="every"]').click(); await w(400);
-    check('Use on every colour: this colour’s Shading on all of them, each on its own colour', F.state.colors.every(h => F.state.inkShades[h] && F.state.inkShades[h].specks === 'pollen-dot' && F.state.inkShades[h].stops[S4.colourStop(F.state.inkShades[h])] === h), JSON.stringify(Object.keys(F.state.inkShades)));
+    // Same on every colour (Dec 3, 2026): a section Effects first — the switch — then Gradient, then Shadow; on = every
+    // colour recalculated for itself (stops and hand-picked inks alike), off = the shading as it was before on
+    const every = () => host.querySelector('[data-part="effects"] .org-switch input[type=checkbox]');
+    const parts = [...host.querySelectorAll(':scope > .panel-section')].map(x => x.dataset.part).join(',');
+    check('Same on every colour: under the Effects title, before Gradient and Shadow, off by default', parts === 'effects,gradient,shadow' && every() && !every().checked && host.querySelector('[data-part="effects"] h3').nextElementSibling === every().closest('label'), parts);
+    check('…the colour’s name shows once, on the Effects title', host.querySelectorAll('[data-hint]').length === 1 && host.querySelector('[data-part="effects"] [data-hint]').textContent === 'Palette colour 1');
+    const before = JSON.stringify(F.state.inkShades);
+    every().click(); await w(400);
+    check('Same on every colour on: this colour’s Shading on all of them, each on its own colour', F.state.colors.every(h => F.state.inkShades[h] && F.state.inkShades[h].specks === 'pollen-dot' && F.state.inkShades[h].stops[S4.colourStop(F.state.inkShades[h])] === h), JSON.stringify(Object.keys(F.state.inkShades)));
+    ssel.value = 'speckle'; ssel.dispatchEvent(new Event('change', { bubbles: true })); await w(400);
+    check('…while on, an edit of the colour reaches every colour', F.state.colors.every(h => F.state.inkShades[h] && F.state.inkShades[h].specks === 'specks'), JSON.stringify(F.state.colors.map(h => F.state.inkShades[h] && F.state.inkShades[h].specks)));
+    check('…and the switch stays on after the editor redraws', every() && every().checked);
+    // a hand-picked stop and a hand-picked Core ink: recalculated for every colour (one rule, Organica.shading followColour)
+    { const c0 = F.state.colors[0], d = JSON.parse(JSON.stringify(F.state.inkShades[c0]));
+      // a Linear with a third stop picked by hand and a Core picked by hand
+      d.type = 'linear'; d.stops = [c0, '#1d3557', 'transparent']; d.pos = [0, 0.5, 1]; d.colourAt = 0; d.auto2 = false; d.inkCore = '#102030';
+      const S5 = Organica.shading, out = F.state.colors.map(h => S5.followColour(d, c0, h, { paper: '#ffffff' }));
+      check('followColour: the colour’s own stop becomes each colour, transparent stays transparent', out.every((g, i) => g.stops[0] === F.state.colors[i] && g.stops[2] === 'transparent'), JSON.stringify(out.map(g => g.stops)));
+      check('followColour: a hand-picked stop is recalculated per colour, not copied the same', out[0].stops[1] === '#1d3557' && new Set(out.map(g => g.stops[1])).size === out.length, JSON.stringify(out.map(g => g.stops[1])));
+      check('followColour: a hand-picked Core ink is recalculated per colour too, not dropped', out[0].inkCore === '#102030' && out.every(g => g.inkCore) && new Set(out.map(g => g.inkCore)).size === out.length, JSON.stringify(out.map(g => g.inkCore)));
+      }
+    every().click(); await w(400);
+    check('…off: the shading goes back to what it was before on', JSON.stringify(F.state.inkShades) === before, JSON.stringify(F.state.colors.map(h => F.state.inkShades[h] && F.state.inkShades[h].specks)));
+    ssel.value = 'pollen-dot'; ssel.dispatchEvent(new Event('change', { bubbles: true })); await w(400);
     // the stop bar: Linear shows it; a click on the bar adds a stop, Delete on a stop removes it (and never reaches the board)
     host.querySelector('[data-seg="type"] [data-v="linear"]').click(); await w(300);
     const bar = host.querySelector('.org-stopbar'), h0 = F.state.colors[0];

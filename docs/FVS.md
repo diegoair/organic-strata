@@ -395,7 +395,7 @@ Diego: *debug the Element's units — where a figure in the Element can meet or 
   moved onto its own colour (`shadesFollow`, in `withComponentColours` and a Symbol cell's colourway).
   **Arriving whole**: a saved palette's house Shading (`pal.shading`) goes on every colour without its own; a starred
   one arrives flat with its base set (`set`: Soft, Speckle). The editor (shared, with TuneSutra) has the **stop bar**
-  and **Use on every colour** (this colour's Gradient + Shadow on all, each on its own colour, hand-picked inks left out).
+  and, above them, a section **Effects** with the switch **Same on every colour** (Dec 3, 2026 — was the button *Use on every colour*): on = this colour's Gradient + Shadow on all, each recalculated for its own colour (hand-picked stops and Halftone / Core inks alike, `Organica.shading.followColour`), and every later edit copied to all while on; off = the shading goes back to what it was before on (one Undo step); kept by the palette kit for the session, off by default.
   **Plates**: every shadow ink is a plate of its own after the Palette's (`plateInks`), a Soft gradient's stops go on
   their inks' plates at their opacity (`plateSVG`); the Figure's plates read gradient stops too (`inksOf`).
   Test: `scripts/test-fvs-palette-shading.mjs` (suite `palette-shading`).
