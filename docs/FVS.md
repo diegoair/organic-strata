@@ -2257,7 +2257,7 @@ the CSS is the *step boards* block at the end of `fvs/fvs.css`.
   *— no grid yet*, with no grid (`syncFitAnchorUI`, `08-symbol-grid.js`). Notices *Saved to library as “‹name›”* /
   *“‹name›” replaced in the library*. **Delete** on a selected sheet (selected by its name; selected cells win:
   Delete empties them) removes it — the edited one too, editing moves to the nearest; the last one stays; **Undo**
-  (`#btn-board-undo-symbol`, ⌘Z) brings it back. Variations sits beside the edited Symbol (its Suggest: cleared on a
+  (`#btn-board-undo-symbol`, ⌘Z, third in the *Board* group since Dec 3, 2026) brings it back. Variations sits beside the edited Symbol (its Suggest: cleared on a
   switch). Store: one row per Symbol `{name, custom, work, n, saved?}` + `board: {active}` in `fvs-symbol-work`; the row
   `current` is still written (the edited one's work — what an older page reads) and, when it is the only row, read
   forward as *Symbol 1*. Figure and *Save to library* read the edited Symbol (the live `state.symbol*`), as

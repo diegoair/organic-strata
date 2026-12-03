@@ -217,6 +217,11 @@
     <span class="org-floatbar__group" role="group" aria-label="Board">
       <button class="org-floatbar__btn" id="btn-symbol-new" aria-label="New symbol" data-icon-slot></button>
       <button class="org-floatbar__btn" id="btn-symbol-save" aria-label="Save to library" data-icon-slot></button>
+      <!-- Undo: the board's last step back — a Symbol deleted from the board, a grid edit, colours in context
+           (in the Board group since Dec 3, 2026 — O-119, Diego) -->
+      <button class="org-floatbar__btn" id="btn-board-undo-symbol" aria-label="Undo (⌘Z)" disabled>
+        <svg class="ico" data-icon="undo" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3 2.5 6l3 3"/><path d="M3 6h6.5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      </button>
     </span>
     <span class="org-floatbar__sep" aria-hidden="true"></span>
     <!-- Tool: Select (click / drag picks cells) or Brush (click / drag places the Brush's content — a rail tile; its
@@ -239,10 +244,6 @@
     <!-- Clear: every cell empty, the grid kept. Hold to confirm (data-hold, core.js); a bare click falls back to two clicks. Shown with the grid, disabled while every cell is empty. -->
     <button class="org-floatbar__btn" id="btn-symbol-clear" aria-label="Clear Symbol — hold to confirm" data-hold="Clear Symbol — click again to confirm" hidden>
       <svg class="ico" data-icon="eraser" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 13.5 2.7 10a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.4 0l3.2 3.2a1 1 0 0 1 0 1.4L8.5 13.5"/><path d="M6.5 13.5h7"/></svg>
-    </button>
-    <!-- Undo: a Symbol deleted from the board (Delete on its selected sheet) comes back -->
-    <button class="org-floatbar__btn" id="btn-board-undo-symbol" aria-label="Undo (⌘Z)" disabled>
-      <svg class="ico" data-icon="undo" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3 2.5 6l3 3"/><path d="M3 6h6.5a3.5 3.5 0 0 1 0 7H6"/></svg>
     </button>
     </span>
     <span class="org-floatbar__sep" aria-hidden="true"></span>
