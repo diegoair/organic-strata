@@ -1522,8 +1522,7 @@
       <div id="symgrid-gen-error" class="org-panel__hint" hidden style="color:var(--danger)"></div>
       <!-- Reset cell sizes (Oct 29, 2026): every column and row back to its size before the first drag of a border; disabled until one was dragged -->
       <div class="row-btns"><button type="button" class="mini-btn" id="btn-symbol-reset-sizes" disabled>Reset cell sizes</button></div>
-      <button class="mini-btn" id="btn-symbol-grid-upload" style="width:100%;margin-top:var(--space-2)">Load JSON grid</button>
-      <div id="symbol-grid-error" class="org-panel__hint" hidden style="color:var(--danger)"></div>
+      <!-- Load JSON grid removed Dec 3, 2026 (Diego: "eliminiamo questa funzione da FVS") -->
     </div>
     <!-- Overlap & blend (Oct 6, 2026): how cell contents reach into their neighbours and how overlaps draw — every
          Symbol grid. On a Component grid Overlap moves the Components closer in whole small cells (and rebuilds the
@@ -1547,7 +1546,6 @@
     </div>
 
     <input type="file" id="file-seed" accept=".svg,image/svg+xml" aria-label="Upload SVG seed" class="org-file-input">
-    <input type="file" id="file-loom-grid" accept=".json,application/json" aria-label="Load JSON grid" class="org-file-input">
 
     <div class="tier-block" data-tier="component">
     <!-- Component Edit — this Component's own grid (Tropism Phase 0, Oct 14, 2026): Columns × Rows, the track borders dragged

@@ -115,7 +115,6 @@ export function loadSymbolGridNow(model) {
   state.symbolSelection.clear();
   state.symbolClipEnabled = false;   // a new grid starts on the default
   hooks.syncSymbolViewUI();
-  ctrl('symbol-grid-error').hidden = true;
   syncOverlapSection();
   hooks.renderSymbol();
 }
@@ -580,16 +579,6 @@ ctrl('seg-symcanvas-mode').addEventListener('click', e => {
 ['sel-symcanvas-unit', 'num-symcanvas-dpi', 'num-symcanvas-bleed'].forEach(id => ctrl(id).addEventListener('input', () => { setSymbolCanvasMode(readSymbolCanvas().mode); syncSymbolCanvasHint(); }));
 ctrl('rg-symcanvas-margin').addEventListener('input', e => { ctrl('v-symcanvas-margin').textContent = e.target.value + '%'; });
 syncSymbolCanvasHint();
-
-export function handleSymbolGridUpload(file) {
-  const reader = new FileReader();
-  reader.onload = () => {
-    try { loadSymbolGrid(reader.result); }
-    catch (e) { ctrl('symbol-grid-error').textContent = e.message; ctrl('symbol-grid-error').hidden = false; }
-  };
-  reader.onerror = () => { ctrl('symbol-grid-error').textContent = 'Could not read that file.'; ctrl('symbol-grid-error').hidden = false; };
-  reader.readAsText(file);
-}
 
 // Every caller goes through here; rt.afterLoadSymbolGrid is a test hook (fvs/_test-regression.html), null in use.
 export function loadSymbolGrid(model) {

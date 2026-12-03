@@ -28,7 +28,7 @@ the one before.
 |---|---|---|
 | **Element** | The Seed shape and how it is drawn — several Elements side by side on its board | a Seed type, its extras, Look & place, Palette, layers, Divide into parts |
 | **Component** | A small cell arrangement (columns × rows, rectangular, or a cell shape) | the Element, placed by a **rule**; cells edited one by one in Component Edit |
-| **Symbol** | A larger grid inside a Canvas whose every cell holds a saved Component or Element | a grid generated in the canvas, or a loaded JSON grid; Suggest proposes variations |
+| **Symbol** | A larger grid inside a Canvas whose every cell holds a saved Component or Element | a grid generated in the canvas; Suggest proposes variations |
 | **Figure** | A figure made of those, as a node graph | saved Elements, Components and Sets, rules, variations (§12) |
 
 (Until Oct 2026 the fourth step was **Grid**, tiling a Symbol; it became the Figure step, §12.)
@@ -877,8 +877,9 @@ its cells.
   button), one of Loom's own generators
   (Rectangular, Bento, Wave, Masonry, Hexagonal, Triangular, Diamond, Circular,
   Radial, Organic, Fractal, Spiral — `loom/js/generators/registry.js`, imported as
-  ES modules) inside the canvas margin, gap 0 so cells meet. **Load JSON grid** loads
-  a grid file exported from Loom; it keeps its own frame. (The former *More grids*
+  ES modules) inside the canvas margin, gap 0 so cells meet. (*Load JSON grid* — a grid file
+  exported from Loom, in its own frame — was removed Dec 3, 2026, Diego: *eliminiamo questa funzione da FVS*; Loom keeps
+  its export.) (The former *More grids*
   block — saved Loom grids, ready-made Bento/Hexagonal, Square N×M, Triangle — was
   removed Oct 2, 2026.) The preview fits any proportion.
   **Columns / Rows** are Loom's ranges (Oct 27, 2026 — Diego: *aumenta il numero di col e rows … a partire da Loom*):
@@ -1201,7 +1202,7 @@ The order of the palette is the role (Base, Secondary, Accent…), as in TuneSut
 
 ### Triangle lattices, Empty cells, Orientation, Tier and Mirror (Sep 20, 2026)
 
-- **Triangle grid** (its Symbol button was removed Oct 2, 2026 — use the Triangular generator or a loaded JSON grid; the Grid step's Triangle layouts remain): an exact triangular lattice of 2–8 rows
+- **Triangle grid** (its Symbol button was removed Oct 2, 2026 — use the Triangular generator; the Grid step's Triangle layouts remain): an exact triangular lattice of 2–8 rows
   (row *r* holds 2r+1 alternating up/down cells). Placement is centred on each cell's
   bounding box, not its centroid.
 - **Empty** — a Choose-content tile that leaves the cell blank (a deliberate hole);

@@ -60,7 +60,7 @@ import {
   renderLayersUI, renderLibrary, restoreComponentElementState, syncColourGroupRules, layersChanged
 } from './07-library.js';
 import {
-  buildEmptySymbolGrid, buildFitAllAnchorGrid, exportFvsGrid, handleSymbolGridUpload, runComponentArrival, setOff, syncFitAnchorUI, syncOverlapSection
+  buildEmptySymbolGrid, buildFitAllAnchorGrid, exportFvsGrid, runComponentArrival, setOff, syncFitAnchorUI, syncOverlapSection
 } from './08-symbol-grid.js';
 import {
   generateSymbolCells, renderSymbolPool
@@ -787,14 +787,6 @@ ctrl('sel-element-irrmode').addEventListener('change', () => { syncIrregularRows
 ctrl('rg-element-cutout').addEventListener('input', e => { ctrl('v-element-cutout').textContent = e.target.value; syncCopiesRows(); renderGallery(); renderSeedPreview(); });
 ['strokew', 'w', 'l', 'scale', 'mx', 'my', 'rotate', 'patspacing', 'patweight', 'patangle'].forEach(k => {
   ctrl('rg-element-' + k).addEventListener('input', e => { ctrl('v-element-' + k).textContent = e.target.value; onAppearanceChange(); });
-});
-
-// Load JSON grid — a grid exported from Loom (or any Organica.loadLoomGrid-able JSON).
-ctrl('btn-symbol-grid-upload').addEventListener('click', () => ctrl('file-loom-grid').click());
-ctrl('file-loom-grid').addEventListener('change', e => {
-  const file = e.target.files[0];
-  if (file) handleSymbolGridUpload(file);
-  e.target.value = '';
 });
 
 // The floatbar's View toggles. Three are preview overlays (state.symbolView); Clip to cell is the Symbol's own
