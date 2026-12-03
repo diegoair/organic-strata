@@ -283,19 +283,20 @@
           <!-- the flyout: nine positions, nothing else; picking one closes it (the button's face shows it) -->
           <div class="fvs-flyout" id="symbol-anchor-popover" aria-label="Anchor position"><span id="symbol-fitall-anchor-grid" style="display:contents"></span></div>
         </div>
+        <!-- Clip to cell: a cell property like Fit and Anchor (it acts on the selection), so it lives here, not in View (Diego, Dec 3, 2026) -->
+        <button class="org-floatbar__btn" id="btn-symbol-view-clip" style="--i: 7" data-view="clip" aria-pressed="false" aria-label="Clip to cell">
+          <svg class="ico" data-icon="fvs-clip" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1"/><path d="M6.5 13A6.5 6.5 0 0 1 13 6.5"/></svg>
+        </button>
       </div>
     </div>
     </span>
     <span class="org-floatbar__sep" aria-hidden="true"></span>
-    <!-- View: four independent toggles (they were switches in the panel's Symbol grid section). Each icon is a
-         cell and the thing it turns on: the grid's own lines, content cut at the cell's edge, the part a Cover
-         crops away (dashed, past the cell), the guides (column/row guides + empty-cell outlines). Only the guides start on. -->
+    <!-- View: independent toggles (they were switches in the panel's Symbol grid section). Each icon is a
+         cell and the thing it turns on: the grid's own lines, the part a Cover crops away (dashed, past the cell),
+         the guides (column/row guides + empty-cell outlines). Only the guides start on. Clip to cell moved to Cell fit (Dec 3, 2026). -->
     <span class="org-floatbar__group" role="group" aria-label="View">
     <button class="org-floatbar__btn" id="btn-symbol-view-outline" data-view="outline" aria-pressed="false" aria-label="Show grid">
       <svg class="ico" data-icon="fvs-grid" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="1"/><path d="M6.17 2.5v11M9.83 2.5v11M2.5 6.17h11M2.5 9.83h11"/></svg>
-    </button>
-    <button class="org-floatbar__btn" id="btn-symbol-view-clip" data-view="clip" aria-pressed="false" aria-label="Clip to cell">
-      <svg class="ico" data-icon="fvs-clip" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1"/><path d="M6.5 13A6.5 6.5 0 0 1 13 6.5"/></svg>
     </button>
     <button class="org-floatbar__btn" id="btn-symbol-view-cover" data-view="cover" aria-pressed="false" aria-label="Show cover crop">
       <svg class="ico" data-icon="fvs-crop" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="5" width="8" height="6" rx="1"/><circle cx="8" cy="8" r="6.2" stroke-dasharray="2 2.05"/></svg>

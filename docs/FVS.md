@@ -943,7 +943,7 @@ its cells.
   the generator rebuilds it live, empty or not (Oct 27, 2026; until then only while every cell was empty). Outline contrast on the default
   Paper: 3.65:1 light, 4.73:1 dark.
 - **The Symbol floatbar** (Oct 5, 2026) — named groups (`.org-floatbar__group`) between
-  separators: **Symbol** (Fill the grid · Variations · Clear) | **Cell fit** | **View** (loaded grid · clip · cover crop · guides), then Export
+  separators: **Symbol** (Fill the grid · Variations · Clear) | **Cell fit** | **View** (loaded grid · cover crop · guides; *clip* moved into Cell fit, Dec 3, 2026), then Export
   (since then also *Board* and *Tool* first — §13, *Several Symbols*).
   A pressed Fit or View button keeps its own wash while you hover others; the moving highlight
   follows the pointer only.
@@ -952,13 +952,15 @@ its cells.
   `chevron-up` that turns 180° while open, `aria-expanded`, `aria-controls`). Pressed, it opens the group as a
   **second-layer bar** above it (`#symbol-cellfit-layer`, `.fvs-flyout.fvs-flyout--bar`, `role="group"`
   `aria-label="Cell fit"`, `data-floatbar-layer`): Contain · Stretch · Cover · Fixed size · Repeat · Match cell |
-  Anchor (its nine-position flyout opens from inside the layer). The layer **stays open until the same button is
+  Anchor (its nine-position flyout opens from inside the layer) · **Clip to cell** (`#btn-symbol-view-clip`, moved
+  from View the same day — Diego: it acts on the selected cells, a cell property like Fit and Anchor, not a view). The layer **stays open until the same button is
   pressed again** — no outside-click or Esc close, so it is not `Organica.popover`; closing it closes Anchor's flyout
   too (`12-shell.js` `setCellFitOpen`). Motion: it rises out of the button and settles with a soft overshoot
   (`--dur-settle`, `--ease-overshoot-soft`), the buttons arriving one after another (`--i` × `--dur-stagger` / 2);
   closing falls and fades at once (`--dur-base`, `--ease-out`); transform + opacity only, reduced motion collapses
   it. The layer has its own hover pill (`Organica.floatbarPill` mounts on `[data-floatbar-layer]`) and the main
-  bar's pill rests on the open Cell fit button; no tail. The buttons' ids, names (*‹fit› · ‹target›*) and the
+  bar's pill rests on the open Cell fit button; no tail. While the layer is open, the bar's hovered / focused button rises above it (`z-index` in `fvs/fvs.css`) so its
+  tooltip is not drawn under the layer. The buttons' ids, names (*‹fit› · ‹target›*) and the
   selection rule are unchanged. Why: the Symbol bar had grown to 996 px on a 983 px stage (with the Board group);
   it is 768 px now. Symbol step only — Component Edit's `#fb-ce-place` and the Figure's Compose keep the inline
   group, named *Cell fit*.
