@@ -209,6 +209,21 @@ TuneSutra palette taken whole in the Palette (one colour with Speckle or Pollen)
   nothing left in colour.
 - [ ] Light › Each layer on the Element: the figure follows (each layer its own light) after the Symbol is drawn again.
 
+## 3 (Dec 3, 2026). Manual half — Cell fit in Compose
+
+Work of the day that reached the Figure (`5586454`): *Fit in cell* is renamed **Cell fit** — the Compose floatbar's
+group and the Compose panel's Arrange *Fit* select (`fgc-arrange-fit`) change only their accessible name; the Symbol
+step's own Fit group became a second-layer bar (Symbol step only, not Compose). Nothing else in the Figure changed.
+Both themes, console open:
+
+- [ ] Compose a Figure (double-click it): the floatbar's fit group still sits inline (no Cell fit button, no layer), and
+  each fit button acts on the selection, or on every cell with nothing selected, as before.
+- [ ] A screen reader / the accessibility tree names that group and the panel's Fit select **Cell fit**.
+- [ ] Dark theme: the Compose floatbar reads as before.
+
+Automated half, Dec 3: `scripts/gate-figure.sh 262af79` → AUTOMATED GATE PASSED on `a21574b` (repo checks, design-system
+diff, UI 149, Figure board light + dark, graph 25/25, eval 25/25, regression 619/619, QA, Rhizome, atlas, perf).
+
 ## 4. Record
 
 Tick each commit in the **Organica test log** artifact (https://claude.ai/artifact/FsEoGMwKmWeKinrXfUhvyh) as you go. It lists every commit of the day with a "try this" and a link, and its note field is where a failure goes. Then:
