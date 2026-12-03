@@ -15,7 +15,8 @@
  *   S.defs(hex, ctx)              → { soft, speckle, base, print, <texture>… }   the presets of a colour
  *   S.normalize(def)              → def   upgrades a saved definition (TuneSutra's normalizeGrad)
  *   S.withColour(def, hex, ctx)   → def   the colour's stop set to hex (the 900 follows while auto2)
- *   S.followColour(def, from, to, ctx) → def   a copy made on `from` put on `to`: every colour in it recalculated for `to`
+ *   S.followColour(def, from, to, ctx, palette?) → def   a copy made on `from` put on `to`: every colour in it recalculated for `to`
+ *                                 (the palette's own colours stay)
  *   S.plates(def, w, h, ctx)      → plates, cached (def + box + palette)
  *   S.gradPlates(def, w, h, ctx)  → plates, uncached
  *   S.shadowInks(def, hex, ctx)   → [halftone, core]
@@ -584,14 +585,17 @@
   // (withColour, the auto 900 follows); every other stop and the hand-picked Halftone / Core keep their relation to the
   // colour — a step of its scale stays that step of `to`'s scale, any other colour keeps its offset in OKLCH (lightness
   // shift, chroma in proportion, hue turn). Transparent stays transparent.
-  function followColour(def, from, to, ctx) {
+  // `palette` (optional, the palette's colours): a stop or ink that IS one of them — another colour of the palette, a Wash's
+  // stops — stays that colour (Dec 3, 2026, the 4-colour test: a Wash's palette stops were moved off the palette).
+  function followColour(def, from, to, ctx, palette) {
     const C = Organica.color, d = withColour(JSON.parse(JSON.stringify(def)), to, ctx);
     if (!C || !from || String(from).toLowerCase() === String(to).toLowerCase()) return d;
     const lc = h => String(h).toLowerCase();
     const sFrom = C.scale(from).map(st => lc(st.hex)), sTo = C.scale(to).map(st => st.hex);
     const A = C.hexToOklch(from), B = C.hexToOklch(to), grey = 0.02;
+    const keep = new Set((palette || []).map(lc).filter(h => h !== lc(from)));
     const move = hex => {
-      if (!hex || isClear(hex)) return hex;
+      if (!hex || isClear(hex) || keep.has(lc(hex))) return hex;
       const k = sFrom.indexOf(lc(hex));
       if (k >= 0) return sTo[k];
       const X = C.hexToOklch(hex);

@@ -218,8 +218,16 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
       const S5 = Organica.shading, out = F.state.colors.map(h => S5.followColour(d, c0, h, { paper: '#ffffff' }));
       check('followColour: the colour’s own stop becomes each colour, transparent stays transparent', out.every((g, i) => g.stops[0] === F.state.colors[i] && g.stops[2] === 'transparent'), JSON.stringify(out.map(g => g.stops)));
       check('followColour: a hand-picked stop is recalculated per colour, not copied the same', out[0].stops[1] === '#1d3557' && new Set(out.map(g => g.stops[1])).size === out.length, JSON.stringify(out.map(g => g.stops[1])));
+      const kp = S5.followColour(Object.assign(JSON.parse(JSON.stringify(d)), { stops: [c0, F.state.colors[1], '#1d3557'] }), c0, F.state.colors[2], { paper: '#ffffff' }, F.state.colors);
+      check('followColour with the palette: a stop that is a palette colour stays it (a Wash), a free one is recalculated', kp.stops[1] === F.state.colors[1] && kp.stops[2] !== '#1d3557', JSON.stringify(kp.stops));
       check('followColour: a hand-picked Core ink is recalculated per colour too, not dropped', out[0].inkCore === '#102030' && out.every(g => g.inkCore) && new Set(out.map(g => g.inkCore)).size === out.length, JSON.stringify(out.map(g => g.inkCore)));
       }
+    // a colour added while on takes the shared Effects at once (Dec 3, 2026)
+    { const add = [...document.querySelectorAll('#fvs-palette button')].find(b => b.title === 'Add colour'), n0 = F.state.colors.length;
+      add.click(); await w(500);
+      const hN = F.state.colors[n0];
+      check('…on: a colour added takes the shared Effects at once', F.state.colors.length === n0 + 1 && F.state.inkShades[hN] && F.state.inkShades[hN].specks === 'specks', hN + ' ' + JSON.stringify(F.state.inkShades[hN] && F.state.inkShades[hN].specks));
+      [...document.querySelectorAll('#fvs-palette .rmx-x')].pop().click(); await w(500); }
     every().click(); await w(400);
     check('…off: the shading goes back to what it was before on', JSON.stringify(F.state.inkShades) === before, JSON.stringify(F.state.colors.map(h => F.state.inkShades[h] && F.state.inkShades[h].specks)));
     ssel.value = 'pollen-dot'; ssel.dispatchEvent(new Event('change', { bubbles: true })); await w(400);

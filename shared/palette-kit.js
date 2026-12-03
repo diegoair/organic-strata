@@ -80,10 +80,12 @@
       return K.o.sheet ? Object.assign(c, { sheet: K.o.sheet() }) : c;
     };
     const label = i => 'Palette colour ' + (i + 1);   // the chip's own name (palette.js)
-    function setEvery(d) {
-      const m = {}, colors = K.o.get().colors;
-      // each colour recalculated for itself (Organica.shading followColour, Dec 3, 2026): stops and hand-picked inks alike
-      if (d && (d.type !== 'flat' || S().hasNoise(d))) colors.forEach((h, j) => { m[h] = j === K.at ? d : S().followColour(d, colors[K.at], h, ctx()); });
+    // src: the colour the Effects come from (default the one open in the editor)
+    function setEvery(d, src) {
+      const m = {}, colors = K.o.get().colors, at = src == null ? K.at : src;
+      // each colour recalculated for itself (Organica.shading followColour, Dec 3, 2026): stops and hand-picked inks alike;
+      // a stop that is one of the palette's colours (a Wash's stops) stays that colour
+      if (d && (d.type !== 'flat' || S().hasNoise(d))) colors.forEach((h, j) => { m[h] = j === at ? d : S().followColour(d, colors[at], h, ctx(), colors); });
       K.o.set({ shades: m }, 'shade');
       repaint();
     }
@@ -142,6 +144,13 @@
         }
         if (action === 'set') { K.name = ''; K.house = null; }
         K.o.set({ colors: next, shades: shades }, action === 'set' ? 'set' : 'edit');
+        // Same on every colour on: a colour added (or the strip set) takes the shared Effects at once (Dec 3, 2026 — the
+        // 4-colour test: a 5th colour stayed flat until the next edit). From the open colour when it has them, else the first that does
+        if (K.every && (action === 'add' || action === 'set')) {
+          const cs = K.o.get().colors, sh = K.o.get().shades || {};
+          const src = sh[cs[K.at]] ? K.at : cs.findIndex(h => sh[h]);
+          if (src >= 0) setEvery(sh[cs[src]], src);
+        }
         syncEditor();
       },
       onPalette: pal => {
