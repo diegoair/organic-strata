@@ -1721,6 +1721,9 @@
   Organica.floatbarPill = (function () {
     const bars = new WeakMap();
     const BTN = '.org-floatbar__btn';
+    // A bar = the floatbar, or a second layer opened above it ([data-floatbar-layer] — FVS's Cell fit, Dec 3, 2026): a
+    // layer gets its own pill, so its buttons light where they are, not the bar's pill sliding under the layer.
+    const BAR = '.org-floatbar, [data-floatbar-layer]';
 
     // An OPEN toggle (its popover / flyout is showing) outranks a pressed one: the pill has to
     // stay on the button whose panel you are in, not jump back to an earlier pressed button
@@ -1728,7 +1731,9 @@
     // A pressed toggle carries its own static wash (floatbar.css) — the pill never rests on it, so an
     // "on" state can't vanish when you hover another button, and any number of them can show at once.
     function restTarget(bar) {
-      return bar.querySelector(BTN + '[aria-expanded="true"]');
+      // the bar's own open toggle — not one inside a second layer (that layer has its own pill)
+      for (const b of bar.querySelectorAll(BTN + '[aria-expanded="true"]')) if (b.closest(BAR) === bar) return b;
+      return null;
     }
     function measure(bar, btn) {
       const b = bar.getBoundingClientRect(), r = btn.getBoundingClientRect();
@@ -1786,7 +1791,7 @@
       // toggles flipping, buttons hidden/enabled → re-rest the pill
       new MutationObserver(recs => {
         const st = bars.get(bar);
-        if (recs.every(r => r.target === st.ind)) return;   // our own paint
+        if (recs.every(r => r.target === st.ind || (r.target.classList && r.target.classList.contains('org-floatbar__ind')))) return;   // our own paint, or a second layer's pill
         go(bar, st.hover || restTarget(bar));
       }).observe(bar, { subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'aria-expanded', 'hidden', 'disabled', 'style', 'class'] });
       if (window.ResizeObserver) new ResizeObserver(() => {
@@ -1797,7 +1802,7 @@
     }
     function point(e) {
       const btn = e.target.closest && e.target.closest(BTN);
-      const bar = btn && btn.closest('.org-floatbar');
+      const bar = btn && btn.closest(BAR);
       if (!bar) return;
       mount(bar);
       const st = bars.get(bar);
@@ -1808,7 +1813,7 @@
     }
     function leave(e) {
       const btn = e.target.closest && e.target.closest(BTN);
-      const bar = btn && btn.closest('.org-floatbar');
+      const bar = btn && btn.closest(BAR);
       const st = bar && bars.get(bar);
       if (!st) return;
       const to = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(BTN);
@@ -1824,7 +1829,7 @@
     document.addEventListener('pointerout', e => { if (e.pointerType !== 'touch') leave(e); });
     document.addEventListener('focusin', point);
     document.addEventListener('focusout', leave);
-    const boot = () => document.querySelectorAll('.org-floatbar').forEach(mount);
+    const boot = () => document.querySelectorAll(BAR).forEach(mount);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
     return { mount };
   })();

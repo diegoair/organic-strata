@@ -738,6 +738,42 @@
 #fb-element-actions :is(.org-floatbar__group, .org-floatbar__sep)[hidden] { display: none; }
 /* off: dimmed glyph, not the pad, as the floatbar's aria-disabled — so its tooltip (the reason) stays readable */
 .fvs-flyout__tool--icon[aria-disabled="true"] { cursor: not-allowed; }
+/* Cell fit (Dec 3, 2026 — Diego, design canvas "FVS Symbol — Fit in cell as a second-layer bar"): the Symbol bar's Fit
+   group is one button; pressed, it opens the group as a second layer above it — a row of the bar's own buttons on the
+   flyout's pane — and keeps it open until pressed again (not a dropdown: no outside click, no Esc; Anchor's own flyout
+   still opens from inside it). Opening rises out of the button and settles with a little give, the buttons arriving one
+   after another; closing is quicker, all at once, no give. Transform + opacity only; reduced motion collapses the tokens.
+   The layer stays in the layout while closed (visibility, not display) so the close can play. */
+.fvs-flyout--bar {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-1);
+  border-radius: 999px;   /* a genuine stadium, as the bar (pill exception) */
+  bottom: calc(100% + var(--space-5));
+  transform-origin: 50% 100%;
+  animation: none;
+  visibility: hidden; opacity: 0; pointer-events: none;
+  transform: translateX(-50%) translateY(var(--space-3)) scale(0.9);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-base);
+}
+.fvs-flyout--bar[data-open="true"] {
+  display: flex; animation: none;
+  visibility: visible; opacity: 1; pointer-events: auto;
+  transform: translateX(-50%) translateY(0) scale(1);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-settle) var(--ease-overshoot-soft), visibility 0s;
+}
+.fvs-flyout--bar > .org-floatbar__btn, .fvs-flyout--bar > .org-popover-wrap {
+  opacity: 0; transform: translateY(var(--space-2));
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.fvs-flyout--bar[data-open="true"] > .org-floatbar__btn, .fvs-flyout--bar[data-open="true"] > .org-popover-wrap {
+  opacity: 1; transform: none;
+  transition: opacity var(--dur-base) var(--ease-out) calc(var(--i, 0) * var(--dur-stagger) / 2),
+              transform var(--dur-slow) var(--ease-overshoot-soft) calc(var(--i, 0) * var(--dur-stagger) / 2);
+}
+#symbol-cellfit-layer > .org-popover-wrap { --i: 6; }   /* Anchor, last in the stagger (the Fit buttons carry --i inline) */
+/* the trigger's caret turns over when the layer is open */
+#btn-symbol-cellfit > .chev { transition: transform var(--dur-base) var(--ease-glide); }
+#btn-symbol-cellfit[aria-expanded="true"] > .chev { transform: rotate(180deg); }
 .fvs-flyout__tool--icon[aria-disabled="true"]:hover { background: transparent; }
 .fvs-flyout__tool--icon[aria-disabled="true"] > svg, .fvs-flyout__tool--icon[aria-disabled="true"]:is(:hover, :focus-visible) > svg { opacity: 0.21; }
 /* each pad's name as the floatbar buttons' tooltip (the turn icons need it most) */

@@ -885,6 +885,18 @@ bindSymbolTrackDrag();
 new ResizeObserver(() => { if (state.symbolGrid) renderTrackLabelsOverlay(); }).observe(ctrl('symbol-frame'));
 buildFitAllAnchorGrid();
 rt.symbolAnchorPopover = Organica.popover(ctrl('btn-symbol-anchor'), ctrl('symbol-anchor-popover'));
+// Cell fit (Dec 3, 2026 — Diego): the Fit buttons + Anchor are a second layer over one button, open until the same
+// button is pressed again — a disclosure, not Organica.popover (which closes on any outside click and when Anchor's
+// own flyout, inside the layer, opens). Closing it closes Anchor's flyout too.
+export function setCellFitOpen(open) {
+  const btn = ctrl('btn-symbol-cellfit'), layer = ctrl('symbol-cellfit-layer');
+  btn.setAttribute('aria-expanded', String(open));
+  layer.dataset.open = String(open);
+  if (!open && rt.symbolAnchorPopover) rt.symbolAnchorPopover.close();
+}
+ctrl('btn-symbol-cellfit').addEventListener('click', e => {
+  setCellFitOpen(e.currentTarget.getAttribute('aria-expanded') !== 'true');
+});
 syncFitAnchorUI();
 ctrl('btn-rule-choose-content').addEventListener('click', openCellContentOverlayForAll);
 ctrl('btn-content-overlay-close').addEventListener('click', closeCellContentOverlay);

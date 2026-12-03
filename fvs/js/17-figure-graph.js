@@ -1587,7 +1587,7 @@ function mountComposeFill(host, kind, comp) {
   } else if (kind === 'arrange') {
     const fit = ctrl('sel-sym-arrange-fit');
     host.innerHTML = `<div class="ctrl-row"><div class="ctrl-label">Arrange</div><select class="panel-select" id="fgc-arrange" aria-label="Arrangement">${Object.entries(SYMBOL_ARRANGE).map(([k, a]) => `<option value="${k}"${k === draft.rule ? ' selected' : ''}>${esc(a.label)}</option>`).join('')}</select></div>
-      <div class="ctrl-row"><div class="ctrl-label">Fit</div><select class="panel-select" id="fgc-arrange-fit" aria-label="Fit in cell">${[...fit.options].map(o => `<option value="${o.value}"${o.value === draft.fit ? ' selected' : ''}>${esc(o.textContent)}</option>`).join('')}</select></div>
+      <div class="ctrl-row"><div class="ctrl-label">Fit</div><select class="panel-select" id="fgc-arrange-fit" aria-label="Cell fit">${[...fit.options].map(o => `<option value="${o.value}"${o.value === draft.fit ? ' selected' : ''}>${esc(o.textContent)}</option>`).join('')}</select></div>
       ${seedRow}${apply('Arrange')}
       <p class="org-panel__hint">Places ${draft.set ? `the items of ${esc(draft.set)}` : 'the content feeding the Figure'} by a rule — which one goes in each cell follows its column / row, ring, sector or band. Random picks by weight.</p>`;
     ctrl('fgc-arrange').addEventListener('change', e => { draft.rule = e.target.value; push(); });
@@ -1790,13 +1790,13 @@ function renderComposeInspector(next) {
   });
   if (Organica.autoLabelPanel) Organica.autoLabelPanel(box);   // Cell properties + the cloned rule controls get their names from their labels
 }
-// ── Compose floatbar — the Symbol step's Fit in cell + View groups (Oct 8, 2026). Fit / Anchor act on the selection,
+// ── Compose floatbar — the Symbol step's Cell fit (was Fit in cell) + View groups (Oct 8, 2026). Fit / Anchor act on the selection,
 // or on every cell when none is selected (the label says which), as one region rule; View: the cells' outlines, and the
 // Figure's own Clip to cell. (Symbol's cover-crop view needs the Figure to draw it — not yet.)
 const FITS = [['contain', 'Contain'], ['fill', 'Stretch'], ['cover', 'Cover'], ['fixed', 'Fixed size'], ['match', 'Match cell']];
 function buildComposeFloatbar() {
   const host = ctrl('fb-compose-actions');
-  host.insertAdjacentHTML('beforeend', `<span class="org-floatbar__group" role="group" aria-label="Fit in cell">${FITS.map(([k, l]) => `<button class="org-floatbar__btn" id="btn-fgc-fit-${k}" data-fit="${k}" data-fit-name="${l}" aria-pressed="false" aria-label="${l} · all cells">${Organica.icons.get('fvs-' + k)}</button>`).join('')}
+  host.insertAdjacentHTML('beforeend', `<span class="org-floatbar__group" role="group" aria-label="Cell fit">${FITS.map(([k, l]) => `<button class="org-floatbar__btn" id="btn-fgc-fit-${k}" data-fit="${k}" data-fit-name="${l}" aria-pressed="false" aria-label="${l} · all cells">${Organica.icons.get('fvs-' + k)}</button>`).join('')}
     <div class="org-popover-wrap"><button class="org-floatbar__btn" id="btn-fgc-anchor" aria-label="Anchor · all cells"><svg class="ico" id="ico-fgc-anchor" data-icon-slot viewBox="0 0 16 16" fill="none" aria-hidden="true"></svg></button>
     <div class="fvs-flyout" id="fgc-anchor-popover" aria-label="Anchor position">${[[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]].map(([ax, ay]) => `<button type="button" class="fvs-flyout__tool" data-on="false" data-ax="${ax}" data-ay="${ay}" aria-label="Anchor ${ax < 0 ? 'left' : ax > 0 ? 'right' : 'centre'} ${ay < 0 ? 'top' : ay > 0 ? 'bottom' : 'middle'}"><span></span></button>`).join('')}</div></div></span>
     <span class="org-floatbar__sep" aria-hidden="true"></span>

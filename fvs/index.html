@@ -139,7 +139,7 @@
       <svg class="ico" data-icon="eraser" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 13.5 2.7 10a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.4 0l3.2 3.2a1 1 0 0 1 0 1.4L8.5 13.5"/><path d="M6.5 13.5h7"/></svg>
     </button>
     <!-- Component Edit: Fit and Anchor on the picked cells (all cells when none is picked) — Symbol's floatbar group. -->
-    <span class="org-floatbar__group" id="fb-ce-place" role="group" aria-label="Fit in cell" hidden>
+    <span class="org-floatbar__group" id="fb-ce-place" role="group" aria-label="Cell fit" hidden>
       <button class="org-floatbar__btn" id="btn-ce-fit-contain" data-fit="contain" data-fit-name="Contain" aria-pressed="false" aria-label="Contain · all cells">
         <svg class="ico" data-icon="fvs-contain" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1"/><circle cx="8" cy="8" r="2.6"/></svg>
       </button>
@@ -247,34 +247,43 @@
     </button>
     </span>
     <span class="org-floatbar__sep" aria-hidden="true"></span>
-    <span class="org-floatbar__group" role="group" aria-label="Fit in cell">
-    <!-- Fit in cell: acts on the selected cells, or on every cell when none is selected (the tooltip says which).
-         Each icon is a wide cell and what a round content does in it: whole inside it, stretched to it,
-         larger than it (cropped), or its own size whatever the cell (dashed cell). Line icons, like the rest of the bar. -->
-    <button class="org-floatbar__btn" id="btn-symbol-fit-all-contain" data-fit-name="Contain" aria-pressed="false" aria-label="Contain · all cells">
-      <svg class="ico" data-icon="fvs-contain" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1"/><circle cx="8" cy="8" r="2.6"/></svg>
-    </button>
-    <button class="org-floatbar__btn" id="btn-symbol-fit-all-fill" data-fit-name="Stretch" aria-pressed="false" aria-label="Stretch · all cells">
-      <svg class="ico" data-icon="fvs-fill" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1"/><ellipse cx="8" cy="8" rx="4.4" ry="2.6"/></svg>
-    </button>
-    <button class="org-floatbar__btn" id="btn-symbol-fit-all-cover" data-fit-name="Cover" aria-pressed="false" aria-label="Cover · all cells">
-      <svg class="ico" data-icon="fvs-cover" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1"/><path d="M4.67 3.5A5.6 5.6 0 0 0 4.67 12.5M11.33 3.5A5.6 5.6 0 0 1 11.33 12.5"/></svg>
-    </button>
-    <button class="org-floatbar__btn" id="btn-symbol-fit-all-fixed" data-fit-name="Fixed size" aria-pressed="false" aria-label="Fixed size · all cells">
-      <svg class="ico" data-icon="fvs-fixed" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1" stroke-dasharray="2 2.1"/><circle cx="8" cy="8" r="2"/></svg>
-    </button>
-    <button class="org-floatbar__btn" id="btn-symbol-fit-all-repeat" data-fit-name="Repeat" aria-pressed="false" aria-label="Repeat · all cells">
-      <svg class="ico" data-icon="fvs-repeat" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1"/><circle cx="4.6" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="11.4" cy="8" r="1.4"/></svg>
-    </button>
-    <button class="org-floatbar__btn" id="btn-symbol-fit-all-match" data-fit-name="Match cell" aria-pressed="false" aria-label="Match cell · all cells">
-      <svg class="ico" data-icon="fvs-match" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8 4.75 2.4h6.5L14.5 8l-3.25 5.6h-6.5z"/><path d="M5 8l1.5-2.6h3L11 8l-1.5 2.6h-3z"/></svg>
-    </button>
+    <!-- Cell fit (Dec 3, 2026 — Diego; was the group "Fit in cell"): one button opens the group as a second layer above
+         it (.fvs-flyout--bar) and keeps it open until it is pressed again. The six Fit buttons and Anchor inside act on
+         the selected cells (their names say which); ids unchanged. 12-shell.js wires the toggle. -->
+    <span class="org-floatbar__group">
     <div class="org-popover-wrap">
-      <button class="org-floatbar__btn" id="btn-symbol-anchor" aria-label="Anchor · all cells">
-        <svg class="ico" id="ico-symbol-anchor" data-icon-slot viewBox="0 0 16 16" fill="none" aria-hidden="true"></svg>
+      <button class="org-floatbar__btn org-floatbar__btn--wide" id="btn-symbol-cellfit" aria-label="Cell fit" aria-expanded="false" aria-controls="symbol-cellfit-layer">
+        <svg class="ico" data-icon="fvs-cell-fit" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3H3v10h2M11 3h2v10h-2"/><circle cx="8" cy="8" r="2.5"/></svg>
+        <svg class="ico chev" data-icon="chevron-up" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg>
       </button>
-      <!-- the flyout: nine positions, nothing else; picking one closes it (the button's face shows it) -->
-      <div class="fvs-flyout" id="symbol-anchor-popover" aria-label="Anchor position"><span id="symbol-fitall-anchor-grid" style="display:contents"></span></div>
+      <div class="fvs-flyout fvs-flyout--bar" id="symbol-cellfit-layer" role="group" aria-label="Cell fit" data-open="false" data-floatbar-layer>
+        <button class="org-floatbar__btn" id="btn-symbol-fit-all-contain" style="--i: 0" data-fit-name="Contain" aria-pressed="false" aria-label="Contain · all cells">
+          <svg class="ico" data-icon="fvs-contain" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1"/><circle cx="8" cy="8" r="2.6"/></svg>
+        </button>
+        <button class="org-floatbar__btn" id="btn-symbol-fit-all-fill" style="--i: 1" data-fit-name="Stretch" aria-pressed="false" aria-label="Stretch · all cells">
+          <svg class="ico" data-icon="fvs-fill" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1"/><ellipse cx="8" cy="8" rx="4.4" ry="2.6"/></svg>
+        </button>
+        <button class="org-floatbar__btn" id="btn-symbol-fit-all-cover" style="--i: 2" data-fit-name="Cover" aria-pressed="false" aria-label="Cover · all cells">
+          <svg class="ico" data-icon="fvs-cover" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1"/><path d="M4.67 3.5A5.6 5.6 0 0 0 4.67 12.5M11.33 3.5A5.6 5.6 0 0 1 11.33 12.5"/></svg>
+        </button>
+        <button class="org-floatbar__btn" id="btn-symbol-fit-all-fixed" style="--i: 3" data-fit-name="Fixed size" aria-pressed="false" aria-label="Fixed size · all cells">
+          <svg class="ico" data-icon="fvs-fixed" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1" stroke-dasharray="2 2.1"/><circle cx="8" cy="8" r="2"/></svg>
+        </button>
+        <button class="org-floatbar__btn" id="btn-symbol-fit-all-repeat" style="--i: 4" data-fit-name="Repeat" aria-pressed="false" aria-label="Repeat · all cells">
+          <svg class="ico" data-icon="fvs-repeat" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1"/><circle cx="4.6" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="11.4" cy="8" r="1.4"/></svg>
+        </button>
+        <button class="org-floatbar__btn" id="btn-symbol-fit-all-match" style="--i: 5" data-fit-name="Match cell" aria-pressed="false" aria-label="Match cell · all cells">
+          <svg class="ico" data-icon="fvs-match" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8 4.75 2.4h6.5L14.5 8l-3.25 5.6h-6.5z"/><path d="M5 8l1.5-2.6h3L11 8l-1.5 2.6h-3z"/></svg>
+        </button>
+        <span class="org-floatbar__sep" aria-hidden="true"></span>
+        <div class="org-popover-wrap">
+          <button class="org-floatbar__btn" id="btn-symbol-anchor" aria-label="Anchor · all cells">
+            <svg class="ico" id="ico-symbol-anchor" data-icon-slot viewBox="0 0 16 16" fill="none" aria-hidden="true"></svg>
+          </button>
+          <!-- the flyout: nine positions, nothing else; picking one closes it (the button's face shows it) -->
+          <div class="fvs-flyout" id="symbol-anchor-popover" aria-label="Anchor position"><span id="symbol-fitall-anchor-grid" style="display:contents"></span></div>
+        </div>
+      </div>
     </div>
     </span>
     <span class="org-floatbar__sep" aria-hidden="true"></span>
@@ -2218,7 +2227,7 @@
         </div>
         <div class="ctrl-row">
           <div class="ctrl-label">Fit</div>
-          <select class="panel-select" id="sel-sym-arrange-fit" aria-label="Fit in cell"><option value="fill">Stretch</option><option value="contain">Contain</option><option value="cover">Cover (no gaps)</option><option value="match">Match cell</option></select>
+          <select class="panel-select" id="sel-sym-arrange-fit" aria-label="Cell fit"><option value="fill">Stretch</option><option value="contain">Contain</option><option value="cover">Cover (no gaps)</option><option value="match">Match cell</option></select>
         </div>
         <div class="ctrl-row">
           <div class="ctrl-label">Seed</div>

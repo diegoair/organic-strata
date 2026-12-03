@@ -171,6 +171,7 @@
     'fvs-cell-rectangle': '<rect x="4" y="2" width="8" height="12" rx="1"/>',
     'fvs-diamond':   '<path d="M1.5 12.5h8l5-9h-8z"/>',
     'fvs-match':     '<path d="M1.5 8 4.75 2.4h6.5L14.5 8l-3.25 5.6h-6.5z"/><path d="M5 8l1.5-2.6h3L11 8l-1.5 2.6h-3z"/>',
+    'fvs-cell-fit':  '<path d="M5 3H3v10h2M11 3h2v10h-2"/><circle cx="8" cy="8" r="2.5"/>',   // Cell fit — the group (Fit + Anchor): a content held by the cell's two sides; open sides, so never one of the Fit modes (Dec 3, 2026)
     'transparent':     '<path d="M2 2h4v4H2zM10 2h4v4h-4zM6 6h4v4H6zM2 10h4v4H2zM10 10h4v4h-4z"/><rect x="2" y="2" width="12" height="12"/>',
     // FVS Symbol › Selection as icons (Diego, Dec 1, 2026 — after a 14 px legibility pass: no dashes, ≥ 3 units between lines)
     'rotate-left':   '<rect x="2.5" y="7.5" width="6" height="6" rx="1"/><path d="M13 10A7 7 0 0 0 6 3"/><path d="M8 1 6 3l2 2"/>',   // rotate one step counter-clockwise — not undo / reset
