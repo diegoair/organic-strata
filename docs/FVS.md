@@ -1341,7 +1341,7 @@ integrarlo a FVS"*), plan `/Users/diego/.claude/plans/my-feedback-and-fix-encaps
   longer opens on the Symbol step**: a click on a selected cell keeps the selection (`SYMBOL_CELLS` has no `choose`, its
   Choose… button is hidden). The window stays for Figure Compose and Component Edit.
 - **Brush** (`15-export-library-view.js`, `rt.brush`) — **a mode in the bar** since Oct 28, 2026 (Diego: *"una modalità
-  brush sulla floatbar centrale in basso … così è nascosto"*): the Symbol bar opens with a **Tool** group, **Select (V)** ·
+  brush sulla floatbar centrale in basso … così è nascosto"*): the Symbol bar opens with a **Tool** group (after the *Board* group — New symbol · Save to library — since Dec 3, 2026), **Select (V)** ·
   **Brush (B)** (`btn-symbol-mode-select` / `-brush`, icons `pointer` / `brush`, one pressed at a time). **Select**
   (default): a click on a cell always selects; a click on a rail tile puts it in the selected cells (`railUse`). **Brush**
   (`setBrushMode`): turned on with nothing taken it takes the selected cell's Component, else the newest saved Element, else
@@ -1673,7 +1673,7 @@ not be reached. The Library view's **Copy link** (`link` icon, Elements · Compo
 
 - **Nothing to show** — on the Element step with nothing saved the toggle is disabled (`aria-disabled`,
   still focusable) and says why: *Library rail — save an Element, a Component or a Symbol first* (`railBlock`,
-  Oct 6, 2026). On the Component and Symbol steps it always opens (Save all · Save Symbol live there).
+  Oct 6, 2026). On the Component and Symbol steps it always opens (Save all lives there; the Symbol's *Save Symbol* footer went on Dec 3, 2026).
 - **Open / close** — the rail's toggle (**Library rail**, `grid` icon) opens it; the toggle or Esc inside the rail closes it.
   Since Oct 28, 2026 (Diego: *"Rail aperta di default: sì"*, reversing Oct 5's always-closed start) it **opens by default**
   and remembers a close by hand in `localStorage['organica.fvs.rail-open']` (only the toggle and Esc write it; a step that
@@ -1716,8 +1716,9 @@ not be reached. The Library view's **Copy link** (`link` icon, Elements · Compo
   (the rail says so).
 - **Saving** — Elements and Components save from their own thumbnails (the quick-save circle);
   *Save all* (Components group) saves every Component in the gallery, skipping those already
-  saved. The Symbol saves from the rail's footer, **Save Symbol** (was *Save library* until Oct 6, 2026), which asks for a name
-  (Symbol step only, enabled once a grid exists).
+  saved. The Symbol saves from the Symbol floatbar's **Save to library** (group *Board*, `#btn-symbol-save`, Dec 3, 2026),
+  under its board name, no prompt — see *Several Symbols* (§13). Until Dec 3, 2026 it was the rail's footer **Save Symbol**
+  (`#btn-rail-save-lib`, was *Save library* until Oct 6, 2026), which asked for a name.
 - **Rename / delete** on each tile (pencil and trash, shown on hover or focus). Rename opens a dialog
   and asks again if the name is taken. Renaming a Component repoints saved Symbols, the Symbol
   pool, Container/Mask references and the Grid pick; renaming an Element repoints every Paper
@@ -2244,14 +2245,22 @@ the CSS is the *step boards* block at the end of `fvs/fvs.css`.
   `#board-symbol` (sheet id `sy-<id>`), the others are static sheets drawn from their snapshot
   (`.fvs-board-symbol--static`, `symbolEntryThumbSVG` with their own Palette); a click on one edits it. Each keeps its
   own grid and Canvas, cells, pool, Arrange and rule settings, clip, overlap and Palette (`work` = the row above, from
-  `buildSymbolLibraryEntry`). **New symbol** (`#board-new-symbol`, under the lowest) adds one with the edited Symbol's
-  grid, every cell empty, on the edited Element's Palette. Names *Symbol 1, 2…*, renamed by double-click / F2 (` · editing`
-  on the edited one when there are several). **Delete** on a selected sheet (selected by its name; selected cells win:
+  `buildSymbolLibraryEntry`). **New symbol** (the floatbar's `+`, `#btn-symbol-new`, in the group *Board* first in
+  `#fb-symbol-actions` — Dec 3, 2026; before it, a *New symbol* sheet `#board-new-symbol` stood under the lowest) adds one
+  under the lowest with the edited Symbol's grid, every cell empty, on the edited Element's Palette. Names *Symbol 1, 2…*,
+  renamed by double-click / F2 (` · editing` on the edited one when there are several); the rename field takes the
+  label's place at `--fs-large`, as wide as the name (`input.size`), on the Element board too (Dec 3, 2026 — it sat above
+  the label, clipped and under the step bar). **Save to library** (`save` icon, `#btn-symbol-save`, same group; Dec 3,
+  2026) writes the open Symbol under its board name (`saveSymbolAs(name, into)`, `11-symbol-ui.js`) and keeps the entry it
+  wrote in the Symbol's row (`saved`): later saves replace that entry, also after a rename on the board (the entry keeps
+  its first name; Figures and cells that use it by name follow); a name another entry holds becomes *‹name› (2)*. Off,
+  *— no grid yet*, with no grid (`syncFitAnchorUI`, `08-symbol-grid.js`). Notices *Saved to library as “‹name›”* /
+  *“‹name›” replaced in the library*. **Delete** on a selected sheet (selected by its name; selected cells win:
   Delete empties them) removes it — the edited one too, editing moves to the nearest; the last one stays; **Undo**
   (`#btn-board-undo-symbol`, ⌘Z) brings it back. Variations sits beside the edited Symbol (its Suggest: cleared on a
-  switch). Store: one row per Symbol `{name, custom, work, n}` + `board: {active}` in `fvs-symbol-work`; the row
+  switch). Store: one row per Symbol `{name, custom, work, n, saved?}` + `board: {active}` in `fvs-symbol-work`; the row
   `current` is still written (the edited one's work — what an older page reads) and, when it is the only row, read
-  forward as *Symbol 1*. Figure and the rail's *Save Symbol* read the edited Symbol (the live `state.symbol*`), as
+  forward as *Symbol 1*. Figure and *Save to library* read the edited Symbol (the live `state.symbol*`), as
   before. Test: `scripts/test-fvs-symbol-boards.sh`.
 - The Symbol sheet (`#symbol-frame` at 900 board units) with Suggest's variations as sheets beside it
   (§6a, *Variations*); a click adopts one. Selection, marquee, rail drop and track drag work inside the zoomed
