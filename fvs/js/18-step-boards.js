@@ -40,9 +40,9 @@ import { componentCaption } from './engine/06-component-ui.js';
 import { hexKey, syncActiveLayer } from './engine/07-library.js';
 import {
   applyRuleState, bindCellProps, cellPropsHTML, openCellContentOverlay, renderSymbol, renderTrackLabelsOverlay,
-  syncCellProps, syncContentFilter
+  syncCellProps, syncContentFilter, saveSymbolAs
 } from './11-symbol-ui.js';
-import { ANCHOR_POSITIONS, buildSymbolLibraryEntry, symbolEntryThumbSVG } from './engine/11-symbol-ui.js';
+import { ANCHOR_POSITIONS, SYMBOL_LIBRARY, buildSymbolLibraryEntry, symbolEntryThumbSVG } from './engine/11-symbol-ui.js';
 import { emptySymbolCell, symbolCanvasOf, withPlacementDefaults } from './engine/08-symbol-grid.js';
 import { applySymbolCanvasToUI, guardOff, setOff, syncOverlapSection } from './08-symbol-grid.js';
 import { renderSuggestGallery, renderSymbolPool } from './10-suggest.js';
@@ -250,6 +250,7 @@ function mountElementBoard() {
     const e = find(id), lab = nameLabel(id);
     if (!e || !lab || lab.querySelector('input')) return;
     const inp = el('input', 'nc-frame__input fvs-board-sheet__input', { type: 'text', value: e.name });
+    const fit = () => { inp.size = Math.max(16, inp.value.length + 2); }; fit(); inp.addEventListener('input', fit);   // the field as wide as the name
     inp.setAttribute('aria-label', 'Element name');
     lab.textContent = ''; lab.append(inp); inp.focus(); inp.select();
     let done = false;
@@ -1058,7 +1059,7 @@ function mountSymbolBoard() {
   function readSymbols() {
     const obj = WORK.read() || {};
     let items = Object.entries(obj).filter(([k, v]) => k !== BOARD_ROW && k !== LEGACY && v && v.work && v.work.gridModel)
-      .map(([id, v]) => ({ id, name: v.name, custom: !!v.custom, work: v.work, n: v.n || 0, ...(v.from ? { from: v.from } : {}) })).sort((a, b) => a.n - b.n);
+      .map(([id, v]) => ({ id, name: v.name, custom: !!v.custom, work: v.work, n: v.n || 0, ...(v.from ? { from: v.from } : {}), ...(v.saved ? { saved: v.saved } : {}) })).sort((a, b) => a.n - b.n);
     let act = obj[BOARD_ROW] && obj[BOARD_ROW].active;
     if (!items.length && obj[LEGACY] && obj[LEGACY].gridModel) { items = [{ id: 's-current', name: 'Symbol 1', custom: false, work: obj[LEGACY] }]; act = items[0].id; }
     items.forEach(s => { delete s.n; });
@@ -1069,7 +1070,7 @@ function mountSymbolBoard() {
   const snap = () => { const s = find(active()); if (s && state.activeTier !== 'figure') { const w = workOf(); if (w) s.work = w; } };
   function save() {
     const obj = {};
-    state.symbols.forEach((s, i) => { if (s.work && !s.draft) obj[s.id] = { name: s.name, custom: !!s.custom, work: s.work, n: i, ...(s.from ? { from: s.from } : {}) }; });   // a draft is not kept
+    state.symbols.forEach((s, i) => { if (s.work && !s.draft) obj[s.id] = { name: s.name, custom: !!s.custom, work: s.work, n: i, ...(s.from ? { from: s.from } : {}), ...(s.saved ? { saved: s.saved } : {}) }; });   // a draft is not kept
     const act = find(active()), kept = act && act.draft ? (find(act.from && act.from.symbolId) || state.symbols.find(x => !x.draft)) : act;
     obj[BOARD_ROW] = { active: kept ? kept.id : active() };
     const a = kept; if (a && a.work) obj[LEGACY] = a.work;   // the single Symbol an older page reads
@@ -1145,6 +1146,7 @@ function mountSymbolBoard() {
     const s = find(id), lab = nameLabel(id);
     if (!s || !lab || lab.querySelector('input')) return;
     const inp = el('input', 'nc-frame__input fvs-board-sheet__input', { type: 'text', value: s.name });
+    const fit = () => { inp.size = Math.max(16, inp.value.length + 2); }; fit(); inp.addEventListener('input', fit);   // the field as wide as the name
     inp.setAttribute('aria-label', 'Symbol name');
     lab.textContent = ''; lab.append(inp); inp.focus(); inp.select();
     let done = false;
@@ -1179,7 +1181,9 @@ function mountSymbolBoard() {
     body.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === body) { ev.preventDefault(); activate(s.id); } });
   }
   const lowestId = () => state.symbols.filter(s => B.sheets[sheetId(s.id)]).reduce((a, b) => (posOf(b.id).y > posOf(a.id).y ? b : a)).id;
-  const placeAdd = () => { const id = lowestId(), p = posOf(id); placeSheet(B, 'new-symbol', p.x, p.y + SW + GAP); };
+  // where a new Symbol goes: under the lowest one (the New symbol sheet stood there until Dec 3, 2026 — Diego: a Symbol is
+  // added only with the floatbar's +)
+  const belowLowest = () => { const p = posOf(lowestId()); return { x: p.x, y: p.y + SW + GAP }; };
   function activate(id, keepVariations) {
     if (id === active() || !find(id)) return;
     clearTimeout(saveT); snap();
@@ -1193,7 +1197,7 @@ function mountSymbolBoard() {
     if (!keepVariations) { state.symbolSuggestions = []; renderSuggestGallery(); }   // the variations were the other Symbol's
     applyWork(next.work);
     placeVariations(); selectSheets(B, [sheetId(id)]);
-    if (leftDraft) { state.symbols.splice(state.symbols.indexOf(leftDraft), 1); removeSheet(B, sheetId(leftDraft.id)); delete B.pos[sheetId(leftDraft.id)]; placeAdd(); }   // never changed: it goes
+    if (leftDraft) { state.symbols.splice(state.symbols.indexOf(leftDraft), 1); removeSheet(B, sheetId(leftDraft.id)); delete B.pos[sheetId(leftDraft.id)]; }   // never changed: it goes
     relabel(); save(); B.save(); rebase();
   }
   function add(cells) {
@@ -1207,10 +1211,9 @@ function mountSymbolBoard() {
     }
     const s = { id: newId(), name: nextName(), custom: false, work: w };
     state.symbols.push(s);
-    const at = B.sheets['new-symbol'].p;   // where New symbol stood
+    const at = belowLowest();
     mountStatic(s, at.x, at.y);
     activate(s.id, !!cells);   // from a variation: the Variations stay, to keep browsing them
-    placeAdd();
     requestAnimationFrame(() => B.fit());
   }
   // Undo: a Symbol deleted from the board comes back (the list and the places as they were)…
@@ -1277,7 +1280,7 @@ function mountSymbolBoard() {
     if (i < 0) return;
     state.symbols.splice(i, 1);
     removeSheet(B, sheetId(id));
-    placeAdd(); save(); B.save(); drawRings(B);
+    save(); B.save(); drawRings(B);
   }
   function layout() {   // one under the other
     let y = 0;
@@ -1286,7 +1289,7 @@ function mountSymbolBoard() {
       y = Math.max(y, p.y) + SW + GAP;
       if (s.id === active()) placeLive(s, p.x, p.y); else mountStatic(s, p.x, p.y);
     });
-    placeAdd(); placeVariations(); relabel();
+    placeVariations(); relabel();
   }
   function load(list) {   // a list from the store (boot, Undo, another device): the board drawn again
     selectSheets(B, []);
@@ -1316,13 +1319,25 @@ function mountSymbolBoard() {
     state.activeSymbol = state.symbols[0].id;
     layout();
   }
-  addSheet(B, 'new-symbol', 'New symbol', 0, 0, ctrl('board-new-symbol'));
-  placeAdd();
   syncFigureTab();   // the Figure step: open once a Symbol has content
   wireName(liveLabel, active);
-  const newBtn = ctrl('btn-board-new-symbol');
-  newBtn.innerHTML = Organica.icons.get('plus', { size: 'xl' });
+  // the floatbar's Board group (Dec 3, 2026 — Diego: "si aggiungeranno solo quando si clicca su + … si salveranno solo
+  // quando si clicca su save"). New symbol = an empty Symbol under the lowest; Save to library = the open Symbol under its
+  // board name. The Symbol keeps the entry it saved to (`saved`, in its work row): later saves replace that entry, a rename
+  // on the board included (Figures and cells that use it by name follow); a name another entry holds = ` (2)`.
+  const newBtn = ctrl('btn-symbol-new'), saveBtn = ctrl('btn-symbol-save');
+  newBtn.innerHTML = Organica.icons.get('plus');
+  saveBtn.innerHTML = Organica.icons.get('save');
   newBtn.addEventListener('click', () => add());
+  saveBtn.addEventListener('click', () => {
+    const s = find(active());
+    if (!s || !state.symbolGrid) { Organica.notice('Set up a grid first — a Symbol is saved with its grid', { kind: 'info' }); return; }
+    const again = !!(s.saved && SYMBOL_LIBRARY.read()[s.saved]);
+    const name = saveSymbolAs(s.name, s.saved);
+    if (!name) return;
+    s.saved = name; save();
+    Organica.notice(again ? `“${name}” replaced in the library` : `Saved to library as “${name}”`, { kind: 'info' });
+  });
   // a double-click on a variation (Diego, Oct 28, 2026: "per non perdere la versione creata da me … crea un nuovo symbol
   // sotto modificabile"): the Symbol you made stays as it is, the variation becomes a new Symbol below it, edited
   symbolFromVariation = cells => { if (cells && find(active())) add(cells); };
@@ -1346,7 +1361,7 @@ function mountSymbolBoard() {
     const mp = m && B.sheets[sheetId(m.id)] ? posOf(m.id) : null, beside = state.symbols.filter(x => x.from && x.from.symbolId === from.symbolId && x.id !== s.id).length;
     if (mp) mountStatic(s, mp.x + (SW + GAP) * (1 + beside), mp.y); else { const lp = posOf(lowestId()); mountStatic(s, lp.x, lp.y + SW + GAP); }
     activate(s.id);
-    placeAdd(); requestAnimationFrame(() => B.fit());
+    requestAnimationFrame(() => B.fit());
     return { id: s.id, name: s.name };
   };
   boardActivateSymbol = id => { if (!find(id)) return false; activate(id); return true; };
@@ -1376,7 +1391,6 @@ function mountSymbolBoard() {
     ids.forEach(remove);
     selectSheets(B, []);
   });
-  B.afterMove = () => { placeAdd(); };
   B.fitFocus = () => B.fit([sheetId(active())]);
   B.firstFit = () => B.fit([sheetId(active())]);
 }

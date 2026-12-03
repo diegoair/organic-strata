@@ -179,7 +179,7 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   F.state.symbolSelection = new Set(); F.renderCellPropertiesPanel(); await w(250);
   check('…the session over: no colour step left in the Undo', !F.cellColourCanUndo(), 'left');
   // a new Symbol starts with its contents in the Symbol's Palette (Keep own colours off — Diego, Dec 2, 2026)
-  q('btn-board-new-symbol').click(); await w(700);
+  q('btn-symbol-new').click(); await w(700);
   check('New symbol: Keep own colours starts off (the Symbol\\'s colours)', F.state.colorRule.contents === 'slot' && !q('chk-contents-own').checked && F.state.symbolSlotDefault === true, JSON.stringify(F.state.colorRule));
   // elsewhere the section hides
   F.setTier('element'); await w(400);

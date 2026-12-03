@@ -211,6 +211,14 @@
   </div>
   <!-- Symbol-tier actions. Shown only on that tier by setTier(). -->
   <div id="fb-symbol-actions" class="fvs-fb-group" hidden>
+    <!-- Board (Dec 3, 2026 — Diego): New symbol adds an empty Symbol under the lowest (the New symbol sheet is gone);
+         Save to library writes the open Symbol under its board name, replacing the same entry on later saves
+         (the rail's Save Symbol is gone). 18-step-boards.js -->
+    <span class="org-floatbar__group" role="group" aria-label="Board">
+      <button class="org-floatbar__btn" id="btn-symbol-new" aria-label="New symbol" data-icon-slot></button>
+      <button class="org-floatbar__btn" id="btn-symbol-save" aria-label="Save to library" data-icon-slot></button>
+    </span>
+    <span class="org-floatbar__sep" aria-hidden="true"></span>
     <!-- Tool: Select (click / drag picks cells) or Brush (click / drag places the Brush's content — a rail tile; its
          thumbnail in the button). One pressed at a time; V / B (Diego, Oct 28, 2026: "una modalità brush sulla floatbar"). -->
     <span class="org-floatbar__group" role="group" aria-label="Tool">
@@ -396,7 +404,6 @@
       <div id="rail-g-sets" hidden><div class="sub-label">Sets</div><div class="fvs-rail__grid" id="rail-sets"></div></div>
     </div>
     <p class="fvs-rail__note" id="rail-note" role="status" aria-live="polite"></p>
-    <div class="fvs-rail__foot"><button type="button" class="mini-btn" id="btn-rail-save-lib">Save Symbol</button></div>
   </div>
 </div>
 
@@ -498,11 +505,6 @@
           <div class="fvs-board-sheet" id="board-symbol">
             <button type="button" class="nc-frame__label fvs-board-sheet__label" aria-label="Symbol — drag to move">Symbol</button>
             <div class="fvs-board-sheet__body fvs-board-symbol"><div id="symbol-frame"></div></div>
-          </div>
-          <!-- New symbol: an empty sheet under the Symbols (18-step-boards.js) -->
-          <div class="fvs-board-sheet" id="board-new-symbol">
-            <button type="button" class="nc-frame__label fvs-board-sheet__label" aria-label="New symbol — drag to move">New symbol</button>
-            <div class="fvs-board-sheet__body"><button type="button" class="fvs-board-new" id="btn-board-new-symbol" aria-label="New symbol" data-theme="light" data-icon-slot></button></div>
           </div>
           <!-- Variations: Suggest's variations beside the Symbol, each the Symbol with its own cells (Oct 28, 2026), always open; a click puts one on the Symbol -->
           <div class="fvs-board-sheet" id="board-variations">

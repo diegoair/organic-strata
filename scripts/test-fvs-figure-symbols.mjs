@@ -29,9 +29,9 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   F.setTier('symbol'); await w(800); set('sel-symgrid-gen', 'rectangular'); await w(400); set('symgen-cols', 4); set('symgen-rows', 4); await w(700);
   F.state.symbolCells.forEach((c, i) => F.patchCell(c, { source: 'component', componentName: names[i % 2], rotation: (i * 90) % 360 })); F.renderSymbol(); await w(900);
   check('a Symbol with content: the Figure tab opens', tab().getAttribute('aria-disabled') === 'false' && tab().getAttribute('aria-label') === 'Figure', tab().getAttribute('aria-label'));
-  q('btn-board-new-symbol').click(); await w(800);
+  q('btn-symbol-new').click(); await w(800);
   F.state.symbolCells.forEach((c, i) => F.patchCell(c, { source: 'component', componentName: names[(i + 1) % 2] })); F.renderSymbol(); await w(900);
-  q('btn-board-new-symbol').click(); await w(800);   // a third, empty
+  q('btn-symbol-new').click(); await w(800);   // a third, empty
   tab().click(); await w(4000);
   const ids = F.state.symbols.map(s => s.id);
   check('3 Symbols, 2 filled: 2 Symbol nodes, each into its own Figure, named as the Symbol', symNodes().length === 2 && figsOf(ids[0]).length === 1 && figsOf(ids[1]).length === 1 && figsOf(ids[2]).length === 0 && figsOf(ids[0])[0].name === 'Symbol 1', JSON.stringify(symNodes().map(n => n.name)));

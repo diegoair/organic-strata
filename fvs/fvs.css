@@ -152,7 +152,6 @@
   .fvs-rail__grid { display: grid; grid-template-columns: repeat(2, auto); gap: var(--space-2); justify-content: start; }
   #fvs-rail-panel.is-empty { display: none; }
   .fvs-rail__scroll { min-height: 0; overflow-x: hidden; }
-  .fvs-rail__foot { padding-top: var(--space-3); display: flex; }
   #fvs-rail-panel[data-rail-tier="symbol"] .fvs-library-item:not([data-rail-kind="symbol"]) { cursor: grab; }
   .fvs-rail__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
   .fvs-rail__tile { position: relative; }
@@ -617,6 +616,12 @@
   /* selected: an outline round the sheet's body, never a box-shadow (that would replace the pile) */
   .fvs-board-sheet.is-selected > .fvs-board-sheet__body { outline: calc(2px / var(--nc-zoom, 1)) solid var(--ink); outline-offset: calc(var(--sheet-pile-depth) + var(--space-1)); }
   .fvs-board-sheet.is-selected > .fvs-board-sheet__label { background: var(--panel); }
+  /* rename (double-click the name): the field takes the label's place, readable — before Dec 3, 2026 it sat above the
+     label, cut off by the label's overflow and under the step bar, at 10px (Diego: "non si vede quello che scrivo") */
+  .fvs-board-sheet__label:has(> .fvs-board-sheet__input) { overflow: visible; max-width: none; padding: 0; background: none; }
+  .fvs-board-sheet__label > .fvs-board-sheet__input { position: static; transform: none; margin: 0; max-width: none;
+    font-size: var(--fs-large); padding: var(--space-1) var(--space-2); color: var(--ink); background: var(--paper);
+    border: 1px solid var(--ink); border-radius: var(--radius-sm); user-select: text; cursor: text; }
   #board-gallery > .fvs-board-sheet__label, .fvs-board-gallery-sheet > .fvs-board-sheet__label { max-width: none; }   /* the name + count never cut (Oct 23, 2026) */
   .fvs-board-sheet.is-linked.is-selected > .fvs-board-sheet__body { outline: none; }   /* a group: one ring round all of it */
   .fvs-board-ring { position: absolute; left: 0; top: 0; pointer-events: none; outline: calc(2px / var(--nc-zoom, 1)) solid var(--ink); }
@@ -680,7 +685,7 @@
   #board-symbol > .fvs-board-sheet__label { margin-bottom: calc(var(--space-6) / var(--nc-zoom, 1)); }   /* clear of the % labels just above the sheet */
   .fvs-board-symbol { width: var(--fvs-board-symbol-w); height: var(--fvs-board-symbol-w); display: flex; }
   .fvs-board-symbol > #symbol-frame { flex: 1; padding: 0; }
-  #board-new-symbol, .fvs-board-symbol-sheet { --frame-w: var(--fvs-board-symbol-w); }
+  .fvs-board-symbol-sheet { --frame-w: var(--fvs-board-symbol-w); }
   .fvs-board-symbol--static { align-items: center; justify-content: center; cursor: pointer; }   /* another Symbol, drawn from its snapshot */
   .fvs-board-symbol--static > svg { max-width: 100%; max-height: 100%; display: block; }
   .fvs-board .sym-track-labels { transform: scale(calc(1 / var(--nc-zoom, 1))); transform-origin: 0 0; }   /* placed in screen px (renderTrackLabelsOverlay): scaled back, placed again on every zoom */

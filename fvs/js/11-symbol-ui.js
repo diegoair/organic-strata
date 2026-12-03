@@ -1078,16 +1078,20 @@ export function applyRuleState(s) {
 }
 
 
-export function saveSymbolAs(chosen) {
+// → the name it was saved under, or null. `into` (Dec 3, 2026 — the floatbar's Save): the library entry this board Symbol
+// saved to before — written over (Figures and cells that use it by name follow); absent or gone = a new entry, its name
+// `chosen`, ` (2)` … only when another entry already holds it.
+export function saveSymbolAs(chosen, into) {
   const entry = buildSymbolLibraryEntry();
-  if (!entry) return;
+  if (!entry) return null;
   const all = SYMBOL_LIBRARY.read();
-  let name = chosen;
-  for (let i = 2; all[name]; i++) name = `${chosen} (${i})`;
+  let name = into && all[into] ? into : chosen;
+  if (name !== into) for (let i = 2; all[name]; i++) name = `${chosen} (${i})`;
   all[name] = entry;
-  if (!SYMBOL_LIBRARY.write(all)) return;   // storage full: the store showed the notice — the Symbol stays unsaved (dirty)
+  if (!SYMBOL_LIBRARY.write(all)) return null;   // storage full: the store showed the notice — the Symbol stays unsaved (dirty)
   Organica.dirty.set('fvs-symbol', false);
   renderSymbolLibrary();
+  return name;
 }
 export function removeSymbolLibraryEntry(name) {
   const all = SYMBOL_LIBRARY.read();

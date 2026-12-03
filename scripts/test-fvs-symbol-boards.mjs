@@ -21,7 +21,7 @@ const rows = await P.ev(pre + `
   check('one Symbol on a fresh board, named Symbol 1', F.state.symbols.length === 1 && F.state.symbols[0].name === 'Symbol 1' && !!sheet(F.state.activeSymbol), JSON.stringify(F.state.symbols.map(s => s.name)));
   F.state.symbolCells.forEach(c => F.patchCell(c, F.railPatch('component', A))); F.renderSymbolCanvasOnly(); await w(700);
   const first = F.state.activeSymbol;
-  q('btn-board-new-symbol').click(); await w(400);
+  q('btn-symbol-new').click(); await w(400);
   const second = F.state.activeSymbol;
   check('New symbol: a second one, edited, the same 3 × 3 grid, every cell empty', F.state.symbols.length === 2 && second !== first && F.state.symbolCells.length === 9 && F.state.symbolCells.every(c => c.source === 'empty') && F.state.symbols[1].name === 'Symbol 2', JSON.stringify([F.state.symbols.length, F.state.symbolCells.map(c => c.source).join()]));
   check('…the live sheet is the new one, the first drawn from its snapshot', sheet(second) && sheet(second).id === 'board-symbol' && sheet(first) && !!sheet(first).querySelector('.fvs-board-symbol--static svg'), sheet(first) && sheet(first).outerHTML.slice(0, 120));
@@ -35,6 +35,23 @@ const rows = await P.ev(pre + `
   lab.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await w(50);
   const inp = lab.querySelector('input'); inp.value = 'Poster'; key('Enter', inp); await w(50);
   check('double-click the name: renamed', F.state.symbols.find(s => s.id === second).name === 'Poster' && /Poster/.test(sheet(second).querySelector('.fvs-board-sheet__label').textContent), F.state.symbols.map(s => s.name).join());
+  // + and Save in the floatbar (Dec 3, 2026): no New symbol sheet, no rail Save; Save = the board name, the same entry after
+  check('no New symbol sheet on the board, no rail Save', !q('board-new-symbol') && !q('btn-board-new-symbol') && !q('btn-rail-save-lib') && !B.sheets['new-symbol'], '');
+  check('+ and Save in the floatbar, before Select', (() => { const g = q('fb-symbol-actions'), b = [...g.querySelectorAll('button')].map(x => x.id); return b.indexOf('btn-symbol-new') === 0 && b.indexOf('btn-symbol-save') === 1 && b.indexOf('btn-symbol-mode-select') > 1; })(), [...q('fb-symbol-actions').querySelectorAll('button')].map(x => x.id).slice(0, 4).join());
+  const nameA = F.state.symbols.find(s => s.id === first).name, libKeys0 = Object.keys(F.SYMBOL_LIBRARY.read());
+  q('btn-symbol-save').click(); await w(300);
+  check('Save: the Symbol in the library under its board name', !!F.SYMBOL_LIBRARY.read()[nameA] && F.state.symbols.find(s => s.id === first).saved === nameA, JSON.stringify(Object.keys(F.SYMBOL_LIBRARY.read())));
+  const keep0 = JSON.parse(JSON.stringify(F.state.symbolCells[0]));
+  F.patchCell(F.state.symbolCells[0], F.emptySymbolCell()); F.renderSymbol(); await w(700);
+  q('btn-symbol-save').click(); await w(300);
+  const lib1 = F.SYMBOL_LIBRARY.read();
+  check('Save again: the same entry replaced, no (2)', Object.keys(lib1).length === libKeys0.length + 1 && !lib1[nameA + ' (2)'] && lib1[nameA].cells[0].source === 'empty', JSON.stringify(Object.keys(lib1)));
+  const lab1 = sheet(first).querySelector('.fvs-board-sheet__label');
+  lab1.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await w(50);
+  const inp1 = lab1.querySelector('input'); inp1.value = 'Renamed'; key('Enter', inp1); await w(50);
+  q('btn-symbol-save').click(); await w(300);
+  check('renamed on the board, Save: still the same entry', Object.keys(F.SYMBOL_LIBRARY.read()).length === libKeys0.length + 1 && !!F.SYMBOL_LIBRARY.read()[nameA] && !F.SYMBOL_LIBRARY.read().Renamed, JSON.stringify(Object.keys(F.SYMBOL_LIBRARY.read())));
+  F.patchCell(F.state.symbolCells[0], keep0); F.renderSymbol(); await w(700);   // back as it was, for the Undo checks below
   // Delete on a selected sheet, then Undo
   F.state.symbolSelection.clear(); F.selectSheets(B, ['sy-' + second]); key('Delete'); await w(100);
   check('Delete on the selected sheet: it goes', F.state.symbols.length === 1 && !sheet(second), F.state.symbols.length);

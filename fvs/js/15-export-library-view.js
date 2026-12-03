@@ -389,7 +389,6 @@ export function syncRailSpace() {
   wrap.style.setProperty('--fvs-rail-reserve', Math.max(0, Math.round(right + gap)) + 'px');
 }
 window.addEventListener('resize', () => syncRailSpace());
-export const railSaveBtn = ctrl('btn-rail-save-lib');
 // One tile: the thumbnail button plus (siblings, so a click on them never starts a drag) rename and remove.
 export function railTile(kind, name, svg, w, h) {
   const tile = document.createElement('div');
@@ -765,26 +764,8 @@ window.addEventListener('keydown', e => {
 });
 syncBrushMode();
 
-// Save: the Symbol only — Elements and Components save from their own thumbnails.
-export function railSaveTarget() {
-  const t = state.activeTier;
-  if (t === 'symbol') { if (!state.symbolGrid) return null; return { title: 'Save Symbol', value: 'Symbol ' + new Date().toLocaleTimeString(), save: n => saveSymbolAs(n) }; }
-  return null;
-}
-export function syncRailSave() {
-  // Symbol only: Elements and Components save from their own thumbnails (the + circle)
-  ctrl('fvs-rail-panel').querySelector('.fvs-rail__foot').hidden = !(state.activeTier === 'symbol');
-  railSaveBtn.disabled = !railSaveTarget();
-}
-ctrl('fvs-rail-panel').addEventListener('pointerenter', syncRailSave);
-railSaveBtn.addEventListener('click', async () => {
-  const tgt = railSaveTarget();
-  if (!tgt) return;
-  const name = await Organica.prompt({ title: tgt.title, label: 'Name', value: tgt.value, ok: 'Save' });
-  if (!name) return;
-  tgt.save(name);
-  renderLibraryRail();
-});
+// Save: the floatbar's Save to library (18-step-boards.js, Dec 3, 2026) — the rail's Save Symbol is gone; Elements and
+// Components save from their own thumbnails.
 // rt.railTarget: set while the Figure step composes (17-figure-graph) — { apply(kind, name, idx) } puts a saved item in
 // Compose's cells as a region rule; the rail is then the same Library rail as the Symbol step's (Oct 8, 2026).
 rt.railTarget = null;
@@ -792,7 +773,6 @@ export function syncRailTier(tier) {
   if (tier !== 'symbol') setBrush(null);
   const show = tier !== 'figure' || !!rt.railTarget;
   ctrl('fvs-rail-dock').hidden = !show;
-  syncRailSave();
   if (!show && railIsOpen()) setRailOpen(false);
   renderLibraryRail();
 }

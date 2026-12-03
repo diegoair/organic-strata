@@ -358,13 +358,13 @@ if (want('J3')) {
     if (g) { await drag(g, { x: g.x + 200, y: g.y + 120 }, { release: false }); const ghost = await ev(() => !!document.querySelector('.fvs-rail-ghost')); await mouse('mouseReleased', g.x + 200, g.y + 120); expect(c, !ghost, 'a Symbol tile started a drag'); }
     await invariants(c, 'J3.7');
   });
-  await test('J3.8', 'Save library footer → named Symbol; load with unsaved work asks to confirm', async c => {
+  await test('J3.8', 'floatbar Save to library → the Symbol under its board name; load with unsaved work asks to confirm', async c => {
     const r = await ev(async () => {
-      document.getElementById('fvs-rail-panel').dispatchEvent(new PointerEvent('pointerenter'));
-      document.getElementById('btn-rail-save-lib').click(); await __t.answer('Footer sym'); await __t.wait(400);
-      const saved = !!SYMBOL_LIBRARY.read()['Footer sym'];
+      const nm = state.symbols.find(s => s.id === state.activeSymbol).name;
+      document.getElementById('btn-symbol-save').click(); await __t.wait(400);
+      const saved = !!SYMBOL_LIBRARY.read()[nm];
       state.symbolCells[0].rotation = 90; Organica.dirty.set('fvs-symbol', true);
-      __t.tile('symbol', 'Footer sym').click(); await __t.wait(300);
+      __t.tile('symbol', nm).click(); await __t.wait(300);
       const asked = !!__t.dlg() && /unsaved/i.test(__t.dlg().textContent); if (__t.dlg()) await __t.answer(null);
       return { saved, asked };
     });
