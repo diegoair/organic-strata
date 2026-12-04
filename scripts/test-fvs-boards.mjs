@@ -487,6 +487,19 @@ async function generatedPerElement(mode) {
   await click(target);
   const sw = await ev(k => ({ active: __t.F.state.activeElement, sel: __t.F.state.selectedId, third: __t.F.state.components[k] && __t.F.state.components[k].id, explicit: __t.F.state.selectionExplicit }), target.k);
   C('a click in another area edits its Element and selects that Component', sw.active === target.el && sw.sel === sw.third && sw.explicit, JSON.stringify(sw));
+  // the selection on the board (Dec 4, 2026, "A + C · S1"): an --ink ring 2px on screen at any zoom + a plate, aria-pressed;
+  // captions at screen size, hidden below zoom 0.5, the row height unchanged by the zoom
+  { const look = async () => ev(() => { const G = __t.F.boards.element, z = G.zp.zoom, b = document.querySelector('#gallery .fvs-thumb.selected'), w = b && b.closest('.fvs-thumb-wrap'), cap = w && w.querySelector('.fvs-thumb-caption');
+      if (!b) return null; const cs = getComputedStyle(b);
+      return { z, ring: parseFloat(cs.outlineWidth) * z, style: cs.outlineStyle, bg: cs.backgroundColor, plate: getComputedStyle(w).boxShadow, pressed: b.getAttribute('aria-pressed'), others: [...document.querySelectorAll('#gallery .fvs-thumb:not(.selected)')].every(x => x.getAttribute('aria-pressed') === 'false'),
+        capPx: cap.getBoundingClientRect().height, capVis: getComputedStyle(cap).visibility, wrapH: w.offsetHeight }; });
+    const a = await look();
+    const G0 = await ev(() => __t.F.boards.element.zp.zoom);
+    await ev(() => { const G = __t.F.boards.element; G.zp.zoomBy(0.3 / G.zp.zoom); }); await new Promise(r => setTimeout(r, 300));
+    const far = await look();
+    await ev(z0 => { const G = __t.F.boards.element; G.zp.zoomBy(z0 / G.zp.zoom); }, G0); await new Promise(r => setTimeout(r, 300));
+    C('the selected Component: an ink ring 2px on screen, a plate, no grey fill, aria-pressed', !!a && Math.abs(a.ring - 2) < 0.25 && a.style === 'solid' && /rgba\(0, 0, 0, 0\)|transparent/.test(a.bg) && a.plate !== 'none' && a.pressed === 'true' && a.others, JSON.stringify(a));
+    C('…zoomed out to 0.3: still 2px on screen, the captions hidden, the rows the same height', !!far && Math.abs(far.ring - 2) < 0.25 && far.capVis === 'hidden' && far.wrapH === a.wrapH, JSON.stringify(far)); }
   { const want = await panelOf(target.el), now = await ev(() => document.getElementById('sel-rule').value), comp = await ev(() => { const c = __t.F.state.components.find(x => x.id === __t.F.state.selectedId); return c && c.ruleSource; });
     C('…and the panel shows that Element\'s own Rule, not the one Generate just used (' + now + ')', now !== 'random' || want === 'random', JSON.stringify({ want, now, comp })); }
   // a panel kept over the shared one (Stack 11:34:02, Oct 27, 2026: Random kept, Pinwheel Components): the group comes back

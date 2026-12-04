@@ -714,6 +714,21 @@
   /* on the Element step (Dec 3, 2026) each area sits beside its own Element: the Element's thumbnail at its head goes */
   .tier-view[data-tier="element"] .fvs-board-gallery__el { display: none; }
   .fvs-board-gallery__el-box { width: var(--thumb-w, 96px); aspect-ratio: var(--el-ar, 1); border: 1px solid var(--border); background: var(--paper); cursor: pointer; }
+  /* Generated components on the board — selection and spacing (Diego, Dec 4, 2026: "A + C · S1", mockup explorations/gallery-selection/).
+     A: the selected tile is an --ink ring, 2px on screen at every zoom (as the board's sheets), the pile under it put away;
+     C: a faint plate behind it (the cell hover / marquee wash) so it still reads zoomed far out; no grey button fill, no 1px box.
+     S1: the same --space-7 between tiles both ways; a caption sits past the pile at screen size — its box keeps the board
+     width it has on screen (100% × zoom, scaled back by 1 / zoom), so the rows never grow while zooming — and goes below 0.5
+     (its text stays in the tooltip). A cell-shape tile keeps its ring drawn along the cells (.cell-ring). The 3px --tool "saved" border is unchanged (O-129 follow-up). */
+  .fvs-board-gallery .fvs-thumb { background: transparent; outline: 0 solid transparent; outline-offset: var(--space-1); transition: outline-color var(--dur-fast) var(--ease-standard); }
+  .fvs-board-gallery .fvs-thumb:not(.saved-in-library) { border-color: transparent; box-shadow: none; }
+  @media (hover: hover) { .fvs-board-gallery .fvs-thumb:not(.selected, :has(> svg.is-cell)):hover { outline: calc(1px / var(--nc-zoom, 1)) solid var(--border-strong); } }
+  .fvs-board-gallery .fvs-thumb.selected:not(:has(> svg.is-cell)), .fvs-board-gallery .fvs-thumb:focus-visible { outline: calc(2px / var(--nc-zoom, 1)) solid var(--ink); }
+  .fvs-board-gallery .fvs-thumb.selected > svg { box-shadow: none; }
+  .fvs-board-gallery .fvs-thumb-wrap { gap: 0; border-radius: var(--radius-sm); transition: box-shadow var(--dur-fast) var(--ease-standard); }
+  .fvs-board-gallery .fvs-thumb-wrap:has(> .fvs-thumb.selected) { box-shadow: 0 0 0 var(--space-3) color-mix(in srgb, var(--ink) 6%, transparent); }
+  .fvs-board-gallery .fvs-thumb-caption { margin-top: calc(var(--sheet-pile-depth) + var(--space-2)); width: calc(100% * var(--nc-zoom, 1)); transform: scale(calc(1 / var(--nc-zoom, 1))); transform-origin: 0 0; }
+  .nc-stage--far .fvs-board-gallery .fvs-thumb-caption { visibility: hidden; }
   .fvs-board-gallery__el-box:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .fvs-board-gallery__el-box > svg { display: block; width: 100%; height: 100%; }
   .fvs-board-gallery__empty { margin: 0; align-self: center; }

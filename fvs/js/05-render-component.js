@@ -600,6 +600,7 @@ function renderGalleryNow() {
     const kept = galleryThumbs.get(comp);
     if (kept && kept.key === key) {
       if (kept.btn.className !== thumbClass) kept.btn.className = thumbClass;
+      kept.btn.setAttribute('aria-pressed', String(isSelected));
       kept.btn.setAttribute('aria-label', `Component ${ruleLabel(comp.ruleSource)} ${comp.id}${xfLabel(comp)} — double-click to edit`);
       if (kept.btn.title !== caption) { kept.btn.title = caption; kept.cap.textContent = caption; }
       if (kept.saveKey !== saveKey) {   // the save circle carries the name in its label / its click
@@ -612,6 +613,7 @@ function renderGalleryNow() {
     }
     const btn = document.createElement('button');
     btn.className = thumbClass;
+    btn.setAttribute('aria-pressed', String(isSelected));
     btn.setAttribute('aria-label', `Component ${ruleLabel(comp.ruleSource)} ${comp.id}${xfLabel(comp)} — double-click to edit`);
     btn.innerHTML = svgStr;
     btn.addEventListener('click', () => { state.selectedId = comp.id; state.selectionExplicit = true; hooks.adoptLayerInks(comp); hooks.adoptColourway(comp); hooks.showComponentRule(comp); renderGallery(); });   // its own rule on the panel (Oct 27, 2026)
