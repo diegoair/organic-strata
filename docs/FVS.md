@@ -2421,7 +2421,9 @@ bullets below still describe how they draw and behave.
   under the lowest with the edited Symbol's grid, every cell empty, on the edited Element's Palette. Names *Symbol 1, 2…*,
   renamed by double-click / F2 (` · editing` on the edited one when there are several); the rename field takes the
   label's place at `--fs-large`, as wide as the name (`input.size`), on the Element board too (Dec 3, 2026 — it sat above
-  the label, clipped and under the step bar). **Save to library** (`save` icon, `#btn-symbol-save`, same group; Dec 3,
+  the label, clipped and under the step bar). Since Dec 4, 2026 the name is the Element sections' **title pill**
+  (`.nc-frame__label--title`, the same size on screen at any zoom, over the sheet's corner, clear of the % labels; Diego:
+  *allinea il title del symbol a quello usato in element*); *Variations* keeps its plain label. **Save to library** (`save` icon, `#btn-symbol-save`, same group; Dec 3,
   2026) writes the open Symbol under its board name (`saveSymbolAs(name, into)`, `11-symbol-ui.js`) and keeps the entry it
   wrote in the Symbol's row (`saved`): later saves replace that entry, also after a rename on the board (the entry keeps
   its first name; Figures and cells that use it by name follow); a name another entry holds becomes *‹name› (2)*. Off,

@@ -724,7 +724,10 @@
   #symbol-content-overlay.is-seeds-only :is(#content-sec-components, #seg-content-filter) { display: none; }
   /* Symbol: the real #symbol-frame at a board size, Suggest's variations as sheets beside it */
   #board-symbol { --frame-w: var(--fvs-board-symbol-w); }
-  #board-symbol > .fvs-board-sheet__label { margin-bottom: calc(var(--space-6) / var(--nc-zoom, 1)); }   /* clear of the % labels just above the sheet */
+  /* a Symbol's name = the Element sections' title pill (Diego, Dec 4, 2026): the same size on screen at any zoom, a small
+     on-screen gap over the sheet's top-left corner, cut at the sheet's width; the edited one clears the % labels above it */
+  .tier-view[data-tier="symbol"] .fvs-board-symbol-sheet > .nc-frame__label--title { bottom: calc(100% + var(--space-3) / var(--nc-zoom, 1)); max-width: calc(var(--frame-w, 20rem) * var(--nc-zoom, 1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transform: scale(calc(1 / var(--nc-zoom, 1))); }
+  .tier-view[data-tier="symbol"] #board-symbol > .nc-frame__label--title { bottom: calc(100% + var(--space-8) / var(--nc-zoom, 1)); }   /* clear of the % labels just above the sheet */
   .fvs-board-symbol { width: var(--fvs-board-symbol-w); height: var(--fvs-board-symbol-w); display: flex; }
   .fvs-board-symbol > #symbol-frame { flex: 1; padding: 0; }
   .fvs-board-symbol-sheet { --frame-w: var(--fvs-board-symbol-w); }

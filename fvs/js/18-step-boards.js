@@ -1419,12 +1419,16 @@ function mountSymbolBoard() {
   const posOf = id => ({ ...B.sheets[sheetId(id)].p });
   const pin = (id, x, y) => { placeSheet(B, sheetId(id), x, y); B.pos[sheetId(id)] = B.sheets[sheetId(id)].p; };
   const placeVariations = () => { if (B.sheets.variations && B.sheets[sheetId(active())]) { const p = posOf(active()); placeSheet(B, 'variations', p.x + VX, p.y); } };
-  function placeLive(s, x, y) { addSheet(B, sheetId(s.id), s.name, x, y, liveSheet); pin(s.id, x, y); }
+  // a Symbol's name is the Element board's title pill (Diego, Dec 4, 2026: "allinea il title del symbol a quello usato in
+  // element") — the same size on screen at any zoom, above the sheet's top-left corner (fvs.css); Variations keeps its label
+  const asTitle = id => { const lab = nameLabel(id); if (lab) lab.classList.add('nc-frame__label--title'); };
+  function placeLive(s, x, y) { addSheet(B, sheetId(s.id), s.name, x, y, liveSheet); asTitle(s.id); pin(s.id, x, y); }
   function mountStatic(s, x, y) {
     const body = el('div', 'fvs-board-symbol fvs-board-symbol--static');
     body.innerHTML = drawn(s);
     const sh = addSheet(B, sheetId(s.id), s.name, x, y, body);
     sh.classList.add('fvs-board-symbol-sheet');
+    asTitle(s.id);
     wireName(B.sheets[sheetId(s.id)].label, () => s.id);
     pin(s.id, x, y);
     body.addEventListener('pointerdown', ev => { if (ev.button === 0 && !isPanKey(ev)) selectSheets(B, [sheetId(s.id)]); });

@@ -404,6 +404,11 @@ async function symbolBoard(mode) {
   await wheel(await ev(() => __t.empty('symbol')), -240);
   const lb = await ev(() => { const w = document.getElementById('sym-track-labels'), z = __t.view('symbol').zoom; if (!w) return null; const m = new DOMMatrix(getComputedStyle(w).transform); const l = w.querySelector('.sym-track-label--col'), svg = document.querySelector('#symbol-frame svg').getBoundingClientRect(); return { scale: m.a, inv: 1 / z, above: l ? l.getBoundingClientRect().bottom <= svg.top + 1 : false }; });
   C('the % labels follow the zoom', lb && Math.abs(lb.scale - lb.inv) < 0.01 && lb.above, JSON.stringify(lb));
+  // the Symbol's name = the Element sections' title pill (Dec 4, 2026): same size on screen at two zooms, clear of the % labels
+  { const tl = () => ev(() => { const l = document.querySelector('#board-symbol > .nc-frame__label'), col = document.querySelector('#sym-track-labels .sym-track-label--col');
+      return { title: l.classList.contains('nc-frame__label--title'), h: Math.round(l.getBoundingClientRect().height), clear: !col || l.getBoundingClientRect().bottom <= col.getBoundingClientRect().top + 1 }; });
+    const t1 = await tl(); await wheel(await ev(() => __t.empty('symbol')), 240); const t2 = await tl();
+    C('the Symbol\'s name is the title pill, the same size on screen at any zoom, over the % labels', t1.title && t1.clear && t2.clear && Math.abs(t1.h - t2.h) <= 1, JSON.stringify([t1, t2])); }
   C('no gesture state left (Symbol)', (await ev(() => __t.leftovers('symbol'))).length === 0, (await ev(() => __t.leftovers('symbol'))).join(', '));
 }
 
