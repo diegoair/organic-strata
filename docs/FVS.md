@@ -2321,7 +2321,8 @@ black on white until then, O-68 a, b); an
   tint; its edge `--border-strong`. The area's label says only what it holds: **Generated components · ‹n›**.
   - **A selected Component** (Dec 4, 2026, Diego's *A + C · S1*): an `--ink` ring 2px on screen at any zoom + a faint
     `--ink` 6 % plate round the tile, no grey fill, `aria-pressed`; tiles `--space-7` apart both ways; captions at screen
-    size past the pile, hidden below zoom 0.5 (their text in the tooltip), the rows' height unchanged by the zoom.
+    size past the pile, hidden below zoom 0.5 (their text in the tooltip), the rows' height unchanged by the zoom. Saved = the ✓
+    circle only (the 3px `--tool` border dropped, Diego).
   - **Moves as one**: a drag or an arrow nudge on the Element, its Views or its area carries the other two
     (`B.carry` in `16-board.js` — carried along, **not selected**: a press on a Component never selects the Element).
     After a move, sections that overlap are **pushed down** (`unstack`: a section that touches one above it moves

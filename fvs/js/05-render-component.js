@@ -456,7 +456,7 @@ export function downloadSVGAsPNG(svg, w, h, name) {
 // A cell-shape thumbnail's selected / saved ring, drawn along the cells' outline: the lattice's outer edges
 // (an edge two cells share cancels out), chained into closed loops and stroked mitre-joined UNDER the Paper,
 // so only the outward half shows (= the outline grown by half the width, sharp corners kept).
-// Hidden until .selected / .saved-in-library (fvs.css). It replaced a chain of 1px CSS drop-shadows — 13
+// Hidden until .selected (fvs.css; the saved ring dropped Dec 4, 2026). It replaced a chain of 1px CSS drop-shadows — 13
 // filter passes per saved thumbnail, re-run on every gallery redraw (a dozen saved circle Components took
 // ~2 s per save). Gallery DOM only: exports never carry it.
 export function cellOutlineLoops(items) {
