@@ -224,6 +224,19 @@ Both themes, console open:
 Automated half, Dec 3: `scripts/gate-figure.sh 262af79` → AUTOMATED GATE PASSED on `a21574b` (repo checks, design-system
 diff, UI 149, Figure board light + dark, graph 25/25, eval 25/25, regression 619/619, QA, Rhizome, atlas, perf).
 
+## 3 (Dec 4, 2026). Manual half — the Element step's words, the Steps bar in Compose
+
+Work of Dec 3–4 that reached the Figure (`796967b` … `6dbaeb9`): the empty notes of the Element / Component nodes and of
+the Set's *Add* list now say *save an Element / a Component on the Element step first* (no Component step any more);
+the Steps bar moved to the top-left corner (`061f4c4`), so Compose clears it at the top. Both themes, console open:
+
+- [ ] On a Figure with nothing saved, add an Element node and a Component node: their empty note says *… on the Element
+  step first*; a Set's Add list says the same.
+- [ ] Compose a Figure (double-click it): the sheet starts below the Steps pill in the top-left corner, nothing under it.
+- [ ] Dark theme: the Steps pill and Compose read as before.
+
+Automated half, Dec 4: `scripts/gate-figure.sh a21574bc` → see the day in the test log.
+
 ## 4. Record
 
 Tick each commit in the **Organica test log** artifact (https://claude.ai/artifact/FsEoGMwKmWeKinrXfUhvyh) as you go. It lists every commit of the day with a "try this" and a link, and its note field is where a failure goes. Then:

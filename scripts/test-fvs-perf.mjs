@@ -138,13 +138,18 @@ function printProfile(p) {
 // One save: hover a thumbnail that is not saved yet, click its save circle, wait two frames. → ms, or a string on a miss.
 async function save(prof) {
   const at = await ev(`(() => { const b = document.querySelector('#gallery .fvs-thumb-quicksave:not(.saved)'); if (!b) return null;
-    const w = b.closest('.fvs-thumb-wrap'); w.scrollIntoView({ block: 'center' }); const r = w.querySelector('.fvs-thumb').getBoundingClientRect();
+    const w = b.closest('.fvs-thumb-wrap'); w.scrollIntoView({ block: 'center' });
+    // on a board (the Element step since Dec 3, 2026) scrolling moves nothing: pan the board so the tile is mid-window,
+    // clear of the floatbar (the sections put the Components under their Element, low on screen)
+    const G = window.__fvs.boards && window.__fvs.boards[window.__fvs.state.activeTier], t0 = w.querySelector('.fvs-thumb').getBoundingClientRect();
+    if (G && G.zp && G.zp.pan) G.zp.setView({ panX: G.zp.pan.x + (innerWidth / 2 - (t0.x + t0.width / 2)), panY: G.zp.pan.y + (innerHeight / 2 - (t0.y + t0.height / 2)) });
+    const r = w.querySelector('.fvs-thumb').getBoundingClientRect();
     return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
   if (!at) return 'no unsaved thumbnail';
   await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y }); await sleep(250);
   const pos = await ev(`(() => { const b = document.querySelector('#gallery .fvs-thumb-quicksave:not(.saved)'); const r = b.getBoundingClientRect(); if (!r.width) return null;
-    const x = r.x + r.width / 2, y = r.y + r.height / 2, h = document.elementFromPoint(x, y); return h && h.closest('.fvs-thumb-quicksave') === b ? { x, y } : null; })()`);
-  if (!pos) return 'save circle not under the pointer';
+    const x = r.x + r.width / 2, y = r.y + r.height / 2, h = document.elementFromPoint(x, y); return h && h.closest('.fvs-thumb-quicksave') === b ? { x, y } : { miss: h ? (h.id || h.className.baseVal || h.className || h.tagName) + ' at ' + Math.round(x) + ',' + Math.round(y) + ' (window ' + innerWidth + '×' + innerHeight + ')' : 'nothing at ' + Math.round(x) + ',' + Math.round(y) }; })()`);
+  if (!pos || pos.miss) return 'save circle not under the pointer' + (pos ? ' — ' + pos.miss : '');
   const before = await libCount();
   if (prof) await cdp('Profiler.start');
   const t0 = performance.now();
