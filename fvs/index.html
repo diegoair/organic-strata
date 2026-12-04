@@ -74,12 +74,22 @@
        shape to their outline, set its turns, and give the Component its own grid. One setting, shown on the Element
        step and Component Edit (setTier; one step since Dec 3, 2026). Icons filled at boot. -->
   <div id="fb-cell-shape" class="fvs-fb-group">
-    <span class="org-floatbar__group" role="group" aria-label="Cell shape">
-      <button class="org-floatbar__btn" data-cell="square" aria-pressed="true" aria-label="Cell shape: Square" data-icon-slot></button>
-      <button class="org-floatbar__btn" data-cell="circle" aria-pressed="false" aria-label="Cell shape: Circle" data-icon-slot></button>
-      <button class="org-floatbar__btn" data-cell="triangle" aria-pressed="false" aria-label="Cell shape: Triangle" data-icon-slot></button>
-      <button class="org-floatbar__btn" data-cell="hexagon" aria-pressed="false" aria-label="Cell shape: Hexagon" data-icon-slot></button>
-      <button class="org-floatbar__btn" data-cell="rectangle" aria-pressed="false" aria-label="Cell shape: Rectangle" data-icon-slot></button>
+    <!-- one button (Dec 4, 2026 — Diego, as Symbol's Cell fit): its face is the picked shape (Square by default); it opens
+         the five shapes as a second layer above it (.fvs-flyout--bar); picking one closes it. 12-shell.js wires it. -->
+    <span class="org-floatbar__group">
+    <div class="org-popover-wrap">
+      <button class="org-floatbar__btn org-floatbar__btn--wide" id="btn-cell-shape" aria-label="Cell shape: Square" aria-expanded="false" aria-controls="cell-shape-layer">
+        <svg class="ico" id="ico-cell-shape" data-icon-slot viewBox="0 0 16 16" aria-hidden="true"></svg>
+        <svg class="ico chev" data-icon="chevron-up" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg>
+      </button>
+      <div class="fvs-flyout fvs-flyout--bar" id="cell-shape-layer" role="group" aria-label="Cell shape" data-open="false" data-floatbar-layer>
+        <button class="org-floatbar__btn" style="--i: 0" data-cell="square" aria-pressed="true" aria-label="Cell shape: Square" data-icon-slot></button>
+        <button class="org-floatbar__btn" style="--i: 1" data-cell="circle" aria-pressed="false" aria-label="Cell shape: Circle" data-icon-slot></button>
+        <button class="org-floatbar__btn" style="--i: 2" data-cell="triangle" aria-pressed="false" aria-label="Cell shape: Triangle" data-icon-slot></button>
+        <button class="org-floatbar__btn" style="--i: 3" data-cell="hexagon" aria-pressed="false" aria-label="Cell shape: Hexagon" data-icon-slot></button>
+        <button class="org-floatbar__btn" style="--i: 4" data-cell="rectangle" aria-pressed="false" aria-label="Cell shape: Rectangle" data-icon-slot></button>
+      </div>
+    </div>
     </span>
     <span class="org-floatbar__sep" aria-hidden="true"></span>
   </div>

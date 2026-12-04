@@ -149,6 +149,7 @@ export function setTier(tier, opts = {}) {
   syncExportHint();
   // Reset / Upload only act on the Element's Shape.
   ctrl('fb-cell-shape').hidden = !(tier === 'element' || tier === 'component');
+  if (ctrl('fb-cell-shape').hidden) setCellShapeOpen(false);   // its second layer closes with it
   ctrl('fb-element-actions').hidden = !(tier === 'element');
   ctrl('fb-element-board').hidden = tier !== 'element';   // Board: New element · Save all · Undo · Clear board (O-125)
   // the Component's bar on the Element step too (Generate, Show grid); its own Clear board and Undo only in Component Edit —
@@ -443,10 +444,27 @@ ctrl('file-seed').addEventListener('change', e => {
 
 // Cell shape: picks the cell the Element is drawn for; the lattice row picks the Component's cell count.
 ctrl('fb-cell-shape').querySelectorAll('[data-cell]').forEach(b => { b.innerHTML = Organica.icons.get('fvs-cell-' + b.dataset.cell); });
-ctrl('fb-cell-shape').addEventListener('click', e => {
-  const b = e.target.closest('[data-cell]'); if (!b || b.dataset.cell === state.cellKey) return;
-  setCellShape(b.dataset.cell);
+// Cell shape (Dec 4, 2026 — Diego, as Cell fit): one button whose face is the picked shape opens the five as a second
+// layer; picking one closes it. The face follows the pressed one (its icon and its name, a Rectangle's ratio included).
+export function setCellShapeOpen(open) {
+  ctrl('btn-cell-shape').setAttribute('aria-expanded', String(open));
+  ctrl('cell-shape-layer').dataset.open = String(open);
+}
+export function syncCellShapeFace() {
+  const on = ctrl('cell-shape-layer').querySelector('[data-cell][aria-pressed="true"]') || ctrl('cell-shape-layer').querySelector('[data-cell="square"]');
+  const btn = ctrl('btn-cell-shape'), ico = ctrl('ico-cell-shape');
+  if (ico.dataset.face !== on.dataset.cell) { ico.innerHTML = on.querySelector('svg') ? on.querySelector('svg').innerHTML : ''; ico.dataset.face = on.dataset.cell; }   // data-face, not data-cell: [data-cell] picks the shapes
+  btn.setAttribute('aria-label', on.getAttribute('aria-label'));
+}
+ctrl('btn-cell-shape').addEventListener('click', e => setCellShapeOpen(e.currentTarget.getAttribute('aria-expanded') !== 'true'));
+ctrl('cell-shape-layer').addEventListener('click', e => {
+  const b = e.target.closest('[data-cell]'); if (!b) return;
+  setCellShapeOpen(false);
+  if (b.dataset.cell !== state.cellKey) setCellShape(b.dataset.cell);
+  syncCellShapeFace();
 });
+new MutationObserver(syncCellShapeFace).observe(ctrl('cell-shape-layer'), { subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'aria-label'] });   // a shape set elsewhere (a project, a recipe, Undo) and the Rectangle's ratio
+syncCellShapeFace();
 ctrl('seg-grid-outline').querySelectorAll('.seg-btn').forEach(b => { b.innerHTML = Organica.icons.get(OUTLINE_ICONS[b.dataset.outline]); });
 ctrl('seg-grid-outline').addEventListener('click', e => {
   const b = e.target.closest('.seg-btn'); if (!b || b.getAttribute('aria-disabled') === 'true') return;

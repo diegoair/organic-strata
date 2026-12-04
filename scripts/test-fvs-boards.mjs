@@ -532,6 +532,16 @@ async function generatedPerElement(mode) {
   await click(await ev(id => __t.box(document.querySelector(`[data-sheet="${id}"] button[data-k]`)), other.id));
   const back = await ev(() => ({ shape: __t.F.state.cellShape, pressed: document.querySelector('#fb-cell-shape [aria-pressed="true"]') && document.querySelector('#fb-cell-shape [aria-pressed="true"]').dataset.cell }));
   C('editing the other Element shows its own cell shape', back.shape === 'square' && back.pressed === 'square', JSON.stringify(back));
+  // Cell shape is one button (Dec 4, 2026 — Diego, as Cell fit): its face is the picked shape; it opens the five as a
+  // second layer; a pick closes it and the face follows
+  const face = () => ev(() => ({ label: document.getElementById('btn-cell-shape').getAttribute('aria-label'), ico: document.getElementById('ico-cell-shape').dataset.face, open: document.getElementById('cell-shape-layer').dataset.open, exp: document.getElementById('btn-cell-shape').getAttribute('aria-expanded') }));
+  const f0 = await face();
+  await click(await ev(() => __t.box('#btn-cell-shape'))); await new Promise(r => setTimeout(r, 450));
+  const f1 = await face();
+  await click(await ev(() => __t.box('#cell-shape-layer [data-cell="circle"]')));
+  const f2 = { ...(await face()), key: await ev(() => __t.F.state.cellKey) };
+  await ev(() => document.querySelector('#cell-shape-layer [data-cell="square"]').click()); await settle();
+  C('Cell shape: one button showing the picked shape (Square), its layer opens the five, a pick closes it and shows on the button', f0.label === 'Cell shape: Square' && f0.ico === 'square' && f0.open === 'false' && f1.open === 'true' && f1.exp === 'true' && f2.open === 'false' && f2.label === 'Cell shape: Circle' && f2.ico === 'circle' && f2.key === 'circle', JSON.stringify({ f0, f1, f2 }));
   // each Element is a section (Dec 4, 2026 — FigJam's): its area right under it, inside one frame per Element, the
   // frame under the sheets and never picked, the Views' name its title — a pill above the frame, clear of it
   const secs = await ev(() => __t.F.state.elements.map(e => {
