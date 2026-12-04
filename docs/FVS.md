@@ -2047,7 +2047,7 @@ creati"*; *"Symbol si sostituisce a quello che oggi è la canvas figure, le logi
 - **The sync** (`syncSymbolFigures`, `17-figure-graph.js`), one way, on every visit to the step and when the graph mounts:
   every Symbol of the board with a filled cell gets a Symbol node → Figure, named as the Symbol; an edit or a rename follows;
   a Symbol deleted on the board takes its pair with it; an empty Symbol gets none (one emptied since keeps its Figure, which
-  says *Fill a cell of this Symbol on the Symbol step*). What the Figure adds stays. The board side: `hooks.boardSymbols`
+  says *Fill a cell of this Symbol in Roots symbols*). What the Figure adds stays. The board side: `hooks.boardSymbols`
   (`18-step-boards.js`) — the edited Symbol taken again first (outside the Figure step). Copying a Symbol node or its
   Figure makes a copy the sync does not follow. **Every Symbol's Figure on screen** (`showSymbolFigures`): entering the step,
   a Symbol's Figure less than a quarter inside the view (the saved view can leave one added later below the floatbar)

@@ -964,7 +964,7 @@ bindCellProps('', SYMBOL_CELLS);
 ctrl('tier-tabs').querySelectorAll('[data-tier]').forEach(btn => { btn.innerHTML = Organica.icons.get(STEP_ICONS[btn.dataset.tier]); });
 ctrl('tier-tabs').addEventListener('click', e => {
   const b = e.target.closest('[data-tier]'); if (!b) return;
-  if (b.getAttribute('aria-disabled') === 'true') { Organica.notice('Fill a cell on the Symbol step first — each Symbol becomes a Figure', { kind: 'info' }); return; }
+  if (b.getAttribute('aria-disabled') === 'true') { Organica.notice('Fill a cell in Roots symbols first — each Symbol becomes a Figure', { kind: 'info' }); return; }
   setTier(b.dataset.tier);
 });
 // The Figure step is there once a Symbol has content (Diego, Oct 29, 2026: "Figure è attivo solo quando almeno un symbol

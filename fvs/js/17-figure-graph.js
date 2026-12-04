@@ -290,7 +290,7 @@ function renderBody(node, entry, el) {
     el.innerHTML = NC.body.line(bits.length ? bits.join(' · ').replace(/^./, c => c.toUpperCase()) : 'No change');
   } else if (node.type === 'symbol') {   // the Symbol step's Symbol, kept in step by the sync (Oct 29, 2026)
     const w = p.snapshot && p.snapshot.work;
-    el.innerHTML = w ? NC.body.thumb(symbolWorkThumb(w), p.from || 'Edit it on the Symbol step') : NC.body.thumb('', 'Fill a cell of this Symbol on the Symbol step');
+    el.innerHTML = w ? NC.body.thumb(symbolWorkThumb(w), p.from || 'Edit it in Roots symbols') : NC.body.thumb('', 'Fill a cell of this Symbol in Roots symbols');
   } else if (node.type === 'element' || node.type === 'component') {
     const gone = p.name && !(node.type === 'element' ? ELEMENT_LIB.peek() : LIBRARY.peek())[p.name];
     el.innerHTML = p.snapshot ? NC.body.thumb(entryThumb(node.type, p.name, p.snapshot), gone ? `${p.name} is no longer in the library — drawn from the copy kept in this graph` : p.name) : NC.body.thumb('', 'Pick a saved ' + node.type);
@@ -632,8 +632,8 @@ function bindRename(node, ids) {
 // A Figure always has a Canvas and a Grid: the one feeding it can't be deleted while it is that Figure's only one.
 function protect(node, model, removing) {   // removing: the ids deleted together — a Figure going with its Canvas / Grid does not keep them
   if (node.type === 'figure-var') { const par = sourceOf(node, model); return par && !(removing || []).includes(par.id) ? (node.params.item != null ? `A variation goes with its Variations node — lower the count on ${nodeLabel(par)} or remove the item from the Set instead` : `A variation goes with its Variations node — lower the count on ${nodeLabel(par)} instead`) : null; }
-  if (node.type === 'symbol') return 'This Symbol comes from the Symbol step — delete it there';   // the sync made it; the Symbol board removes it
-  if (node.type === 'figure' && node.params && node.params.symbolId) return 'This Figure comes from a Symbol — delete the Symbol on the Symbol step';
+  if (node.type === 'symbol') return 'This Symbol comes from Roots symbols — delete it there';   // the sync made it; the Symbol board removes it
+  if (node.type === 'figure' && node.params && node.params.symbolId) return 'This Figure comes from a Symbol — delete the Symbol in Roots symbols';
   if (node.type !== 'canvas' && node.type !== 'grid') return null;
   const feeds = model.edges.some(e => e.from.node === node.id && !(removing || []).includes(e.to.node) && model.nodes.some(n => n.id === e.to.node && n.type === 'figure'));
   return feeds ? `A Figure needs a ${node.type === 'canvas' ? 'Canvas' : 'Grid'} — connect another one first` : null;
@@ -703,7 +703,7 @@ function renderNodebar(cat, panel) {
     const s = savedEntries();
     const block = (kind, title, list, step) => `<div class="sub-label">${title}</div>` + (list.length
       ? `<div class="fvs-rail__grid">${list.map(e => `<button type="button" class="fvs-library-item fg-nodebar__tile" data-kind="${kind}" data-name="${esc(e.name)}" aria-label="Add ${kind === 'element' ? 'Element' : 'Component'}: ${esc(e.name)}">${entryThumb(kind, e.name, e.entry)}</button>`).join('')}</div>`
-      : `<p class="nc-nodebar__empty">Nothing saved yet — save ${kind === 'element' ? 'an Element' : 'a Component'} on the Element step first.</p>`);
+      : `<p class="nc-nodebar__empty">Nothing saved yet — save ${kind === 'element' ? 'an Element' : 'a Component'} in Seed elements first.</p>`);
     html += block('element', 'Elements', s.element) + block('component', 'Components', s.component);
     const sets = Object.keys(SETS.read()).sort((a, b) => a.localeCompare(b));
     if (!composing) html += `<div class="sub-label">Saved Sets</div>` + (sets.length ? `<div class="nc-nodebar__list">${sets.map(n => `<button type="button" class="nc-nodebar__item fg-nodebar__set" data-set="${esc(n)}" aria-label="Add Set: ${esc(n)}">${esc(n)}</button>`).join('')}</div>` : `<p class="nc-nodebar__empty">No Sets yet — New Set makes one</p>`);
@@ -927,7 +927,7 @@ function renderInspectorBody(box, ids) {
   } else if (node.type === 'element' || node.type === 'component') {
     const s = savedEntries()[node.type];
     rows.push({ html: s.length ? `<div class="sub-label">Saved ${node.type === 'element' ? 'Elements' : 'Components'}</div><div class="fvs-rail__grid" id="fgi-pick">${s.map(e => `<button type="button" class="fvs-library-item${e.name === p.name ? ' selected' : ''}" data-name="${esc(e.name)}" aria-label="${esc(e.name)}" aria-pressed="${e.name === p.name}">${entryThumb(node.type, e.name, e.entry)}</button>`).join('')}</div>`
-      : `<p class="org-empty">Nothing saved yet — save ${node.type === 'element' ? 'an Element' : 'a Component'} on the Element step first.</p>`,
+      : `<p class="org-empty">Nothing saved yet — save ${node.type === 'element' ? 'an Element' : 'a Component'} in Seed elements first.</p>`,
       bind: () => { const g = ctrl('fgi-pick'); if (g) g.addEventListener('click', e => { const b = e.target.closest('[data-name]'); if (!b) return; Object.assign(p, addContent(node.type, b.dataset.name).params); node.name = b.dataset.name; edited(node, true); ctl.refresh(); renderInspector(ids); ctl.paint(node.id); }); } });
   } else if (node.type === 'export') {
     const fm = p.formats || (p.formats = { svg: true }), sc = p.scales || (p.scales = [1]), files = exportFiles(node), n = files.length;
@@ -1013,10 +1013,10 @@ function renderInspectorBody(box, ids) {
       bind: () => box.querySelectorAll('[data-compose]').forEach(b => b.addEventListener('click', () => enterCompose(b.dataset.compose))) });
   } else if (node.type === 'figure') {
     const cur = foundationOf(node);
-    if (node.params.symbolId) rows.push({ html: `<button type="button" class="panel-btn fg-block" id="fgi-on-symbol">Edit on the Symbol step</button>`, bind: () => ctrl('fgi-on-symbol').addEventListener('click', () => openOnSymbolStep(node)) });   // a Symbol's Figure: what its double-click does, first (REVIEW Oct 30)
+    if (node.params.symbolId) rows.push({ html: `<button type="button" class="panel-btn fg-block" id="fgi-on-symbol">Edit in Roots symbols</button>`, bind: () => ctrl('fgi-on-symbol').addEventListener('click', () => openOnSymbolStep(node)) });   // a Symbol's Figure: what its double-click does, first (REVIEW Oct 30)
     rows.push({ html: `<button type="button" class="panel-btn fg-block" id="fgi-compose">Compose</button>`, bind: () => ctrl('fgi-compose').addEventListener('click', () => enterCompose(node.id)) });   // the node's main verb
     const fromSymbol = !!p.symbolId;   // a Symbol's Figure: its canvas, grid and cells are the Symbol's (no Canvas · Grid · Content, no Fit · Clip)
-    if (!fromSymbol && !ctl.model.edges.some(e => e.to.node === node.id && e.to.port === 'content')) rows.push({ html: `<p class="org-empty">${savedEntries().element.length + savedEntries().component.length ? 'No content yet — add an Element or a Component from Content nodes on the left, then connect it to this Figure.' : 'No content yet — save an Element or a Component on the Element step first, or start from a built-in Figure with New Figure…'}</p>` });
+    if (!fromSymbol && !ctl.model.edges.some(e => e.to.node === node.id && e.to.port === 'content')) rows.push({ html: `<p class="org-empty">${savedEntries().element.length + savedEntries().component.length ? 'No content yet — add an Element or a Component from Content nodes on the left, then connect it to this Figure.' : 'No content yet — save an Element or a Component in Seed elements first, or start from a built-in Figure with New Figure…'}</p>` });
     ['canvas', 'grid', 'palette'].forEach((t, k) => {
       if (fromSymbol && t !== 'palette') return;
       const summary = n => t === 'canvas' ? canvasSummary(canvasOf(n.params)) : t === 'grid' ? gridSummary({ gen: n.params.gen, params: n.params.params }) : (k => k + (k === 1 ? ' ink' : ' inks'))((n.params.colors || []).length);
@@ -1248,7 +1248,7 @@ function setEditor(node, ids) {
     <button type="button" class="org-btn org-btn--sm org-btn--icon" data-act="del" data-i="${i}" aria-label="Remove ${esc(it.name)} from the Set">${Organica.icons.get('close')}</button></div></div>`;
   const tiles = (kind, list) => list.map(e => `<button type="button" class="fvs-library-item" data-add="${kind}" data-name="${esc(e.name)}" aria-label="Add ${kind === 'element' ? 'Element' : 'Component'}: ${esc(e.name)}">${entryThumb(kind, e.name, e.entry)}</button>`).join('');
   return { html: `<div class="fg-list" role="list" id="fgi-set-items">${items.length ? items.map(row).join('') : '<p class="org-panel__hint">No items yet — add saved Elements or Components below.</p>'}</div>
-    <div class="sub-label">Add</div><div class="fvs-rail__grid" id="fgi-set-add">${tiles('element', s.element) + tiles('component', s.component) || '<p class="org-panel__hint">Nothing saved yet — save an Element or a Component on the Element step first.</p>'}</div>
+    <div class="sub-label">Add</div><div class="fvs-rail__grid" id="fgi-set-add">${tiles('element', s.element) + tiles('component', s.component) || '<p class="org-panel__hint">Nothing saved yet — save an Element or a Component in Seed elements first.</p>'}</div>
     <div class="sub-label">Saved Sets</div>
     <div class="ctrl-row"><select class="panel-select" id="fgi-set-saved" aria-label="Saved Sets"><option value="">${saved.length ? 'Open a saved Set…' : 'No Sets yet'}</option>${saved.map(n => `<option>${esc(n)}</option>`).join('')}</select></div>
     <div class="row-btns"><button type="button" class="mini-btn" id="fgi-set-save">Save Set</button>${SETS.read()[nodeLabel(node)] ? `<button type="button" class="mini-btn" id="fgi-set-delete" data-armed="Delete — click again to confirm">Delete saved Set</button>` : ''}</div>`,
@@ -1434,14 +1434,14 @@ function keptSymbolOf(node, vr) { const k = keptKey(node, vr); return boardSymbo
 function openOnSymbolStep(node) {
   if ((node.type === 'figure' || node.type === 'symbol') && node.params && node.params.symbolId) {   // the Symbol node too (REVIEW Oct 30: its card says "Edit it on the Symbol step")
     if (!boardSymbols().some(s => s.id === node.params.symbolId)) return false;
-    setTier('symbol'); hooks.boardActivateSymbol(node.params.symbolId); announce(`${nodeLabel(node)} — on the Symbol step`); return true;
+    setTier('symbol'); hooks.boardActivateSymbol(node.params.symbolId); announce(`${nodeLabel(node)} — in Roots symbols`); return true;
   }
   if (node.type !== 'figure-var') return false;
   const root = rootFigureOf(node); if (!root || !root.params.symbolId) return false;
   const en = ctl.engine.get(node.id), f = en && en.value && en.value.figure, vr = f && f.variations && f.variations[0];
   if (!f || !vr || !f.symbolWork) { Organica.notice(`${nodeLabel(node)} has not drawn yet`); return true; }
   const kept = keptSymbolOf(node, vr);
-  if (kept) { setTier('symbol'); hooks.boardActivateSymbol(kept.id); announce(`${kept.name} — on the Symbol step`); return true; }
+  if (kept) { setTier('symbol'); hooks.boardActivateSymbol(kept.id); announce(`${kept.name} — in Roots symbols`); return true; }
   const fig = parentNode(node), own = ctl.model.edges.find(e => e.to.node === node.id && e.to.port === 'composition'), comp = ctl.model.edges.find(e => e.to.node === (fig || root).id && e.to.port === 'composition');
   const compNode = own ? NC.findNode(ctl.model, own.from.node) : comp ? NC.findNode(ctl.model, comp.from.node) : null;
   const from = { symbolId: (fig && fig.params && fig.params.symbolId) || root.params.symbolId, slot: variationNo(node), key: keptKey(node, vr),
@@ -1449,7 +1449,7 @@ function openOnSymbolStep(node) {
   if (!vr.pinned) variationAction(node.id, 'pin');   // kept: a new seed does not take it away
   setTier('symbol');
   const d = hooks.openSymbolDraft({ work: f.symbolWork, from });
-  if (d) announce(`${d.name} — draft on the Symbol step, kept at its first edit`);
+  if (d) announce(`${d.name} — draft in Roots symbols, kept at its first edit`);
   return true;
 }
 function enterCompose(figId) {

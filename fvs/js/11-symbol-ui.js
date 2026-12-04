@@ -600,7 +600,7 @@ export function cellPropsHTML(pre, opts = {}) {
             ${opts.component
               ? `<button class="mini-btn" id="${I('btn-cellprop-editshape')}" title="Give the selected cells their own shape in the Element panel">Edit shape…</button>
             <button class="mini-btn" id="${I('btn-cellprop-defseed')}" title="Back to the Component’s own Element">Default</button>`
-              : `<button class="mini-btn" id="${I('btn-cellprop-useseed')}" title="Copy the Element step’s current settings (extras, thickness…) into the selected cells">Use Element</button>
+              : `<button class="mini-btn" id="${I('btn-cellprop-useseed')}" title="Copy the current settings of Seed elements (extras, thickness…) into the selected cells">Use Element</button>
             <button class="mini-btn" id="${I('btn-cellprop-defseed')}" title="Back to the plain default shape">Default</button>`}
           </div>
           <div class="ctrl-row" id="${I('row-cellprop-rotation')}"><div class="ctrl-label">Rotation</div>

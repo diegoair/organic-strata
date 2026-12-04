@@ -73,12 +73,12 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   const nodeEl = document.querySelector('#fg-graph [data-node-id="' + sn.id + '"]'); nodeEl && nodeEl.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 })); nodeEl && nodeEl.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0 })); await w(150);
   const notes = []; const n0 = Organica.notice; Organica.notice = (m, o) => { notes.push(m); return n0 && n0(m, o); };
   q('btn-fg-delete').click(); await w(500); Organica.notice = n0;
-  check('the Symbol node is not deleted in the graph (it comes from the Symbol step)', symNodes().length === before && notes.some(m => /Symbol step/.test(m)), symNodes().length + ' ' + JSON.stringify(notes));
+  check('the Symbol node is not deleted in the graph (it comes from the Symbol step)', symNodes().length === before && notes.some(m => /Roots symbols/.test(m)), symNodes().length + ' ' + JSON.stringify(notes));
   // nor its Figure (the sync would not make it again)
   const figEl = document.querySelector('#fg-graph [data-node-id="' + figsOf(ids[0])[0].id + '"]'); figEl.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 })); figEl.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0 })); await w(150);
   const notes2 = []; const n1 = Organica.notice; Organica.notice = (m, o) => { notes2.push(m); return n1 && n1(m, o); };
   q('btn-fg-delete').click(); await w(500); Organica.notice = n1;
-  check('…nor its Figure; its panel has no Canvas, Grid, Fit or Clip to cell', figsOf(ids[0]).length === 1 && notes2.some(m => /delete the Symbol on the Symbol step/.test(m)) && !q('fgi-f-canvas') && !q('fgi-f-grid') && !q('fgi-fit') && !q('fgi-clip') && !!q('fgi-f-palette'), JSON.stringify(notes2) + ' ' + [!!q('fgi-f-canvas'), !!q('fgi-fit'), !!q('fgi-f-palette')]);
+  check('…nor its Figure; its panel has no Canvas, Grid, Fit or Clip to cell', figsOf(ids[0]).length === 1 && notes2.some(m => /delete the Symbol in Roots symbols/.test(m)) && !q('fgi-f-canvas') && !q('fgi-f-grid') && !q('fgi-fit') && !q('fgi-clip') && !!q('fgi-f-palette'), JSON.stringify(notes2) + ' ' + [!!q('fgi-f-canvas'), !!q('fgi-fit'), !!q('fgi-f-palette')]);
   // delete Symbol 2 on the board: its Figure goes
   F.setTier('symbol'); await w(800);
   F.state.symbols.splice(1, 1); F.renderSymbol(); await w(900);

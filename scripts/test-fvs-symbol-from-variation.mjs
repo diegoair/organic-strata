@@ -40,7 +40,7 @@ const rows = await P.ev(`const F = window.__fvs, NC = Organica.nodeCanvas, q = i
   tab('figure').click(); await w(3000);
   { const c = card(fig.id); c.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 })); c.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0 })); await w(400);
     const b = q('fgi-on-symbol'), first = document.querySelector('#fg-inspector .fg-block');
-    check('a Symbol’s Figure panel: first button “Edit on the Symbol step”, Compose after it', b && b.textContent === 'Edit on the Symbol step' && first === b && !!q('fgi-compose'), b && b.textContent);
+    check('a Symbol’s Figure panel: first button “Edit in Roots symbols”, Compose after it', b && b.textContent === 'Edit in Roots symbols' && first === b && !!q('fgi-compose'), b && b.textContent);
     b.click(); await w(1200);
     check('…which opens Symbol 1 on the Symbol step', F.state.activeTier === 'symbol' && F.state.activeSymbol === motherId, F.state.activeTier); }
   tab('figure').click(); await w(3000);

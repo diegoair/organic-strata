@@ -1043,7 +1043,7 @@ export function figureNodeTypes() {
     // Figure step's sync, 17-figure-graph.js), never from the node bar; its snapshot = the Symbol's work + its Components.
     { meta: { id: 'symbol', label: 'Symbol', category: 'Content', pill: true, hidden: true, icon: 'fvs-symbol', inputs: [], outputs: [{ name: 'symbol', type: 'symbol', label: 'Symbol' }],
         params: [{ name: 'symbolId', default: null }, { name: 'name', default: '' }, { name: 'snapshot', default: null }] },
-      compute: (i, p) => { const w = p.snapshot && p.snapshot.work; if (!w || !w.gridModel || !(w.cells || []).some(c => c && c.source && c.source !== 'empty')) throw new Error('Fill a cell of this Symbol on the Symbol step');
+      compute: (i, p) => { const w = p.snapshot && p.snapshot.work; if (!w || !w.gridModel || !(w.cells || []).some(c => c && c.source && c.source !== 'empty')) throw new Error('Fill a cell of this Symbol in Roots symbols');
         return { symbol: { kind: 'symbol', id: p.symbolId, name: p.name, work: w, components: p.snapshot.components || {} } }; } },
     { meta: { id: 'figure', label: 'Figure', category: 'Content', icon: 'fvs-figure',   // with Content in the bar; a capped card (Diego, Oct 9, 2026)
         // a Figure of a Symbol (params.symbolId, made by the sync): the Symbol takes the place of Canvas + Grid + Content
