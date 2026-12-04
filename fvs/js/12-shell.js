@@ -976,7 +976,7 @@ export function syncFigureTab() {
   const b = ctrl('tier-tabs').querySelector('[data-tier="figure"]'); if (!b) return;
   const off = state.activeTier !== 'figure' && !symbolFilledAny();
   b.setAttribute('aria-disabled', String(off));
-  b.setAttribute('aria-label', off ? 'Figure — fill a cell on the Symbol step first' : 'Figure');
+  b.setAttribute('aria-label', off ? 'Figure — fill a cell in Roots symbols first' : 'Figure');
 }
 
 export const repaintPaper = () => { renderGallery(); renderSeedPreview(); if (state.symbolGrid) renderSymbolCanvasOnly(); };

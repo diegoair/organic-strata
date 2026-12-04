@@ -20,7 +20,7 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   const symNodes = () => (stored() || { nodes: [] }).nodes.filter(n => n.type === 'symbol');
   const figsOf = id => (stored() || { nodes: [] }).nodes.filter(n => n.type === 'figure' && n.params.symbolId === id);
   F.setTier('symbol'); await w(800);
-  check('no Symbol filled: the Figure tab is aria-disabled, its name says why', tab().getAttribute('aria-disabled') === 'true' && /fill a cell on the Symbol step/.test(tab().getAttribute('aria-label')), tab().getAttribute('aria-label'));
+  check('no Symbol filled: the Figure tab is aria-disabled, its name says why', tab().getAttribute('aria-disabled') === 'true' && /fill a cell in Roots symbols/.test(tab().getAttribute('aria-label')), tab().getAttribute('aria-label'));
   tab().click(); await w(300);
   check('…a click on it stays on the Symbol step', F.state.activeTier === 'symbol', F.state.activeTier);
   F.setTier('component'); await w(500); set('rg-grid-cols', 2); set('rg-grid-rows', 2); q('btn-generate').click(); await w(800);

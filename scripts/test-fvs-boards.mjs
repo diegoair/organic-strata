@@ -591,13 +591,18 @@ async function generatedPerElement(mode) {
     const frame = () => [...document.querySelectorAll('.fvs-board-section')].find(x => x.dataset.el === F.state.activeElement), dot = () => frame()._colour;
     dot().querySelector('.fvs-section-colour__btn').click(); await w(100);
     const open = dot().querySelector('.fvs-section-colour__pop').dataset.open;
+    // each chip shows its colour, the size of the title's dot (never the flyout tool's small currentColor dot)
+    const sw = [...dot().querySelectorAll('.fvs-section-chip > .fvs-section-dot')].map(d => [Math.round(d.getBoundingClientRect().width), getComputedStyle(d).backgroundColor]);
+    const ref = dot().querySelector('.fvs-section-colour__btn > .fvs-section-dot').getBoundingClientRect().width;
+    const swatches = sw.length === 6 && sw.every(([wd]) => Math.abs(wd - Math.round(ref)) <= 1) && new Set(sw.map(x => x[1])).size === 6;
     dot().querySelector('[data-section-colour="mint"]').click(); await w(150);
-    const col = { open, key: act().sectionColor, frame: frame().dataset.sectionColour, label: dot().querySelector('.fvs-section-colour__btn').getAttribute('aria-label'), checked: dot().querySelector('[aria-checked="true"]').dataset.sectionColour };
+    const col = { open, key: act().sectionColor, frame: frame().dataset.sectionColour, label: dot().querySelector('.fvs-section-colour__btn').getAttribute('aria-label'), checked: dot().querySelector('[aria-checked="true"]').dataset.sectionColour, swatches, sw };
     document.getElementById('btn-board-undo-element').click(); await w(300);
     col.undone = act().sectionColor || 'white';
     return col;
   });
   C('a section takes the colour picked at its title (a key, its frame in that colour); Undo takes it back', sx.open === 'true' && sx.key === 'mint' && sx.frame === 'mint' && /^Section colour: Mint/.test(sx.label) && sx.checked === 'mint' && sx.undone === 'white', JSON.stringify(sx));
+  C('the colour chips are swatches: six colours, each as large as the title\'s dot', sx.swatches, JSON.stringify(sx.sw));
   // a corner handle (the section selected): the frame grows, never shrinks below what it holds; kept on the Element
   await click(await ev(() => __t.box('#board-live-element')));
   const se = await ev(() => { const f = [...document.querySelectorAll('.fvs-board-section')].find(x => x.dataset.el === __t.F.state.activeElement), r = f.getBoundingClientRect(); const hb = __t.box(f._hf.querySelector('.fvs-section-handle--se')), top = document.elementFromPoint(hb.x, hb.y); return { h: hb, w: r.width, hgt: r.height, top: top && (top.className + '#' + top.id) }; });

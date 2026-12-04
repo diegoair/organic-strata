@@ -680,7 +680,7 @@
   .fvs-section-dot { display: block; width: var(--space-6); height: var(--space-6); border: 1px solid var(--border-strong); border-radius: 50%; background: var(--section-c, var(--paper)); }
   .fvs-section-chips { display: flex; gap: var(--space-1); }
   .fvs-section-chip { flex: none; }
-  .fvs-section-chip > .fvs-section-dot { position: relative; z-index: 1; opacity: 1; }   /* not the tool's small indicator dot */
+  .fvs-flyout__tool.fvs-section-chip > .fvs-section-dot { position: relative; z-index: 1; opacity: 1; width: var(--space-6); height: var(--space-6); background: var(--section-c, var(--paper)); scale: 1; }   /* the swatch, not the tool's small currentColor dot (.fvs-flyout__tool > span) */
   .fvs-section-chip[aria-checked="true"] { box-shadow: 0 0 0 2px var(--ink); }
   /* One "Generated components" area per Element (Oct 11, 2026): the Element's thumbnail on the left, its Components
      4 across up to 32, then more columns as the count grows (--gal-cols, galleryCols in 05-render-component.js) */
