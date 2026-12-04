@@ -222,7 +222,7 @@ function mountElementBoard() {
     ((Organica.shapes.EXTRAS || {}).roundedrect || []).forEach(r => { sq[r.key] = r.def; });
     return { seed: { ...b, ...sq, type: 'roundedrect' }, app: clone(BOOT.app) };
   })();
-  const blankElement = () => ({ id: newId(), name: shapeName(BLANK.seed), custom: false, seed: clone(BLANK.seed), app: clone(BLANK.app), palette: clone(NEW_PALETTE) });
+  const blankElement = () => ({ ...(id => ({ id, name: organicName(id) }))(newId()), custom: false, seed: clone(BLANK.seed), app: clone(BLANK.app), palette: clone(NEW_PALETTE) });
   const newId = () => 'e' + Date.now().toString(36) + Math.floor(Math.random() * 36 ** 3).toString(36);
   const find = id => state.elements.find(e => e.id === id);
   const active = () => state.activeElement;
@@ -235,9 +235,30 @@ function mountElementBoard() {
   // a click on one edits that Element at that view
   const viewsOf = e => `<div class="fvs-seed-preview-wrap"><div class="fvs-seed-preview">${seedPreviewStates().map(([r, fh, fv, label], i) => `<div class="fvs-seed-tile" role="button" tabindex="0" data-view="${i}" aria-label="Show ${e.name} at ${label}"><div class="fvs-seed-tile__box">${withPalette(e.palette, () => withAppearance(e.app, () => buildSeedPreviewSVG(e.seed, r, fh, fv, 48, { outline: true })))}</div><span class="fvs-seed-tile__label">${label}</span></div>`).join('')}</div></div>`;
   // The name sits above the Views (Diego, Oct 11): made by itself — the saved Element's name when this Element is in the
-  // library, else its shape's — until it is renamed by hand (double-click the name); an empty name goes back to the made one.
+  // library, else an organic name of its own (Dec 4, 2026; its shape's before) — until it is renamed by hand (double-click
+  // the name); an empty name goes back to the made one.
+  // The organic names (Diego, Dec 4, 2026: "titoli casuali … ispirati a nomi della natura organici"): a plant or a material
+  // of the woods and the shore, then a part of a living thing — 24 × 24. Drawn from the Element's id, so a name never
+  // changes and needs no storing; one the board already shows is skipped.
+  const NATURE_A = ['Moss', 'Lichen', 'Fern', 'Kelp', 'Coral', 'Amber', 'Willow', 'Sedge', 'Clover', 'Thistle', 'Bramble', 'Alder',
+    'Hazel', 'Cedar', 'Juniper', 'Saffron', 'Sorrel', 'Nettle', 'Yarrow', 'Tansy', 'Bracken', 'Heather', 'Sorghum', 'Peat'];
+  const NATURE_B = ['spore', 'frond', 'tendril', 'root', 'bloom', 'seed', 'husk', 'pod', 'petal', 'shell', 'gill', 'burl',
+    'whorl', 'bud', 'catkin', 'rhizome', 'stem', 'leaf', 'thorn', 'pollen', 'cone', 'bark', 'sprout', 'node'];
+  function organicName(id) {
+    let h = 2166136261;
+    for (const ch of String(id)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }   // FNV-1a: the same id, the same name
+    const n = NATURE_A.length * NATURE_B.length, taken = new Set(state.elements.filter(e => e.id !== id).map(e => e.name));
+    for (let k = 0; k < n; k++) {
+      const i = (h + k * 37) % n, name = NATURE_A[i % NATURE_A.length] + ' ' + NATURE_B[Math.floor(i / NATURE_A.length)];
+      if (!taken.has(name)) return name;
+    }
+    return NATURE_A[h % NATURE_A.length] + ' ' + NATURE_B[h % NATURE_B.length];
+  }
+  // a library name made by itself (the shape or rule, then the time it was saved — 04-appearance.js, 07-library.js): it
+  // names nothing a section could be found by, so a section shows its organic name instead
+  const autoName = nm => /\d{1,2}[:.]\d{2}[:.]\d{2}(\s?[AP]M)?$/i.test(String(nm || ''));
   const shapeName = sd => { const nm = t => (SEED_ICONS[t] || {}).name || t; return sd.type === 'stack' ? (sd.parts ? nm(sd.parts.source.type) + ' · parts' : 'Stack') : nm(sd.type); };
-  const madeName = () => { const t = orientedElementTile(0, false, false), saved = t && savedElementBySig(tileSig(t)); return saved || shapeName(seedForSnapshot()); };
+  const madeName = () => { const t = orientedElementTile(0, false, false), saved = t && savedElementBySig(tileSig(t)); return (saved && !autoName(saved) ? saved : '') || organicName(active()); };
   const nameLabel = id => B.sheets[viewsId(id)] && B.sheets[viewsId(id)].label;
   function relabel() {
     state.elements.forEach(e => {
@@ -263,7 +284,7 @@ function mountElementBoard() {
     const end = keep => {
       if (done) return; done = true;
       const v = inp.value.trim();
-      if (keep) { if (v) { e.name = v; e.custom = true; } else { e.custom = false; if (e.id === active()) nameNow(); else e.name = shapeName(e.seed); } }
+      if (keep) { if (v) { e.name = v; e.custom = true; } else { e.custom = false; if (e.id === active()) nameNow(); else e.name = organicName(e.id); } }
       inp.remove(); relabel(); save(); lab.focus();
     };
     inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') end(true); if (ev.key === 'Escape') end(false); });
@@ -454,8 +475,9 @@ function mountElementBoard() {
     const kept = { ...B.pos };   // the sheets go and come back: their places stay
     state.elements.forEach(e => dropGroup(e.id, e.id === active()));
     Object.assign(B.pos, kept);
-    state.elements = list.items.map(e => ({ ...e, name: e.name || shapeName(e.seed) }));
-    state.elements.forEach(e => { if (!e.custom && /^Element \d+$/.test(e.name)) e.name = shapeName(e.seed); });   // the prototype's numbered names become made ones
+    state.elements = list.items.map(e => ({ ...e, name: e.name || organicName(e.id) }));
+    // made names of before (the prototype's numbered ones, a shape's) become organic ones; a saved Element's name stays
+    state.elements.forEach(e => { if ((!e.custom && (/^Element \d+$/.test(e.name) || e.name === shapeName(e.seed))) || autoName(e.name)) { e.name = organicName(e.id); e.custom = false; } });
     state.activeElement = state.elements.some(e => e.id === list.active) ? list.active : state.elements[0].id;
     const cur = find(active());
     applyElementSnapshot(cur.seed, cur.app);
@@ -469,7 +491,7 @@ function mountElementBoard() {
   if (first.items.length) load(first);
   else {
     applyPalette({ ...livePalette(), paperColor: NEW_PALETTE.paperColor });   // a new Project's first Element: a transparent Paper too (Diego, Dec 2, 2026)
-    state.elements = [{ id: newId(), name: shapeName(BOOT.seed), custom: false, seed: clone(BOOT.seed), app: clone(BOOT.app), palette: livePalette() }];
+    state.elements = [{ ...(id => ({ id, name: organicName(id) }))(newId()), custom: false, seed: clone(BOOT.seed), app: clone(BOOT.app), palette: livePalette() }];
     state.activeElement = state.elements[0].id;
     layout(); rebase();
   }
@@ -575,7 +597,7 @@ function mountElementBoard() {
     if (state.componentEditMode) exitComponentEditMode();   // another one was open: its edit is left first
     exitSingle(); add(); fill();
     const e = find(active());
-    if (e) { e.name = name; e.custom = true; }
+    if (e) { if (autoName(name)) { e.name = organicName(e.id); e.custom = false; } else { e.name = name; e.custom = true; } }   // a made library name: the organic one
     elementSaveNow(); relabel(); rebase(); later();
     if (open === 'component') { if (state.selectedId != null) enterComponentEditMode(state.selectedId); }
     else enterSingle();
@@ -843,7 +865,7 @@ function mountComponentBoard() {
   // the sections: each Element's area right under it, then the sections pushed apart so none overlaps another (a
   // section grown by a Generate or by its corner handles, a dropped one, the boards laid out before Dec 4 with the areas
   // beside): a section below another one it touches moves down, the ones below it follow
-  const AREA_GAP = 64, SEC_GAP = 160, SEC_PAD = 40, TITLE_UP = 56;   // board units: Element → its area, between sections (title included), the frame's margin, the title above the Views (fvs.css: --space-6 × 3.5)
+  const AREA_GAP = 64, SEC_GAP = 160, SEC_PAD = 40, TITLE_GAP = 8;   // board units: Element → its area, between sections (title included), the frame's margin, the title's gap above the frame at zoom 1 (fvs.css: --space-3, on screen)
   const areaId = e => (e.id === state.activeElement ? 'gallery' : 'gl-' + e.id);
   const sectionSheets = e => ['vw-' + e.id, 'el-' + e.id, areaId(e)].filter(k => G.sheets[k] && !G.sheets[k].el.hidden);
   const padOf = e => Object.assign({ l: 0, t: 0, r: 0, b: 0 }, e.sectionPad);   // the room the corner handles added, past the margin
@@ -852,10 +874,14 @@ function mountComponentBoard() {
     const bx = sectionSheets(e).map(k => (k.startsWith('vw-') ? { x: G.sheets[k].p.x, y: G.sheets[k].p.y, w: G.sheets[k].el.offsetWidth, h: G.sheets[k].el.offsetHeight } : sheetBox(G.sheets[k])));
     if (!bx.length) return null;
     const x0 = Math.min(...bx.map(b => b.x)), y0 = Math.min(...bx.map(b => b.y)), p = padOf(e), y = y0 - SEC_PAD - p.t;
-    // t: the top of the title above the frame, at its size at zoom 1 (so the spacing never depends on the zoom)
     const vs = G.sheets['vw-' + e.id], lab = vs && vs.label;
-    if (lab) lab.classList.add('nc-frame__label--title');   // its size, before it is measured
-    const t = lab && lab.offsetHeight ? Math.min(y, vs.p.y - TITLE_UP - lab.offsetHeight) : y;
+    if (lab) {
+      lab.classList.add('nc-frame__label--title');   // its size, before it is measured
+      // the title stands on the frame's top-left corner, wherever the corner handles put it (fvs.css reads these)
+      vs.el.style.setProperty('--sec-l', (vs.p.x - (x0 - SEC_PAD - p.l)) + 'px'); vs.el.style.setProperty('--sec-t', (vs.p.y - y) + 'px');
+    }
+    // t: the top of the title, at its size at zoom 1 (on screen it keeps that size: the spacing never depends on the zoom)
+    const t = lab && lab.offsetHeight ? Math.min(y, y - TITLE_GAP - lab.offsetHeight) : y;
     return { x: x0 - SEC_PAD - p.l, y, t, r: Math.max(...bx.map(b => b.x + b.w)) + SEC_PAD + p.r, b: Math.max(...bx.map(b => b.y + b.h)) + SEC_PAD + p.b };
   };
   const shiftSection = (e, dx, dy) => ['vw-' + e.id, 'el-' + e.id, areaId(e)].filter(k => G.sheets[k]).forEach(k => { const sh = G.sheets[k]; placeSheet(G, k, sh.p.x + dx, sh.p.y + dy); G.pos[k] = G.sheets[k].p; });
@@ -974,6 +1000,7 @@ function mountComponentBoard() {
     });
   }
   G.onRings = drawSections;
+  G.onBoard = () => layoutAreas();   // leaving a single view: unstack what was laid out while the board was hidden
   let secRaf = 0;   // the titles keep their size on screen, so a zoom moves the dot at their right end: redrawn once per frame
   G.onZoom = () => { cancelAnimationFrame(secRaf); secRaf = requestAnimationFrame(drawSections); };
   ctrl('btn-element-tidy').innerHTML = Organica.icons.get('tidy');
@@ -995,7 +1022,15 @@ function mountComponentBoard() {
     }
     G.save(); layoutAreas(); requestAnimationFrame(() => G.fit());
   }
+  // a sheet that grows after its layout (an area's thumbnails drawn, a Generate, a Rectangle's new box) lays the
+  // sections out again, so none is left overlapping another (seen on a reload, Dec 4, 2026) — never during a drag
+  let roRaf = 0;
+  const sizeWatch = new ResizeObserver(() => {
+    cancelAnimationFrame(roRaf);
+    roRaf = requestAnimationFrame(() => { if (G.stage.offsetParent && !G.single && !G.stage.classList.contains('nc-stage--dragging')) layoutAreas(); });
+  });
   function layoutAreas(skip) {
+    Object.values(G.sheets).forEach(sh => sizeWatch.observe(sh.el));
     G.carry = {};
     state.elements.forEach(e => {
       const sid = areaId(e), sh = G.sheets[sid], es = G.sheets['el-' + e.id];

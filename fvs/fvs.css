@@ -622,6 +622,11 @@
   .fvs-board-sheet__label > .fvs-board-sheet__input { position: static; transform: none; margin: 0; max-width: none;
     font-size: var(--fs-large); padding: var(--space-1) var(--space-2); color: var(--ink); background: var(--paper);
     border: 1px solid var(--ink); border-radius: var(--radius-sm); user-select: text; cursor: text; }
+  /* a section's title renamed: the field is the pill itself — its size, its padding, its corners — and the colour dot
+     steps aside while you type (Dec 4, 2026) */
+  .nc-frame__label--title > .fvs-board-sheet__input { font-size: inherit; padding: var(--space-2) var(--space-5); border-radius: var(--radius-lg); background: var(--panel); }
+  .fvs-board-sheet:has(> .nc-frame__label--title > .fvs-board-sheet__input) > .fvs-section-colour { visibility: hidden; }
+  .nc-frame__label.nc-frame__label--title:has(> .fvs-board-sheet__input) { padding: 0; border-color: transparent; background: none; }   /* one edge: the field's */
   #board-gallery > .fvs-board-sheet__label, .fvs-board-gallery-sheet > .fvs-board-sheet__label { max-width: none; }   /* the name + count never cut (Oct 23, 2026) */
   .fvs-board-sheet.is-linked.is-selected > .fvs-board-sheet__body { outline: none; }   /* a group: one ring round all of it */
   .fvs-board-ring { position: absolute; left: 0; top: 0; pointer-events: none; outline: calc(2px / var(--nc-zoom, 1)) solid var(--ink); }
@@ -657,11 +662,13 @@
      bigger. */
   .fvs-board-sections { position: absolute; left: 0; top: 0; pointer-events: none; }
   .fvs-board-section { pointer-events: none; }
-  /* the section's title: up and left of the frame's corner, clear of it (FigJam's); room on its right for the colour dot */
-  .tier-view[data-tier="element"] :is(#board-live-views, .fvs-board-views) > .nc-frame__label--title { left: calc(var(--space-6) * -2.5); bottom: calc(100% + var(--space-6) * 3.5); max-width: none; padding-right: calc(var(--hit-min) + var(--space-4)); }
+  /* the section's title: on the frame's top-left corner, just above it (FigJam's) — 18-step-boards.js gives the corner
+     (--sec-l, --sec-t: from the Views to the frame's edge, the corner handles included); room on its right for the dot */
+  .tier-view[data-tier="element"] :is(#board-live-views, .fvs-board-views) > .nc-frame__label--title { left: calc(var(--sec-l, 0px) * -1); bottom: calc(100% + var(--sec-t, 0px) + var(--space-3) / var(--nc-zoom, 1)); max-width: none; padding-right: calc(var(--hit-min) + var(--space-4));
+    transform: scale(calc(1 / var(--nc-zoom, 1))); }   /* FigJam's: the same size on screen at any zoom, in or out */
   /* the colour dot, at the right end of the title (placed by 18-step-boards.js), as large on screen at any zoom */
   .fvs-section-colour { position: absolute; z-index: 1; pointer-events: auto; transform-origin: 0 0;
-    transform: scale(max(1, calc(1 / var(--nc-zoom, 1)))) translate(calc(-100% - var(--space-2)), -50%); }
+    transform: scale(calc(1 / var(--nc-zoom, 1))) translate(calc(-100% - var(--space-2)), -50%); }
   .fvs-section-colour[hidden] { display: none; }
   .fvs-section-colour__btn { display: grid; place-items: center; width: var(--hit-min); height: var(--hit-min); padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
   .fvs-section-colour__btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }

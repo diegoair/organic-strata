@@ -197,6 +197,8 @@ async function elementBoard(mode) {
   C('New element adds an Element and edits it', s1.n === 2 && s1.active !== id0 && s1.statics === 1, JSON.stringify(s1));
   const blank1 = await ev(() => ({ type: document.getElementById('sel-seed-type').value, d: (__t.F.state.freehand.raw || '') + ((__t.F.state.freehand.seed || {}).d || '') }));
   C('New element is a fresh Square (Diego, Dec 4, 2026, O-125; an Arc from Oct 11)', blank1.type === 'roundedrect', JSON.stringify(blank1));
+  const nms = await ev(() => __t.F.state.elements.map(e => e.name));
+  C('a new Element takes an organic name of its own, none twice on the board (Diego, Dec 4, 2026)', nms.length === 2 && /^[A-Z][a-z]+ [a-z]+$/.test(nms[1]) && nms[0] !== nms[1], JSON.stringify(nms));
   C('no New element sheet on the board — the floatbar\'s + adds one (O-125)', await ev(() => !document.getElementById('board-new-element') && !__t.F.boards.element.sheets['new-element']));
   // change the new one's shape, then switch back by clicking the other Element
   await ev(() => { const s = document.getElementById('sel-seed-type'); const o = [...s.options].find(o => !o.disabled && o.value !== s.value && ['circle', 'square', 'triangle', 'star'].includes(o.value)); s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); });
@@ -521,7 +523,10 @@ async function generatedPerElement(mode) {
   await step('component');
   // the name is the section's title since Dec 4, 2026 (the area's label says what it holds; its accessible name names it)
   const lab = await ev(() => document.querySelector('#board-live-views > .fvs-board-sheet__label').textContent + ' | ' + document.querySelector('#board-gallery > .fvs-board-sheet__label').getAttribute('aria-label'));
-  C('the section\'s name follows a shape changed just before opening Component', /^Lens/.test(lab) && /Generated components.* of Lens/.test(lab), lab);
+  // since Dec 4, 2026 a made name is an organic one of its own (Diego), not the shape's: a shape change keeps it, and the
+  // area's accessible name follows the section's title
+  const nm = lab.split(' · ')[0];
+  C('a made section name is organic and stays through a shape change; the area names the same', /^[A-Z][a-z]+ [a-z]+$/.test(nm) && !/^Lens/.test(nm) && lab.includes('components of ' + nm), lab);
   C('a cell shape change redraws only the edited Element\'s Components', cs.live === 'triangle' && cs.html === other.html, JSON.stringify({ other, cs }));
   await ev(() => __t.F.boards.element.fit()); await settle();   // the Element board holds every area now (Dec 3, 2026): frame it so the other area is on screen
   await click(await ev(id => __t.box(document.querySelector(`[data-sheet="${id}"] button[data-k]`)), other.id));

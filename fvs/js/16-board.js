@@ -212,6 +212,7 @@ export function setSingle(B, on) {
   B.single = !!on;
   B.view.classList.toggle('is-single', B.single);
   if (B.single) selectSheets(B, []);
+  else if (B.onBoard) requestAnimationFrame(B.onBoard);   // back on the board: its own layout (the Element board's sections were measured hidden)
 }
 
 // Keys: Space pans, Shift+1 / Shift+2 fit — on the active step's board.

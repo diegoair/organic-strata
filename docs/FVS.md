@@ -2272,8 +2272,14 @@ black on white until then, O-68 a, b); an
   Palette's **Pick from a palette** menu, each by its Element's name (`opts.palettes` → `hooks.elementPalettes`), one
   per distinct set of inks. A change on one Element never touches the others (O-68 c).
 - **Name**: made by itself — the saved Element's name when its drawing is in the library
-  (`savedElementBySig(tileSig(orientedElementTile(0,…)))`), otherwise its shape's (`SEED_ICONS`; *· parts*,
-  *Stack*). Double-click it (or F2) to rename; from then on it is kept; an empty name goes back to the made one.
+  (`savedElementBySig(tileSig(orientedElementTile(0,…)))`) unless that is itself a made one (a shape or rule and the
+  time it was saved, `autoName`), otherwise an **organic name** of its own (Diego, Dec 4, 2026 — it was its shape's,
+  *Stack*, until then): `organicName(id)` in `18-step-boards.js`, a plant or material of the woods and the shore then a
+  part of a living thing (*Moss spore*, *Cedar husk*, 24 × 24 words), drawn from the Element's id by a hash — the same
+  Element always the same name, nothing stored for it — and never one another Element on the board shows. Boards of
+  before move forward on load (a shape's name, *Element n*, a made library name → organic; a name typed by hand stays);
+  an Element opened from the library under a made name takes an organic one. Double-click it (or F2) to rename; from
+  then on it is kept; an empty name goes back to the made one.
   The active one reads *‹name› · editing*.
 - **New element** (Dec 4, 2026, O-125 — as New symbol): the floatbar's **+**, first in the **Board** group
   (`#btn-element-new`); it adds a **Square** — a full-cell `roundedrect` at its controls' defaults (Width / Height 100,
