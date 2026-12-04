@@ -604,6 +604,9 @@
 
   <div id="panel">
 
+    <!-- The Element step's state line (Dec 4, 2026 — 12-shell.js syncStepFocus): what the panel edits, the Element or its
+         Components, in the board's own labels; the Symbol's line below is Edit in context's own -->
+    <div class="panel-section" id="element-focus-state-section" hidden><p class="panel-note" id="element-focus-state" role="status"></p></div>
     <!-- Edit in context (Nov 30, 2026 — 11-symbol-edit.js): which Symbol cell this panel edits, while it does; for a
          Component, its picked cells' properties (Component Edit's block, cellPropsHTML('sce-', { component: true })) -->
     <div class="panel-section" id="symbol-edit-state-section" hidden><p class="panel-note" id="symbol-edit-state" role="status" aria-live="polite"></p>

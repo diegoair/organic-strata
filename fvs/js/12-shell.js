@@ -76,7 +76,7 @@ import { hooks, provide } from './hooks.js';
 import { isFigureLoaded, loadFigureTier } from './lazy.js';
 // Names earlier files reach at run time (hooks.*) — live getters.
 provide({
-  setTier: () => setTier, syncExportHint: () => syncExportHint,
+  setTier: () => setTier, syncExportHint: () => syncExportHint, syncStepFocus: () => syncStepFocus,
   autoProportions: () => autoProportions, syncProportionsUI: () => syncProportionsUI, fitSeedToCanvas: () => fitSeedToCanvas,
   fireChange: () => fireChange, onAppearanceChange: () => onAppearanceChange,
   paperSwatch: () => paperSwatch, setPaperUI: () => setPaperUI, syncArcType: () => syncArcType,
@@ -156,6 +156,7 @@ export function setTier(tier, opts = {}) {
   ctrl('fb-component-actions').hidden = !(tier === 'component' || tier === 'element');
   ctrl('btn-board-clear-component').hidden = tier !== 'component';
   ctrl('btn-undo-components').hidden = tier !== 'component';
+  syncStepFocus();   // the Element step: the floatbar and the panel follow what is picked, the Element or its Components
   ctrl('fb-symbol-actions').hidden = !(tier === 'symbol');
   if (hooks.syncSymbolPaletteHint) hooks.syncSymbolPaletteHint(); else ctrl('palette-symbol-hint').hidden = true;   // “Symbol’s own” only once it is (Oct 26, 2026)
   ctrl('fb-figure-actions').hidden = !(tier === 'figure' && !document.body.classList.contains('fg-composing'));
@@ -1030,6 +1031,7 @@ ctrl('chk-layer-inks').addEventListener('change', e => {
 ctrl('btn-generate').addEventListener('click', () => {
   const why = generateBlock();
   if (why) { Organica.notice(why.replace(/^./, c => c.toUpperCase()), { kind: 'info' }); return; }
+  if (state.activeTier === 'element' && live.stepFocus !== 'component') { live.stepFocus = 'component'; syncStepFocus(); }   // the new Components and their Rule in view (DS CONSULT, Dec 4, 2026)
   generate();   // the edited Element only — each Element has its own Rule (Oct 27, 2026; every Element on the board from Oct 23)
   if (pv('sel-rule') !== 'manual') runComponentArrival();   // Symbol's arrival on the new Components — the button's, as Fill the grid's (08-symbol-grid.js)
 });
@@ -1065,6 +1067,34 @@ export function exportByTier(format) {
   return exportByTierName(state.activeTier, format);
 }
 // On the Element step Export follows the last thing clicked on the board: the Element, or one of its Components.
+// The Element step is contextual (Diego, Dec 4, 2026: "quando seleziono element voglio vedere la floatbar di element e
+// la colonna destra di element, lo stesso per component"; design-system CONSULT the same day): live.stepFocus — the
+// last thing pressed on the board, the Element (its sheet, its Views) or its Components (a candidate, the area, its
+// label) — picks the panel block (.tier-block.active), the floatbar's groups (hidden) and the state line at the
+// panel's top (the board's own labels: ‹name› / ‹name› · Generated components). Always there: Board, Cell shape,
+// Generate, the Palette. The panel keeps its scroll per focus. Component Edit and the other steps keep their own.
+const focusScroll = { element: 0, component: 0 };
+let shownFocus = null;
+const focusName = () => { const e = (state.elements || []).find(x => x.id === state.activeElement); return (e && e.name) || 'Element'; };
+export function syncStepFocus() {
+  const on = state.activeTier === 'element' && !state.componentEditMode;
+  const f = live.stepFocus === 'component' ? 'component' : 'element', panel = ctrl('panel');
+  ctrl('element-focus-state-section').hidden = !on;
+  if (!on) { shownFocus = null; ctrl('btn-component-view-outline').hidden = false; return; }   // Component Edit keeps its Show grid
+  const comp = f === 'component';
+  if (shownFocus && shownFocus !== f) focusScroll[shownFocus] = panel.scrollTop;
+  document.querySelectorAll('.tier-block[data-tier="element"], .tier-block[data-tier="component"]').forEach(b => b.classList.toggle('active', b.dataset.tier === f));
+  ctrl('fb-element-actions').hidden = comp;   // View (Show as tile, Snap) · Element (Reset, Upload SVG)
+  ctrl('btn-component-view-outline').hidden = !comp;   // Show grid: over the Components
+  ctrl('fb-component-generate-sep').hidden = !comp;   // Generate is the last of the Element's: no separator of its own
+  const txt = comp ? `${focusName()} · Generated components` : focusName(), line = ctrl('element-focus-state');
+  if (line.textContent !== txt) line.textContent = txt;   // role=status: said once per change, not on every press
+  if (shownFocus !== f) { const was = shownFocus; shownFocus = f; if (was) panel.scrollTop = focusScroll[f]; }
+  // a control that had the keyboard focus and is now hidden: the focus goes to the board, not lost to the page
+  const a = document.activeElement;
+  if (a && a !== document.body && (a.closest('#panel') || a.closest('.org-floatbar')) && !a.getClientRects().length) document.querySelector('.fvs-board-stage[data-board="element"]').focus({ preventScroll: true });
+  syncExportHint();
+}
 export function syncExportHint() { ctrl('export-hint').textContent = STEP_EXPORT_HINTS[exportsComponent() ? 'component' : state.activeTier] || STEP_EXPORT_HINTS.component; }
 export function exportByTierName(tier, format) {
   if (tier === 'symbol') return exportSymbol(format);

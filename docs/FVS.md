@@ -34,7 +34,8 @@ step builds on the one before.
 `~/.claude/plans/analizza-su-come-element-clever-willow-of-3ee90b14-6214-4345-82f1-b4187c38c17f.md`, local; ledger §2 2026-12-03). A **Component** is an Element repeated: a saved
 Component is a saved Element plus a grid and its cells, and a 1×1 Component is already *one Element on its own*
 (§5.1). The step bar has no Component button; the Element board shows each Element with its **Generated components**
-to its right (§13); the panel holds the Element's sections, then the Component's (§5); the Library rail and the
+to its right (§13); the panel and the floatbar follow what was pressed last on the board — the Element's sections
+and actions, or the Component's (Dec 4, 2026, §5, §13; both blocks one under the other Dec 3); the Library rail and the
 Library view list saved Elements and Components in one group, **Elements and Components** — the Elements first, then
 the Components, each newest first (O-120, Dec 4, 2026; one *Elements* group mixed by date until then) (§7). The
 floatbar opens with a **Board** group — **New element** · Save all components to library · Undo · Clear board (O-125,
@@ -473,18 +474,31 @@ Diego: *debug the Element's units — where a figure in the Element can meet or 
 Component step until Dec 3, 2026, now part of the Element step — §2); the other sections it points to keep their detail.*
 
 **Where the controls sit since Dec 3, 2026** (Element and Component one step). On the Element step the panel shows
-the **Element's sections** (Layers, Shape, Look & place) and **then the Component's**: **Grid** (5.1), **Rule** (5.3),
-**Transform axes** (5.2) and **Colourways** (5.4) — the Component's `.tier-block` shown under the Element's
-(`setTier`, `12-shell.js`; `body.fvs-step-element`). Palette, Gradient and Shadow were already shared. **Shadow ›
-Cell edge** now shows on the Element step too (it acts where cells meet, and the Components are there —
-`buildPalette` `cast.edge`, `00-core.js`; ledger §1 asks whether to keep it). **Component Edit** keeps its own
+**either** the **Element's sections** (Layers, Shape, Look & place) **or the Component's**: **Grid** (5.1), **Rule** (5.3),
+**Transform axes** (5.2) and **Colourways** (5.4) — **contextual since Dec 4, 2026** (Diego: *quando seleziono element
+voglio vedere la floatbar di element e la colonna destra di element, lo stesso per component*; ledger §2 2026-12-04):
+`live.stepFocus`, the last thing pressed or focused on the board, picks the `.tier-block` (`.active`) and the floatbar's
+groups (`syncStepFocus`, `12-shell.js`). The **Element** focus = its sheet or its Views (`el-` / `vw-` sheets); the
+**Component** focus = anything in its *Generated components* area — a candidate, the label, the empty note (so an
+Element with no Components yet still reaches its Rule); a press on the empty board keeps the last focus (`focusOf`,
+`18-step-boards.js`). **Generate components** moves the focus to the Components; **New element** and **Clear board**
+to the Element. Element focus: the View and **Element** groups (Reset Element, Upload SVG), no Show grid; Component
+focus: Show grid, no Element groups. Always shown: **Board**, **Cell shape**, **Generate components**, the
+**Palette** (Gradient, Shadow). A **state line** first in the panel (`#element-focus-state-section` /
+`#element-focus-state`, `.panel-note`, `role=status`, set only when it changes) names the focus in the board's own
+labels: *‹name›* or *‹name› · Generated components*; it follows a rename. The panel keeps its scroll per focus; a
+keyboard focus left on a control that hides goes to the Element board's stage. Component Edit and the other steps
+keep their own panel (the line hidden). Until Dec 4 both blocks showed, one under the other. Palette, Gradient and
+Shadow were already shared. **Shadow › Cell edge** shows in both focuses (it acts where cells meet — `buildPalette`
+`cast.edge`, `00-core.js`; O-123). **Component Edit** keeps its own
 sections (`.ce-only`, Grid / Tile / Cell properties, *Edit shape…*) and its own Clear board and Undo. The floatbar on
 the Element step (Dec 4, 2026, O-125 — as the Symbol step's): first the **Board** group (`#fb-element-board`,
 `role=group` *Board*, Element step only — `setTier`): **New element** (`#btn-element-new`, `plus`; from the single
 view it returns to the board first) · **Save all components to library** · **Undo** (⌘Z) · **Clear board** (hold to
 confirm); then the Cell shape group; the Element's actions (View, Tile layout and turn, Snap) and the **Element**
 group (`role=group` *Element*: Reset Element, Upload SVG); then the Component group (**Generate components**, Show
-grid, Clip to cell, Show guides). Until Dec 4, 2026 Clear board, Save all and Undo sat among the Element's actions and
+grid, Clip to cell, Show guides) — the Element's groups with the Element in focus, Show grid with the Components
+(above). Until Dec 4, 2026 Clear board, Save all and Undo sat among the Element's actions and
 New element was a sheet on the board (§13). **Export** follows the last thing pressed or focused on the
 board — the Element, or one of its Components (`live.stepFocus`, `exportsComponent()` in
 `engine/15-export-library-view.js`, the one rule for Export and `tierSVG()`); back from Component Edit the edited
@@ -2306,6 +2320,11 @@ black on white until then, O-68 a, b); an
   (`fvs.css`). Drawn by `drawConnectors(B)` from `drawRings` (every drag frame, nudge, selection, layout) over
   `B.connectors` (`[[fromSheet, toSheet], …]`, set by `layoutAreas`) — not `B.links`, which move and select together.
   Shift+2 / the step's focus fit the edited Element, its Views and its area (`G.fitFocus`).
+- **The focus picks the panel and the floatbar** (Dec 4, 2026; §5 *Where the controls sit*): a press (or the keyboard
+  focus) on an Element's sheet or Views = the Element's sections and actions; anywhere in its Generated components
+  area (label, candidate, empty note) = the Component's; an empty press keeps the last. The panel's first line says
+  which: *‹name›* / *‹name› · Generated components* (`#element-focus-state`, `role=status`). Generate components
+  brings the Components into focus; New element and Clear board the Element. Export follows the same focus.
 - **One Undo** (Dec 3, 2026): the floatbar's Undo / ⌘Z on the Element step steps back the **newer** of the Element
   board's last step and the Components' (Generate, Add, Clear, Colourways, Save as new component), each step stamped
   with its time (`t`; `componentUndoTop`, `undoComponents`). Enabled while either history has a step.

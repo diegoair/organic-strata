@@ -249,6 +249,7 @@ function mountElementBoard() {
       lab.setAttribute('aria-label', e.name + (on ? ' · editing' : '') + ' — drag to move, double-click to rename');
       if (on) { lab.append(el('span', 'fvs-board-sheet__state', { textContent: ' · editing' })); liveEl.setAttribute('aria-label', e.name + ' — double-click or press Enter to open'); }
     });
+    if (hooks.syncStepFocus) hooks.syncStepFocus();   // the panel's state line names the edited Element (12-shell.js)
   }
   const nameNow = () => { const e = find(active()); if (e && !e.custom) e.name = madeName(); };
   function rename(id) {
@@ -348,6 +349,7 @@ function mountElementBoard() {
     relabel(); save(); B.save(); rebase();
   }
   function add() {
+    live.stepFocus = 'element';   // a new Element: its own panel (Dec 4, 2026 — the contextual step)
     snap();
     const e = blankElement();
     state.elements.push(e);
@@ -527,6 +529,7 @@ function mountElementBoard() {
     state.elements.forEach(e => { delete B.pos[sheetId(e.id)]; delete B.pos[viewsId(e.id)]; });
     const e = blankElement();
     state.elements = [e]; state.activeElement = e.id;
+    live.stepFocus = 'element';   // the fresh Square's own panel
     placeLive(e, 0, VH);
     applyElementSnapshot(clone(BLANK.seed), clone(BLANK.app));
     applyPalette(NEW_PALETTE);
@@ -653,16 +656,13 @@ function mountComponentBoard() {
   // while an Element is dragged its area comes with it (not only on drop)
   G.onDrag = moving => { if ([...moving].some(k => k.startsWith('el-') || k.startsWith('vw-'))) layoutAreas(moving); };
   // what Export takes on the Element step: the last thing pressed on the board, the Element or one of its Components
-  const focusOn = what => { if (live.stepFocus !== what) { live.stepFocus = what; if (hooks.syncExportHint) hooks.syncExportHint(); } };
-  G.board.addEventListener('pointerdown', ev => {
-    if (ev.button !== 0) return;
-    if (ev.target.closest('#gallery .fvs-thumb, .fvs-board-gallery__grid .fvs-thumb')) focusOn('component');
-    else if (ev.target.closest('#board-live-element, #board-live-views, .fvs-board-element, .fvs-board-views')) focusOn('element');
-  }, true);
-  G.board.addEventListener('focusin', ev => {   // the keyboard too: Export follows what has the focus (DS review, Dec 3, 2026)
-    if (ev.target.closest('#gallery .fvs-thumb, .fvs-board-gallery__grid .fvs-thumb')) focusOn('component');
-    else if (ev.target.closest('#board-live-element, #board-live-views, .fvs-board-element, .fvs-board-views')) focusOn('element');
-  });
+  // …and the floatbar and the panel (Dec 4, 2026 — 12-shell.js syncStepFocus)
+  const focusOn = what => { if (live.stepFocus !== what) { live.stepFocus = what; if (hooks.syncStepFocus) hooks.syncStepFocus(); } };
+  // the whole area counts — a candidate, the empty note, the label (an Element with no Components yet still reaches
+  // its Rule); the Element's sheet and its Views count for the Element; an empty press keeps the last focus
+  const focusOf = t => { const sh = t.closest && t.closest('[data-sheet]'), id = sh ? sh.dataset.sheet : ''; return id === 'gallery' || id.startsWith('gl-') ? 'component' : id.startsWith('el-') || id.startsWith('vw-') ? 'element' : null; };
+  G.board.addEventListener('pointerdown', ev => { if (ev.button !== 0) return; const f = focusOf(ev.target); if (f) focusOn(f); }, true);
+  G.board.addEventListener('focusin', ev => { const f = focusOf(ev.target); if (f) focusOn(f); });   // the keyboard too
   galleryZoomTo(2);   // the candidates at 2× on the board
   // Double-click a candidate (or Enter on the selected one, 05-render-component.js) = Component Edit in its single view: the classic page — toolbar, part
   // colours, the fixed sheet — with the board hidden, the same as an Element's (Diego, Oct 11). Back to board / Esc return.
@@ -1019,6 +1019,8 @@ export function syncCeCellProps() {
   if (on && (!ceShown || pick !== ceLastPick)) ctrl('panel').scrollTop = 0;   // the section is the panel's first: a panel scrolled down hid it under the header (Diego, Oct 14)
   ceShown = on; ceLastPick = pick;
   ctrl('fb-ce-place').hidden = !on;
+  // the separator has a second writer, 12-shell.js syncStepFocus (the Element step: hidden while the Element is in focus);
+  // this one runs in Component Edit only, and leaving it hands the focus to the Components, so the two agree
   ctrl('fb-component-generate').hidden = ctrl('fb-component-generate-sep').hidden = !!(on);   // Generate doesn't apply in Edit
   ctrl('btn-component-view-guides').hidden = !(on && state.cellShape === 'square');   // the track borders exist on square cells
   ctrl('btn-component-view-tile').hidden = !(on && state.cellShape === 'square' && !state.loomGrid);   // Show as tile: square cells, as Tile

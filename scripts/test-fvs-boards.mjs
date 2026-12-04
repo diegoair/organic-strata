@@ -535,6 +535,21 @@ async function generatedPerElement(mode) {
   // an Element moved takes its area with it, at the same offset (O-124)
   const fol = await ev(() => { const G = __t.F.boards.element, e = __t.F.state.elements.find(x => x.id !== __t.F.state.activeElement), es = G.sheets['el-' + e.id], gs = G.sheets['gl-' + e.id]; const d0 = [gs.p.x - es.p.x, gs.p.y - es.p.y]; ['el-', 'vw-'].forEach(k => { const sh = G.sheets[k + e.id]; sh.p.x += 200; sh.p.y += 80; }); G.afterMove(['el-' + e.id, 'vw-' + e.id]); return { d0, d1: [gs.p.x - es.p.x, gs.p.y - es.p.y] }; });
   C('an Element moved takes its area with it', JSON.stringify(fol.d0) === JSON.stringify(fol.d1), JSON.stringify(fol));
+  // the step is contextual (Diego, Dec 4, 2026): the Element's sheet → the Element's panel block, floatbar and state
+  // line; its area (here its label) → the Components'; an empty press keeps the last; Generate brings the Components
+  await press('Digit1', '!', 49, SHIFT);   // the whole board in view
+  const st = () => ev(() => { const q = id => document.getElementById(id), shown = id => !!q(id).getClientRects().length; return { line: q('element-focus-state').textContent, el: !!document.querySelector('.tier-block[data-tier="element"].active'), comp: !!document.querySelector('.tier-block[data-tier="component"].active'), reset: shown('btn-reset-seed'), grid: shown('btn-component-view-outline'), gen: shown('btn-generate'), board: shown('btn-element-new') }; });
+  const fx = {};
+  await click(await ev(() => __t.box('#board-live-element'))); fx.a = await st();
+  await click(await ev(() => __t.box('[data-sheet="gallery"] .fvs-board-sheet__label'))); fx.b = await st();
+  await click(await ev(() => __t.empty('element'))); fx.c = await st();
+  await click(await ev(() => __t.box('#board-live-element'))); await ev(() => document.getElementById('btn-generate').click()); await new Promise(r => setTimeout(r, 800)); fx.d = await st();
+  await click(await ev(() => __t.box('#board-live-element')));
+  fx.name = await ev(() => (__t.F.state.elements.find(e => e.id === __t.F.state.activeElement) || {}).name);
+  C('the Element pressed: its panel block, its floatbar, its name on the state line', fx.a.el && !fx.a.comp && fx.a.reset && !fx.a.grid && fx.a.gen && fx.a.board && fx.a.line === fx.name, JSON.stringify(fx.a));
+  C('its area pressed: the Components\' block and floatbar, "‹name› · Generated components"', fx.b.comp && !fx.b.el && !fx.b.reset && fx.b.grid && fx.b.gen && fx.b.board && fx.b.line === fx.name + ' · Generated components', JSON.stringify(fx.b));
+  C('an empty press keeps the last focus', fx.c.comp && fx.c.line === fx.b.line, JSON.stringify(fx.c));
+  C('Generate brings the Components into focus', fx.d.comp && !fx.d.el, JSON.stringify(fx.d));
 }
 
 // The working Symbol is kept across reloads (Diego, Oct 11): grid, cells, pool, settings — not the colours (the edited
