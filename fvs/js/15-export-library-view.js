@@ -213,14 +213,16 @@ let socialJob = null;
 // one export at a time: the sizes and the popover's other export buttons wait while Social runs
 const SOCIAL_LOCK = () => [...SOCIAL_IDS, 'btn-export-png', 'btn-export-svg', 'btn-variant-export', 'btn-plates-export'].map(ctrl).filter(Boolean);
 const socialPicked = () => Object.keys(SOCIAL_SIZES).filter(k => ctrl('sz-' + k).checked);
-const socialEmptyWhy = () => (state.activeTier === 'component' ? 'Select a component first.' : state.activeTier === 'symbol' ? 'No symbol grid loaded.' : 'Nothing to export on this step yet.');
+// the Component focus of the Element step (Dec 3, 2026, one step) is the Component step's case too
+const componentFocus = () => state.activeTier === 'component' || (state.activeTier === 'element' && live.stepFocus === 'component');
+const socialEmptyWhy = () => (componentFocus() ? 'Select a component first.' : state.activeTier === 'symbol' ? 'No symbol grid loaded.' : 'Nothing to export on this step yet.');
 export function syncSocial() {
   if (socialJob) return;
   const n = socialPicked().length * 2, btn = ctrl('btn-social'), has = !!tierSVG();
   btn.disabled = !n || !has;
   btn.textContent = !n ? 'Export' : 'Export ' + n + ' files';
   ctrl('social-hint').textContent = !has ? socialEmptyWhy() : !n ? 'Tick at least one size.'
-    : 'One ZIP: a PNG and an SVG for each size, the ' + (STEP_WORD[state.activeTier] || 'piece') + ' fitted whole with Paper around it.'
+    : 'One ZIP: a PNG and an SVG for each size, the ' + (STEP_WORD[exportsComponent() ? 'component' : state.activeTier] || 'piece') + ' fitted whole with Paper around it.'
       + (printSizePanel.getMode() === 'print' ? ' Always screen pixels — Print settings don’t apply.' : '');
 }
 export function fvsSocialSource() {

@@ -241,7 +241,7 @@
     var UNSENT = cacheKey + '.unsent';
     function clearUnsent() { try { localStorage.removeItem(UNSENT); } catch (e) {} }
     function markUnsent() {
-      if (!remote || !pending || foreignCache(cacheKey)) return;
+      if (!remote || !pending || foreignCache(cacheKey)) return;   // pending stays true while an upload is in flight
       var base = lastSynced || {}, next = readCache(), d = computeDiff(next), rows = {};
       d.upserts.forEach(function (u) { rows[u.name] = u.name in base ? { v: base[u.name] } : {}; });
       d.deletes.forEach(function (n) { rows[n] = { v: base[n] }; });
@@ -595,6 +595,23 @@
       flushTimer = setTimeout(flush, FLUSH_MS);
     }
 
+    // ── unsent seeds across a page change (Dec 4, 2026, pre-launch review — as the preset stores' '<key>.unsent') ──
+    // pull() already keeps a seed the account lacks; what a page change lost was an EDIT to a seed the account has, a
+    // delete, or a change to the sets (the account's copy won). On pagehide a write still waiting (or in flight) names
+    // those seed ids and the sets here; the next pull() takes the local copy for them and uploads it.
+    var UNSENT = CACHE + '.unsent';
+    function clearUnsent() { try { localStorage.removeItem(UNSENT); } catch (e) {} }
+    leavers.push(function () {
+      if (!remote || !(pending || flushing) || foreignCache(CACHE)) return;
+      var lib = read(), base = lastSeeds || {}, now = {}, ids = [];
+      (lib.forms || []).forEach(function (f) { if (f && f.id) now[f.id] = JSON.stringify(f); });
+      Object.keys(now).forEach(function (id) { if (id in base && now[id] !== base[id]) ids.push(id); });
+      Object.keys(base).forEach(function (id) { if (!(id in now)) ids.push(id); });
+      var sets = JSON.stringify({ sets: lib.sets || [] }) !== lastMeta;
+      if (!ids.length && !sets) return;
+      try { localStorage.setItem(UNSENT, JSON.stringify({ uid: auth && auth.userIdSync(), ids: ids, sets: sets })); } catch (e) {}
+    });
+
     var api = {
       read: read,
       write: function (lib) {
@@ -658,7 +675,17 @@
           });
 
           var forms = serverForms.concat(localOnly);
-          var rawSets = (meta && Array.isArray(meta.sets) && meta.sets.length) ? meta.sets
+          var unsent = null;
+          try { unsent = JSON.parse(localStorage.getItem(UNSENT) || 'null'); } catch (e) {}
+          if (unsent && unsent.uid !== uid) unsent = null;
+          if (unsent && Array.isArray(unsent.ids) && unsent.ids.length) {   // this browser's last edits win for the seeds it named
+            var mine = {}; (local.forms || []).forEach(function (f) { if (f && f.id) mine[f.id] = f; });
+            var named = {}; unsent.ids.forEach(function (id) { named[id] = 1; });
+            forms = forms.filter(function (f) { return !(f && named[f.id]) || mine[f.id]; })   // deleted here: stays deleted
+              .map(function (f) { return f && named[f.id] && mine[f.id] ? mine[f.id] : f; });
+          }
+          var rawSets = unsent && unsent.sets && local.sets ? local.sets
+                      : (meta && Array.isArray(meta.sets) && meta.sets.length) ? meta.sets
                       : (local.sets && local.sets.length ? local.sets : []);
           var seenSet = {}, sets = [];
           rawSets.forEach(function (s) {
@@ -672,9 +699,10 @@
 
           writeCache(lib, true);
           // push local-only seeds (+ the meta row if it's missing / stale)
-          if (localOnly.length || lastMeta !== JSON.stringify({ sets: sets }) || pending) {
+          if (localOnly.length || lastMeta !== JSON.stringify({ sets: sets }) || pending || unsent) {
             queueFlush();
           }
+          clearUnsent();   // the local copy is in the cache now; the flush just queued uploads it
           fire(lib);
           return lib;
         }).catch(function () { return read(); });

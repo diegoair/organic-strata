@@ -185,9 +185,35 @@ export async function projectFile(id) {
 }
 // A file → always a new Project (Diego, Nov 26, 2026: nothing is overwritten). A library entry missing here is added; one
 // whose name is taken by a different entry comes in as "‹name› (imported)" and the boards are pointed at it.
-export function importProjectFile(file) {
-  if (!file || file.tool !== FILE_TOOL || !file.boards) return null;
-  const boards = JSON.parse(JSON.stringify(file.boards)), map = { component: {}, element: {} };
+// A file comes from anyone (Dec 4, 2026, pre-launch review): its shape is checked and every colour in it cleaned before
+// any of it is stored — a colour is written into fill="…" and the boards are drawn with innerHTML. A key that names a
+// colour (color, colors, paperColor, ownPaper, layerInks, sectionColor, hex, fill, stroke …) keeps only real colours;
+// '__proto__' / 'constructor' / 'prototype' keys are dropped.
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const COLOR_KEY = /(colou?rs?|paper|inks?|hex|fill|stroke)$/i;
+const SAFE_COLOR = /^(#[0-9a-f]{3,8}|none|[a-z]+|var\(--[a-z0-9-]+\)|(rgb|hsl)a?\([0-9.,%\s]+\))$/i;   // = engine/07-library.js
+const BAD_KEY = new Set(['__proto__', 'constructor', 'prototype']);
+function cleanFileValue(v, colour) {
+  if (typeof v === 'string') return colour && !SAFE_COLOR.test(v.trim()) ? '#000000' : v;
+  if (Array.isArray(v)) return v.map(x => cleanFileValue(x, colour));
+  if (!v || typeof v !== 'object') return v;
+  const out = {};
+  Object.keys(v).forEach(k => { if (!BAD_KEY.has(k)) out[k] = cleanFileValue(v[k], colour || COLOR_KEY.test(k)); });
+  return out;
+}
+export function cleanProjectFile(file) {
+  if (!isObj(file) || file.tool !== FILE_TOOL || !isObj(file.boards)) return null;
+  const boards = cleanFileValue(file.boards, false);
+  if (BOARD_STORES.some(k => k in boards && !isObj(boards[k]))) return null;   // a board is a record of rows
+  const lib = isObj(file.library) ? cleanFileValue(file.library, false) : {};
+  const library = { component: isObj(lib.component) ? lib.component : {}, element: isObj(lib.element) ? lib.element : {} };
+  if ([library.component, library.element].some(all => Object.values(all).some(e => !isObj(e)))) return null;   // an entry is a record
+  return { ...file, name: typeof file.name === 'string' ? file.name.slice(0, 200) : 'Project', boards, library };
+}
+export function importProjectFile(raw) {
+  const file = cleanProjectFile(raw);
+  if (!file) return null;
+  const boards = file.boards, map = { component: {}, element: {} };
   Object.entries(LIBS).forEach(([kind, tool]) => {
     const st = Organica.store(tool), all = st.read(), incoming = (file.library && file.library[kind]) || {};
     let changed = false;

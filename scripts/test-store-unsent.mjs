@@ -23,7 +23,7 @@ function fakeSb(w) {
     from() {
       return {
         select() { return { eq: () => Promise.resolve({ data: Object.entries(w.account).map(([name, data]) => ({ name, data })), error: null }) }; },
-        upsert(rows) { rows.forEach(r => { w.account[r.name] = r.data; }); return Promise.resolve({ error: null }); },
+        upsert(rows) { if (w.hang) return new Promise(() => {}); rows.forEach(r => { w.account[r.name] = r.data; }); return Promise.resolve({ error: null }); },
         delete() { return { eq: () => ({ in: (_c, names) => { names.forEach(k => delete w.account[k]); return Promise.resolve({ error: null }); } }) }; },
       };
     },
@@ -115,6 +115,22 @@ const UNSENT = 'organica.fvs-projects.presets.unsent';
   w.account.pB = { name: 'Diego Test (renamed elsewhere)' };
   const idx = await page(w).store.pull();
   ck('an untouched row takes the account copy', idx.pB.name === 'Diego Test (renamed elsewhere)' && idx.pNEW.name === 'Poppy', idx);
+}
+// 7 — the upload already started when the page went (pre-launch review, Dec 4, 2026): the browser aborts that request;
+// `pending` stays true until the upload answers, so the row is marked and the next page keeps and uploads it
+{
+  const w = world({ pA: { name: 'Project 1' } });
+  const p1 = page(w); await p1.store.pull();
+  w.hang = true;   // the upload never answers
+  const all = p1.store.read(); all.pNEW = { name: 'Poppy' }; p1.store.write(all);
+  await p1.runTimers();   // the flush starts and stays in flight
+  p1.leave();
+  ck('an upload in flight writes the unsent marker', w.ls.has(UNSENT), [...w.ls.keys()]);
+  w.hang = false;
+  const p2 = page(w); const idx = await p2.store.pull();
+  ck('…the next page keeps the row', idx.pNEW && idx.pNEW.name === 'Poppy', idx);
+  await p2.runTimers();
+  ck('…and uploads it', w.account.pNEW && w.account.pNEW.name === 'Poppy', w.account);
 }
 
 console.log(bad ? `store unsent: FAIL — ${bad} of ${n}` : `store unsent: PASS — ${n} checks`);

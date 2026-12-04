@@ -119,6 +119,7 @@ async function saveFile(id) {
 }
 async function openFile(file) {
   let data = null;
+  if (file.size > 50 * 1024 * 1024) { Organica.notice('That file is too large to open', { kind: 'error' }); return; }   // a .fvs is JSON: 50 MB is far past any real Project
   try { data = JSON.parse(await file.text()); } catch (e) { Organica.notice('That file could not be opened', { kind: 'error' }); return; }
   await Promise.all(['fvs', 'fvs-element'].map(t => Organica.store(t).pull().catch(() => {})));   // the library first: a name taken is seen
   const id = importProjectFile(data);

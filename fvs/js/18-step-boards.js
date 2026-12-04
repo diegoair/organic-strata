@@ -233,7 +233,7 @@ function mountElementBoard() {
   const drawn = e => withPalette(e.palette, () => withAppearance(e.app, () => buildSeedPreviewSVG(e.seed, 0, false, false, 400, { outline: true })));
   // each Element has its Views above it: the active one's is FVS's live strip, the others are drawn from their snapshot —
   // a click on one edits that Element at that view
-  const viewsOf = e => `<div class="fvs-seed-preview-wrap"><div class="fvs-seed-preview">${seedPreviewStates().map(([r, fh, fv, label], i) => `<div class="fvs-seed-tile" role="button" tabindex="0" data-view="${i}" aria-label="Show ${e.name} at ${label}"><div class="fvs-seed-tile__box">${withPalette(e.palette, () => withAppearance(e.app, () => buildSeedPreviewSVG(e.seed, r, fh, fv, 48, { outline: true })))}</div><span class="fvs-seed-tile__label">${label}</span></div>`).join('')}</div></div>`;
+  const viewsOf = e => `<div class="fvs-seed-preview-wrap"><div class="fvs-seed-preview">${seedPreviewStates().map(([r, fh, fv, label], i) => `<div class="fvs-seed-tile" role="button" tabindex="0" data-view="${i}" aria-label="Show ${escAttr(e.name)} at ${label}"><div class="fvs-seed-tile__box">${withPalette(e.palette, () => withAppearance(e.app, () => buildSeedPreviewSVG(e.seed, r, fh, fv, 48, { outline: true })))}</div><span class="fvs-seed-tile__label">${label}</span></div>`).join('')}</div></div>`;
   // The name sits above the Views (Diego, Oct 11): made by itself — the saved Element's name when this Element is in the
   // library, else an organic name of its own (Dec 4, 2026; its shape's before) — until it is renamed by hand (double-click
   // the name); an empty name goes back to the made one.
@@ -257,6 +257,9 @@ function mountElementBoard() {
   // a library name made by itself (the shape or rule, then the time it was saved — 04-appearance.js, 07-library.js): it
   // names nothing a section could be found by, so a section shows its organic name instead
   const autoName = nm => /\d{1,2}[:.]\d{2}[:.]\d{2}(\s?[AP]M)?$/i.test(String(nm || ''));
+  // A name the user typed is never replaced (Dec 4, 2026, pre-launch review: "Poster 04.12.26" read as a made time). A
+  // custom name is still a made one only in the colon form toLocaleTimeString writes ("Stack 09:22:57", older Elements).
+  const madeTimeName = nm => /\d{1,2}:\d{2}:\d{2}(\s?[AP]M)?$/i.test(String(nm || ''));
   const shapeName = sd => { const nm = t => (SEED_ICONS[t] || {}).name || t; return sd.type === 'stack' ? (sd.parts ? nm(sd.parts.source.type) + ' · parts' : 'Stack') : nm(sd.type); };
   const madeName = () => { const t = orientedElementTile(0, false, false), saved = t && savedElementBySig(tileSig(t)); return (saved && !autoName(saved) ? saved : '') || organicName(active()); };
   const nameLabel = id => B.sheets[viewsId(id)] && B.sheets[viewsId(id)].label;
@@ -477,7 +480,7 @@ function mountElementBoard() {
     Object.assign(B.pos, kept);
     state.elements = list.items.map(e => ({ ...e, name: e.name || organicName(e.id) }));
     // made names of before (the prototype's numbered ones, a shape's) become organic ones; a saved Element's name stays
-    state.elements.forEach(e => { if ((!e.custom && (/^Element \d+$/.test(e.name) || e.name === shapeName(e.seed))) || autoName(e.name)) { e.name = organicName(e.id); e.custom = false; } });
+    state.elements.forEach(e => { if ((!e.custom && (/^Element \d+$/.test(e.name) || e.name === shapeName(e.seed))) || (e.custom ? madeTimeName(e.name) : autoName(e.name))) { e.name = organicName(e.id); e.custom = false; } });
     state.activeElement = state.elements.some(e => e.id === list.active) ? list.active : state.elements[0].id;
     const cur = find(active());
     applyElementSnapshot(cur.seed, cur.app);
@@ -597,7 +600,7 @@ function mountElementBoard() {
     if (state.componentEditMode) exitComponentEditMode();   // another one was open: its edit is left first
     exitSingle(); add(); fill();
     const e = find(active());
-    if (e) { if (autoName(name)) { e.name = organicName(e.id); e.custom = false; } else { e.name = name; e.custom = true; } }   // a made library name: the organic one
+    if (e) { if (madeTimeName(name)) { e.name = organicName(e.id); e.custom = false; } else { e.name = name; e.custom = true; } }   // a made library name: the organic one
     elementSaveNow(); relabel(); rebase(); later();
     if (open === 'component') { if (state.selectedId != null) enterComponentEditMode(state.selectedId); }
     else enterSingle();

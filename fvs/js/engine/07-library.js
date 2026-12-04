@@ -51,8 +51,13 @@ export function fillPaper(ctx, color, x, y, w, h) {
   ctx.fillStyle = color;
   ctx.fillRect(x, y, w, h);
 }
+// A colour is written into SVG attributes (fill="…") and the board is drawn with innerHTML, so a value that is not a
+// colour (a .fvs file can carry any string) must never pass through: anything outside hex / none / var(--x) / rgb() /
+// hsl() / a plain keyword becomes black (Dec 4, 2026, pre-launch review — it was an XSS path).
+export const SAFE_COLOR = /^(#[0-9a-f]{3,8}|none|[a-z]+|var\(--[a-z0-9-]+\)|(rgb|hsl)a?\([0-9.,%\s]+\))$/;
 export const hexKey = c => {
   c = String(c == null ? '' : c).trim().toLowerCase();
+  if (c && !SAFE_COLOR.test(c)) return '#000000';   // '' stays '' (callers fall back on it)
   return /^#[0-9a-f]{3}$/.test(c) ? '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3] : c;
 };
 // Auto-generated entries ("Tile · <id>", written by tileSelectedInGrid and the
