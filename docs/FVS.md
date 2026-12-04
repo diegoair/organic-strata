@@ -1752,7 +1752,8 @@ not be reached. The Library view's **Copy link** (`link` icon, Elements · Compo
   width (`#canvas-wrap`'s left padding up to the panel's right edge + `--space-5`, `syncRailSpace`),
   so the Component gallery and the Symbol sheet move right and re-centre instead of sitting under
   it; closing gives the space back.
-- **Groups** — **Elements and Components** (the label since Dec 4, 2026, O-120 — *Elements* Dec 3; since Dec 3, 2026
+- **Groups** — **Elements and Components** (no visible heading in the rail since Dec 4, 2026 — Diego: the group is the
+  first one, its name is only its accessible name, `role=group`; the Library view's filter keeps the words. The label since Dec 4, 2026, O-120 — *Elements* Dec 3; since Dec 3, 2026
   the saved Elements **and** Components together: the Elements first, then the Components, each newest first — mixed
   by date until Dec 4; a
   Component's tile shows its grid as a small badge, *4 × 2*, `.fvs-tile-badge`, hidden from assistive tech — the tile's
@@ -1767,6 +1768,12 @@ not be reached. The Library view's **Copy link** (`link` icon, Elements · Compo
     **dragged** onto a cell (a drop on a selected cell fills the whole selection);
   - on the other steps, a Component tile loads it on the Element step (the Component step until Dec 3, 2026), and an
     Element tile becomes the Paper tile (*Paper Pattern = Element*).
+  - **a double-click on an Element or Component tile opens its edit** (Diego, Dec 4, 2026), on any step: it comes in
+    as a **new Element on the board** — the Elements already there are left as they are, named as the saved one — and
+    an Element opens in its single view, a Component in Component Edit (the new Element carrying it as its one
+    candidate). The Library view's *Open* does the same. Until Dec 4 the double-click loaded the saved item over the
+    edited Element and stayed on the board. Code: `openSavedElement` / `openSavedComponent`
+    (`15-export-library-view.js`) → `hooks.boardOpenFromLibrary` (`18-step-boards.js`).
   - **a saved Symbol goes into cells — in Compose only** (Diego, Oct 8, 2026; the same day: “in symbol the user don't drag a symbol” — in the Symbol step a Symbol tile does not drag, a click loads it): **drag** a Symbol
     tile onto a cell. Its 4 central cells (the centre cell for an odd side) start at that cell — the anchor is
     the dropped-on cell — every other cell keeps its place relative to them, and what falls outside the
@@ -2285,7 +2292,11 @@ black on white until then, O-68 a, b); an
   Element and still follows it** (O-124, Diego, Dec 4, 2026): `repPos` on the Element's row is `{dx, dy}`, the area's
   offset from the Element's sheet in Element-board units; an older absolute `{x, y}` (Dec 3) is read once as that offset
   (`layoutAreas`); the old Component board's `galPos` is left in place, unread.
-- **The link line** (O-124, Dec 4, 2026 — Diego: a thin thread that shows how they are linked): one line from each
+- **The link line** (O-124, Dec 4, 2026 — Diego: a thin thread that shows how they are linked; the same day, *come
+  quelli che ci sono in figure*: drawn as the Figure's wires — a **content-typed** wire, `.nc-wire.nc-wire--content`
+  (`--port-content`), and a **port dot** at each end, `span.nc-port__dot[data-type=content]` in a
+  `div.fvs-board-links` appended over the sheets, no pointer events; a temporary look, to be redone. What follows
+  was the first, untyped line): one line from each
   Element to its Components area — the node board's wire (`Organica.nodeCanvas.wirePath`, `.nc-wire` in one
   `svg.nc-wires.fvs-board-links`, `aria-hidden`, prepended in the board so it sits **under** every sheet and ring, never
   picked: `pointer-events: none`). Untyped: `--mid`, 1.5 px on screen at any zoom, `--ink` and 1 px heavier when either

@@ -632,16 +632,19 @@ export function openSavedElement(name) {
   const e = ELEMENT_LIB.read()[name];
   if (!e || !e.seed) { railNotice('This Element was saved without its settings — it can be placed, not edited'); return; }
   setTier('element');
-  applyElementSnapshot(e.seed, e.appearance || null);
-  if (e.colors && e.colors.length) { state.colors = e.colors.map(hexKey); state.inkShades = e.inkShades ? JSON.parse(JSON.stringify(e.inkShades)) : {}; buildPalette(); }   // its Shading too (Dec 2, 2026)
-  setPaperUI(e.paperColor || '#ffffff');
-  onAppearanceChange(); renderGallery(); renderSeedPreview();
+  // a new Element on the board, its single view open (Dec 4, 2026 — 18-step-boards.js openFromLibrary)
+  hooks.boardOpenFromLibrary(name, () => {
+    applyElementSnapshot(e.seed, e.appearance || null);
+    if (e.colors && e.colors.length) { state.colors = e.colors.map(hexKey); state.inkShades = e.inkShades ? JSON.parse(JSON.stringify(e.inkShades)) : {}; buildPalette(); }   // its Shading too (Dec 2, 2026)
+    setPaperUI(e.paperColor || '#ffffff');
+    onAppearanceChange(); renderGallery(); renderSeedPreview();
+  }, 'element');
 }
 export function openSavedComponent(name) {
   const e = LIBRARY.read()[name];
   if (!e) return;
   setTier('component');
-  applyLibraryEntryToUI(e);
+  hooks.boardOpenFromLibrary(name, () => applyLibraryEntryToUI(e), 'component');   // a new Element carrying it, in Component Edit (Dec 4, 2026)
 }
 railPanel.addEventListener('click', e => {
   const tile = e.target.closest('.fvs-rail__tile');

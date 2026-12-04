@@ -24,7 +24,10 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   // something else open: another palette, a different Shading on the same hex, no clip
   F.state.colors = ['#000000', B]; F.state.inkShades = { [B]: JSON.parse(JSON.stringify(other)) }; F.buildPalette();
   clip.checked = false; clip.dispatchEvent(new Event('change', { bubbles: true })); await w(100);
+  const n0 = F.state.elements.length;
   F.openSavedComponent(CN); await w(600);
+  // it opens as a new Element on the board, in Component Edit (Diego, Dec 4, 2026: double-click opens its edit)
+  check('a Component opens as a new Element, in Component Edit', F.state.elements.length === n0 + 1 && F.state.componentEditMode === true, F.state.elements.length + ' ' + F.state.componentEditMode);
   const got = (F.state.inkShades || {})[B];
   check('opened: its own Shading, not the one open before', got && got.type === 'linear' && got.angle === 180, JSON.stringify(got));
   check('opened: Clip to cell on, the switch and the view button too', F.state.componentClip === true && clip.checked && q('btn-component-view-clip').getAttribute('aria-pressed') === 'true', F.state.componentClip + ' ' + clip.checked);
@@ -39,7 +42,9 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   F.state.colors = [A, B]; F.state.inkShades = { [B]: JSON.parse(JSON.stringify(shade)) }; F.buildPalette(); await w(80);
   const EN = F.saveElementVariant(0, false, false, '0°', 'Reopen el ' + stamp);
   F.state.colors = ['#000000']; F.state.inkShades = {}; F.buildPalette();
+  const n1 = F.state.elements.length;
   F.openSavedElement(EN); await w(500);
+  check('an Element opens as a new Element, in its single view', F.state.elements.length === n1 + 1 && F.boards.element.single === true && F.state.elements.find(e => e.id === F.state.activeElement).name === EN, F.state.elements.length + ' ' + F.boards.element.single);
   const ge = (F.state.inkShades || {})[B];
   check('an Element opens with its Shading', ge && ge.type === 'linear', JSON.stringify(ge));
   // clean up

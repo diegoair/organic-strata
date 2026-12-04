@@ -528,9 +528,10 @@ async function generatedPerElement(mode) {
   // each area sits to the right of its own Element (Dec 3, 2026: the Components are drawn beside the Element they repeat)
   const side = await ev(() => __t.F.state.elements.map(e => { const a = document.querySelector(`[data-sheet="${e.id === __t.F.state.activeElement ? 'gallery' : 'gl-' + e.id}"]`), el = document.querySelector(`[data-sheet="el-${e.id}"]`); return !!a && !!el && a.getBoundingClientRect().left > el.getBoundingClientRect().right; }));
   C('each area sits beside its Element', side.length === 3 && side.every(Boolean), JSON.stringify(side));
-  // and a line links each Element to its area (O-124, Dec 4, 2026): one wire per area, untyped, under the sheets
-  const wires = await ev(() => { const s = document.querySelector('.fvs-board-links'); return { n: s ? s.querySelectorAll('path.nc-wire').length : 0, first: !!s && s === s.parentElement.firstElementChild, pe: s ? getComputedStyle(s).pointerEvents : '' }; });
-  C('a line links each Element to its Components', wires.n === 3 && wires.first && wires.pe === 'none', JSON.stringify(wires));
+  // and a wire links each Element to its area (O-124, Dec 4, 2026), drawn as the Figure's: content-typed, under the
+  // sheets, a port dot at each end over them, none of it interactive
+  const wires = await ev(() => { const s = document.querySelector('svg.fvs-board-links'), d = document.querySelector('div.fvs-board-links'); return { n: s ? s.querySelectorAll('path.nc-wire.nc-wire--content').length : 0, first: !!s && s === s.parentElement.firstElementChild, pe: s ? getComputedStyle(s).pointerEvents : '', dots: d ? d.querySelectorAll('.nc-port__dot[data-type="content"]').length : 0, last: !!d && d === d.parentElement.lastElementChild, dpe: d && d.firstElementChild ? getComputedStyle(d.firstElementChild).pointerEvents : '' }; });
+  C('a wire links each Element to its Components, a port dot at each end', wires.n === 3 && wires.first && wires.pe === 'none' && wires.dots === 6 && wires.last && wires.dpe === 'none', JSON.stringify(wires));
   // an Element moved takes its area with it, at the same offset (O-124)
   const fol = await ev(() => { const G = __t.F.boards.element, e = __t.F.state.elements.find(x => x.id !== __t.F.state.activeElement), es = G.sheets['el-' + e.id], gs = G.sheets['gl-' + e.id]; const d0 = [gs.p.x - es.p.x, gs.p.y - es.p.y]; ['el-', 'vw-'].forEach(k => { const sh = G.sheets[k + e.id]; sh.p.x += 200; sh.p.y += 80; }); G.afterMove(['el-' + e.id, 'vw-' + e.id]); return { d0, d1: [gs.p.x - es.p.x, gs.p.y - es.p.y] }; });
   C('an Element moved takes its area with it', JSON.stringify(fol.d0) === JSON.stringify(fol.d1), JSON.stringify(fol));

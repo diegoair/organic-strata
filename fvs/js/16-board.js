@@ -179,6 +179,9 @@ export function drawRings(B) {
 // --mid, 1.5px on screen at any zoom, --ink when either end is selected), under the sheets, never picked. Not B.links:
 // those move and select together. Redrawn wherever the rings are (a drag frame, the arrows, a selection, a layout).
 const SVGNS = 'http://www.w3.org/2000/svg';
+// The Element → Components link, drawn as the Figure's wires (Diego, Dec 4, 2026: "come quelli che ci sono in figure"):
+// a content-typed wire (.nc-wire--content) between two port dots (.nc-port__dot[data-type=content]) on the sheets' edges.
+// Not interactive: the dots are spans with no pointer events, the SVG is aria-hidden.
 function drawConnectors(B) {
   const list = (B.connectors || []).filter(([a, b]) => B.sheets[a] && B.sheets[b] && B.sheets[a].el.offsetParent && B.sheets[b].el.offsetParent);
   if (!B.linkSvg) {
@@ -186,9 +189,18 @@ function drawConnectors(B) {
     B.linkSvg = document.createElementNS(SVGNS, 'svg');
     B.linkSvg.setAttribute('class', 'nc-wires fvs-board-links'); B.linkSvg.setAttribute('aria-hidden', 'true');
     B.board.prepend(B.linkSvg);
+    B.linkDots = document.createElement('div');
+    B.linkDots.className = 'fvs-board-links'; B.linkDots.setAttribute('aria-hidden', 'true');
   }
-  const svg = B.linkSvg, INSET = 16;   // board units (--space-4 at 1×): the wire meets the area inside its corners
+  if (B.board.lastElementChild !== B.linkDots) B.board.append(B.linkDots);   // over the sheets, as a port sits on its card's edge
+  const svg = B.linkSvg, dots = B.linkDots, INSET = 16;   // board units (--space-4 at 1×): the wire meets the area inside its corners
   while (svg.childNodes.length > list.length) svg.lastChild.remove();
+  while (dots.childNodes.length > list.length * 2) dots.lastChild.remove();
+  const dot = (i, x, y) => {
+    let d = dots.childNodes[i];
+    if (!d) { d = document.createElement('span'); d.className = 'nc-port__dot'; d.dataset.type = 'content'; d.style.position = 'absolute'; d.style.pointerEvents = 'none'; dots.append(d); }
+    d.style.left = `calc(${x}px - var(--port-d) / 2)`; d.style.top = `calc(${y}px - var(--port-d) / 2)`;
+  };
   list.forEach(([a, b], i) => {
     const A = B.sheets[a], Z = B.sheets[b];
     const ax = A.p.x, aw = A.el.offsetWidth, ay = A.p.y + A.el.offsetHeight / 2;
@@ -197,9 +209,10 @@ function drawConnectors(B) {
     const right = zx >= ax + aw / 2;   // the area dragged to the Element's left: the nearest sides
     const x1 = right ? ax + aw : ax, x2 = right ? zx : zx + zw;
     let path = svg.childNodes[i];
-    if (!path) { path = document.createElementNS(SVGNS, 'path'); path.setAttribute('class', 'nc-wire'); svg.append(path); }
+    if (!path) { path = document.createElementNS(SVGNS, 'path'); path.setAttribute('class', 'nc-wire nc-wire--content'); svg.append(path); }
     path.setAttribute('d', right ? Organica.nodeCanvas.wirePath(x1, ay, x2, y2) : Organica.nodeCanvas.wirePath(x2, y2, x1, ay));
     path.classList.toggle('is-selected', B.selected.has(a) || B.selected.has(b));
+    dot(i * 2, x1, ay); dot(i * 2 + 1, x2, y2);
   });
 }
 // the label keeps its size on screen (scale(1/zoom) when zoomed out): its height in board units is the drawn one
