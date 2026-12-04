@@ -569,13 +569,18 @@ Component and Symbol each sit on `.nc-stage` > `.nc-board` with `Organica.create
 for a rename) and selected with `.nc-marquee` — the board's stage, pan / zoom cursors
 (`.nc-stage--pan`, `--dragging`, `--far`) and section label, **not** `mount()` or cards.
 The FVS-only part (sheets, rings, the single view) is `.fvs-board-*` in `fvs/fvs.css`.
-**Wires without a model** (Dec 4, 2026 — ledger O-124): the Element board links each Element to
-its Components area with the node board's wire — `NC.wirePath(x1, y1, x2, y2)` (the exported
-path builder, its **second consumer** after `mount()` itself) drawn as an untyped `path.nc-wire`
-in one `svg.nc-wires` (`.fvs-board-links`, `aria-hidden`, first child of the board so it sits under
-every sheet; no `.nc-wire-hit`, never picked) — `--mid`, `--wire-w` at any zoom, `.is-selected`
-(`--ink`) when either end is selected (`fvs/js/16-board.js` `drawConnectors`). A wire that only
-shows a link takes no `--port-*` type and no `.nc-wire--*` modifier.
+**A filled section** (Dec 4, 2026 — ledger §2, FigJam's sections): `.nc-frame.nc-frame--filled` —
+a solid 1px edge in `--section-c` and a tint of it on the board (`color-mix` 10 % light, 14 % dark, over
+`--canvas-bg`); its colour by key on any ancestor or itself, `[data-section-colour="red|orange|yellow|green|blue|violet"]`
+→ `--section-<key>` (`shared/tokens.css`); no attribute = grey = `--mid`. Its name is a
+`.nc-frame__label.nc-frame__label--tab`: a tab in the section's colour, text `--paper`, top corners rounded
+(`--radius-sm`), sitting on the frame's edge (the consumer places it). First consumer: the FVS Element board — one
+section per Element, drawn under its sheets, never picked (`fvs/js/18-step-boards.js` `drawSections`; the tab is the
+Views sheet's label, placed by `fvs/fvs.css`). The same day's Element → Components **wire** (`NC.wirePath` from
+`fvs/js/16-board.js` `drawConnectors`, `.fvs-board-links`) was removed with it: `wirePath` is again used by `mount()`
+only. A board's own extras redraw through **`B.onRings`**, called by `drawRings`; sheets that move with another without
+being selected are **`B.carry[id] = [ids]`** (drag and arrow nudge, `fvs/js/16-board.js`) — not `B.links`, which select
+together.
 
 ### `Organica.createZoomPan` — three opt-ins for a node board (Oct 2026)
 

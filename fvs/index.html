@@ -65,6 +65,18 @@
       <button class="org-floatbar__btn" id="btn-board-clear-element" aria-label="Clear board — hold to confirm" data-hold="Clear board — click again to confirm">
         <svg class="ico" data-icon="eraser" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 13.5 2.7 10a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.4 0l3.2 3.2a1 1 0 0 1 0 1.4L8.5 13.5"/><path d="M6.5 13.5h7"/></svg>
       </button>
+      <!-- Tidy up (Dec 4, 2026 — FigJam's): the sections in a grid, then the whole board in view -->
+      <button class="org-floatbar__btn" id="btn-element-tidy" aria-label="Tidy up" data-icon-slot></button>
+    </span>
+    <span class="org-floatbar__sep" aria-hidden="true"></span>
+    <!-- Section (Dec 4, 2026): the edited Element's section — its colour (a dot in it; the flyout's seven chips) and
+         Hide contents (its Components folded: "‹n› components hidden") -->
+    <span class="org-floatbar__group" role="group" aria-label="Section">
+      <div class="org-popover-wrap">
+        <button class="org-floatbar__btn" id="btn-section-colour" aria-label="Section colour: Grey"><span class="fvs-section-dot" aria-hidden="true"></span></button>
+        <div class="fvs-flyout" id="section-colour-popover"></div>
+      </div>
+      <button class="org-floatbar__btn" id="btn-section-fold" aria-pressed="false" aria-label="Hide contents" data-icon-slot></button>
     </span>
     <span class="org-floatbar__sep" aria-hidden="true"></span>
   </div>

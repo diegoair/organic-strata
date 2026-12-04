@@ -5,8 +5,8 @@
    when selected (single or many), the shared focus ring for keyboard focus. Wires carry
    their source type's colour (--port-*), 1.5px at any zoom. Load AFTER shell.css (or the tool's own skeleton).
    Also the stage of FVS's Element / Component / Symbol step boards (Oct 11, 2026): .nc-stage, .nc-board, .nc-frame__label,
-   .nc-marquee and the pan / drag cursors — no cards; .nc-wires / .nc-wire for the Element → Components link (Dec 4, 2026,
-   fvs/js/16-board.js drawConnectors, untyped: --mid, --ink selected); their sheets are .fvs-board-* in fvs/fvs.css.
+   .nc-marquee and the pan / drag cursors — no cards; .nc-frame.nc-frame--filled for the Element board's sections (Dec 4,
+   2026, fvs/js/18-step-boards.js drawSections); their sheets are .fvs-board-* in fvs/fvs.css.
    ───────────────────────────────────────────────────────────── */
 .nc-stage {
   --node-w: 14rem;            /* a card's default width — component-local */
@@ -142,12 +142,26 @@
 .nc-frames { position: absolute; left: 0; top: 0; pointer-events: none; }   /* above the cards: border + label only */
 .nc-frame { position: absolute; left: 0; top: 0; border: 1px dashed var(--border-strong); border-radius: var(--radius-md); }
 .nc-frame.is-selected { border-style: solid; border-color: var(--ink); }
+/* A filled section (Dec 4, 2026 — the FVS Element board's sections, FigJam's; the Figure graph's may take it later): a
+   solid edge in its colour, a 10% tint of it on the board (14% in dark), the label as a tab in that colour on the edge.
+   Its colour by key on [data-section-colour] (grey · red · orange · yellow · green · blue · violet; grey = --mid). */
+.nc-frame--filled { --section-c: var(--mid); --section-tint: 10%; border: 1px solid var(--section-c); background: color-mix(in srgb, var(--section-c) var(--section-tint), var(--canvas-bg, var(--paper))); }
+[data-theme="dark"] .nc-frame--filled { --section-tint: 14%; }
+.nc-frame--filled.is-selected { outline: calc(2px / var(--nc-zoom, 1)) solid var(--ink); }
+[data-section-colour="red"] { --section-c: var(--section-red); }
+[data-section-colour="orange"] { --section-c: var(--section-orange); }
+[data-section-colour="yellow"] { --section-c: var(--section-yellow); }
+[data-section-colour="green"] { --section-c: var(--section-green); }
+[data-section-colour="blue"] { --section-c: var(--section-blue); }
+[data-section-colour="violet"] { --section-c: var(--section-violet); }
 .nc-frame__label, .nc-frame__input { position: absolute; left: 0; bottom: 100%; margin-bottom: var(--space-1); transform-origin: 0 100%; transform: scale(max(1, calc(1 / var(--nc-zoom, 1))));
   font-family: var(--font-display); font-size: var(--t-section-size); font-weight: var(--w-medium); color: var(--ink); white-space: nowrap;
   max-width: calc(var(--frame-w, 20rem) * min(1, var(--nc-zoom, 1))); overflow: hidden; text-overflow: ellipsis; user-select: none; pointer-events: auto; }
 .nc-frame__label { padding: var(--space-1) var(--space-2); background: none; border: 0; border-radius: var(--radius-sm); cursor: grab; }
 @media (hover: hover) { .nc-frame__label:hover { background: var(--panel); } }
 .nc-frame__label:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* a filled section's name: a tab in its colour on the frame's edge (after the label's own rules: hover / selection keep it) */
+.nc-frame__label.nc-frame__label--tab, .nc-frame__label.nc-frame__label--tab:hover { margin-bottom: 0; border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: var(--section-c, var(--mid)); color: var(--paper); }
 .nc-frame__input { padding: var(--space-1) var(--space-2); }
 .nc-frame__grip { position: absolute; right: 0; bottom: 0; width: var(--hit-min); height: var(--hit-min); cursor: nwse-resize; pointer-events: auto; }
 

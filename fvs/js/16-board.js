@@ -131,6 +131,7 @@ function dragSheet(B, s, lab, e) {
   selectSheets(B, add ? (B.selected.has(id) ? [...B.selected].filter(k => k !== id) : [...B.selected, id]) : (B.selected.has(id) ? [...B.selected] : [id]));
   const moving = new Set(B.selected);
   [...moving].forEach(k => (B.links[k] || []).forEach(l => moving.add(l)));
+  [...moving].forEach(k => ((B.carry && B.carry[k]) || []).forEach(l => moving.add(l)));   // carried along, not selected (an Element's section, 18-step-boards)
   const sx = e.clientX, sy = e.clientY, starts = [...moving].filter(k => B.sheets[k]).map(k => [B.sheets[k], { ...B.sheets[k].p }]);
   let moved = false;
   lab.setPointerCapture(e.pointerId);
@@ -139,7 +140,6 @@ function dragSheet(B, s, lab, e) {
     if (!moved && Math.hypot(dx, dy) * B.zp.zoom < 3) return;
     moved = true; B.stage.classList.add('nc-stage--dragging');
     starts.forEach(([sh, o]) => { sh.p.x = Math.round(o.x + dx); sh.p.y = Math.round(o.y + dy); sh.el.style.translate = `${sh.p.x}px ${sh.p.y}px`; });
-    if (B.onDrag) B.onDrag(new Set(starts.map(([sh]) => sh.el.dataset.sheet)));   // the board's own followers (18-step-boards: an Element's Components area)
     drawRings(B);
   };
   const up = () => {
@@ -172,55 +172,19 @@ export function drawRings(B) {
     r.style.translate = `${x0}px ${y0}px`; r.style.width = (x1 - x0) + 'px'; r.style.height = (y1 - y0) + 'px';
     B.board.append(r); B.rings.push(r);
   });
-  drawConnectors(B);
+  if (B.onRings) B.onRings();
 }
-// One-way links drawn on the board (Dec 4, 2026, O-124 — an Element and its Components area: "un bel filo … come sono
-// collegati"): B.connectors = [[fromId, toId], …], each the node board's wire (Organica.nodeCanvas.wirePath, .nc-wire —
-// --mid, 1.5px on screen at any zoom, --ink when either end is selected), under the sheets, never picked. Not B.links:
-// those move and select together. Redrawn wherever the rings are (a drag frame, the arrows, a selection, a layout).
-const SVGNS = 'http://www.w3.org/2000/svg';
-// The Element → Components link, drawn as the Figure's wires (Diego, Dec 4, 2026: "come quelli che ci sono in figure"):
-// a content-typed wire (.nc-wire--content) between two port dots (.nc-port__dot[data-type=content]) on the sheets' edges.
-// Not interactive: the dots are spans with no pointer events, the SVG is aria-hidden.
-function drawConnectors(B) {
-  const list = (B.connectors || []).filter(([a, b]) => B.sheets[a] && B.sheets[b] && B.sheets[a].el.offsetParent && B.sheets[b].el.offsetParent);
-  if (!B.linkSvg) {
-    if (!list.length) return;
-    B.linkSvg = document.createElementNS(SVGNS, 'svg');
-    B.linkSvg.setAttribute('class', 'nc-wires fvs-board-links'); B.linkSvg.setAttribute('aria-hidden', 'true');
-    B.board.prepend(B.linkSvg);
-    B.linkDots = document.createElement('div');
-    B.linkDots.className = 'fvs-board-links'; B.linkDots.setAttribute('aria-hidden', 'true');
-  }
-  if (B.board.lastElementChild !== B.linkDots) B.board.append(B.linkDots);   // over the sheets, as a port sits on its card's edge
-  const svg = B.linkSvg, dots = B.linkDots, INSET = 16;   // board units (--space-4 at 1×): the wire meets the area inside its corners
-  while (svg.childNodes.length > list.length) svg.lastChild.remove();
-  while (dots.childNodes.length > list.length * 2) dots.lastChild.remove();
-  const dot = (i, x, y) => {
-    let d = dots.childNodes[i];
-    if (!d) { d = document.createElement('span'); d.className = 'nc-port__dot'; d.dataset.type = 'content'; d.style.position = 'absolute'; d.style.pointerEvents = 'none'; dots.append(d); }
-    d.style.left = `calc(${x}px - var(--port-d) / 2)`; d.style.top = `calc(${y}px - var(--port-d) / 2)`;
-  };
-  list.forEach(([a, b], i) => {
-    const A = B.sheets[a], Z = B.sheets[b];
-    const ax = A.p.x, aw = A.el.offsetWidth, ay = A.p.y + A.el.offsetHeight / 2;
-    const zx = Z.p.x, zw = Z.el.offsetWidth, zt = Z.p.y + INSET, zb = Z.p.y + Math.max(INSET, Z.el.offsetHeight - INSET);
-    const y2 = Math.min(Math.max(ay, zt), zb);
-    const right = zx >= ax + aw / 2;   // the area dragged to the Element's left: the nearest sides
-    const x1 = right ? ax + aw : ax, x2 = right ? zx : zx + zw;
-    let path = svg.childNodes[i];
-    if (!path) { path = document.createElementNS(SVGNS, 'path'); path.setAttribute('class', 'nc-wire nc-wire--content'); svg.append(path); }
-    path.setAttribute('d', right ? Organica.nodeCanvas.wirePath(x1, ay, x2, y2) : Organica.nodeCanvas.wirePath(x2, y2, x1, ay));
-    path.classList.toggle('is-selected', B.selected.has(a) || B.selected.has(b));
-    dot(i * 2, x1, ay); dot(i * 2 + 1, x2, y2);
-  });
-}
+// The board's own extras, redrawn wherever the rings are (a drag frame, the arrows, a selection, a layout): the Element
+// board's sections (18-step-boards.js, Dec 4, 2026 — they replaced the Element → Components link wire of the same day).
 // the label keeps its size on screen (scale(1/zoom) when zoomed out): its height in board units is the drawn one
 export function sheetBox(sh) {
   const z = parseFloat(sh.el.closest('.fvs-board-stage').style.getPropertyValue('--nc-zoom')) || 1;
   const shown = sh.label && sh.label.offsetHeight;
-  const lh = shown ? sh.label.getBoundingClientRect().height / z + 4 : 0;   // + its margin
-  return { x: sh.p.x, y: sh.p.y - lh, w: Math.max(sh.el.offsetWidth, shown ? sh.label.getBoundingClientRect().width / z : 0), h: sh.el.offsetHeight + lh };
+  if (!shown) return { x: sh.p.x, y: sh.p.y, w: sh.el.offsetWidth, h: sh.el.offsetHeight };
+  // where the label really stands (a section's tab sits up and left of its sheet — 18-step-boards.js, Dec 4, 2026)
+  const lr = sh.label.getBoundingClientRect(), er = sh.el.getBoundingClientRect();
+  const up = Math.max(0, (er.top - lr.top) / z + (sh.label.classList.contains('nc-frame__label--tab') ? 0 : 4)), left = Math.max(0, (er.left - lr.left) / z);   // + a plain label's margin
+  return { x: sh.p.x - left, y: sh.p.y - up, w: Math.max(sh.el.offsetWidth + left, lr.width / z), h: sh.el.offsetHeight + up };
 }
 function fitSheets(B, ids, opts) {
   const list = (ids && ids.length ? ids : Object.keys(B.sheets)).map(k => B.sheets[k]).filter(sh => sh && sh.el.offsetParent);
@@ -268,6 +232,7 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     const step = e.shiftKey ? 10 : 1, moving = new Set(B.selected);
     [...moving].forEach(k => (B.links[k] || []).forEach(l => moving.add(l)));
+    [...moving].forEach(k => ((B.carry && B.carry[k]) || []).forEach(l => moving.add(l)));
     moving.forEach(k => { const sh = B.sheets[k]; if (sh) { placeSheet(B, k, sh.p.x + arrow[0] * step, sh.p.y + arrow[1] * step); B.pos[k] = sh.p; } });
     drawRings(B); B.save(); if (B.afterMove) B.afterMove([...moving]);
   }

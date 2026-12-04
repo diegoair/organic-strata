@@ -153,7 +153,7 @@ async function elementBoard(mode) {
   const C = (n, ok, d) => check(mode, 'Element · ' + n, ok, d);
   await step('element');
   // landing: zoom on the first Element only — its sheet fills most of the stage height (Diego, Oct 11)
-  const land = await ev(() => { const st = __t.B('element').stage.getBoundingClientRect(), el = document.querySelector('#board-live-element').getBoundingClientRect(); const vw = document.querySelector('#board-live-views').getBoundingClientRect(), lb = document.querySelector('#board-live-views > .fvs-board-sheet__label').getBoundingClientRect(), top = Math.min(vw.top, el.top, lb.top); return { inside: el.top >= st.top - 1 && el.bottom <= st.bottom + 1, share: el.height / st.height, dx: Math.round((el.left + el.right) / 2 - (st.left + st.right) / 2), dy: Math.round((top + el.bottom) / 2 - (st.top + st.bottom) / 2) }; });
+  const land = await ev(() => { const st = __t.B('element').stage.getBoundingClientRect(), el = document.querySelector('#board-live-element').getBoundingClientRect(); const vw = document.querySelector('#board-live-views').getBoundingClientRect(), lb = document.querySelector('#board-live-views > .fvs-board-sheet__label').getBoundingClientRect(), top = Math.min(vw.top, el.top, lb.top); return { inside: el.top >= st.top - 1 && el.bottom <= st.bottom + 1, share: el.height / st.height, dx: Math.round((Math.min(el.left, lb.left) + el.right) / 2 - (st.left + st.right) / 2), dy: Math.round((top + el.bottom) / 2 - (st.top + st.bottom) / 2) }; });
   C('landing on Element zooms on the first Element, centred on the stage', land.inside && land.share > 0.5 && Math.abs(land.dx) <= 2 && Math.abs(land.dy) <= 2, JSON.stringify(land));
   // zoom: the wheel zooms around the cursor
   const e0 = await ev(() => __t.empty('element'));
@@ -463,7 +463,7 @@ async function generatedPerElement(mode) {
   await step('component');
   const areas = () => ev(() => [...document.querySelectorAll('#canvas-wrap .tier-view[data-tier="element"] [data-sheet]')].filter(s => s.dataset.sheet === 'gallery' || s.dataset.sheet.startsWith('gl-')).map(s => ({ id: s.dataset.sheet, label: (s.querySelector('.fvs-board-sheet__label') || {}).textContent, n: s.querySelectorAll('.fvs-thumb').length, red: s.querySelector('.fvs-thumb') ? s.querySelector('.fvs-thumb').innerHTML.toLowerCase().includes('#c0392b') : null, el: !!s.querySelector('.fvs-board-gallery__el-box svg') })));
   const a0 = await areas();
-  C('one area per Element, each with its Element thumbnail and its Components', a0.length === 3 && a0.every(a => a.n > 0 && a.el && / · Generated components/.test(a.label)) && a0.filter(a => /editing/.test(a.label)).length === 1, JSON.stringify(a0));
+  C('one area per Element, each with its Element thumbnail and its Components', a0.length === 3 && a0.every(a => a.n > 0 && a.el && /^Generated components · \d/.test(a.label)), JSON.stringify(a0));
   C('each area is drawn in its own Element\'s Palette', a0.find(a => a.id === 'gallery').red === true && a0.filter(a => a.id !== 'gallery').every(a => a.red === false), JSON.stringify(a0.map(a => [a.id, a.red])));
   // Generate makes the edited Element's Components only (Diego, Oct 27, 2026 — "il bug delle rule che vengono ereditate
   // quando cambio component group … quando genero e clicco cambiano tutte"; every Element from Oct 23), each Element keeping
@@ -518,23 +518,45 @@ async function generatedPerElement(mode) {
   await step('element');
   await ev(async () => { const s = document.getElementById('sel-seed-type'); s.value = 'lens'; s.dispatchEvent(new Event('change', { bubbles: true })); });
   await step('component');
-  const lab = await ev(() => document.querySelector('#board-gallery > .fvs-board-sheet__label').textContent);
-  C('the area label follows a shape changed just before opening Component', /^Lens · Generated components/.test(lab), lab);
+  // the name is the section's tab since Dec 4, 2026 (the area's label says what it holds; its accessible name names it)
+  const lab = await ev(() => document.querySelector('#board-live-views > .fvs-board-sheet__label').textContent + ' | ' + document.querySelector('#board-gallery > .fvs-board-sheet__label').getAttribute('aria-label'));
+  C('the section\'s name follows a shape changed just before opening Component', /^Lens/.test(lab) && /Generated components.* of Lens/.test(lab), lab);
   C('a cell shape change redraws only the edited Element\'s Components', cs.live === 'triangle' && cs.html === other.html, JSON.stringify({ other, cs }));
   await ev(() => __t.F.boards.element.fit()); await settle();   // the Element board holds every area now (Dec 3, 2026): frame it so the other area is on screen
   await click(await ev(id => __t.box(document.querySelector(`[data-sheet="${id}"] button[data-k]`)), other.id));
   const back = await ev(() => ({ shape: __t.F.state.cellShape, pressed: document.querySelector('#fb-cell-shape [aria-pressed="true"]') && document.querySelector('#fb-cell-shape [aria-pressed="true"]').dataset.cell }));
   C('editing the other Element shows its own cell shape', back.shape === 'square' && back.pressed === 'square', JSON.stringify(back));
-  // each area sits to the right of its own Element (Dec 3, 2026: the Components are drawn beside the Element they repeat)
-  const side = await ev(() => __t.F.state.elements.map(e => { const a = document.querySelector(`[data-sheet="${e.id === __t.F.state.activeElement ? 'gallery' : 'gl-' + e.id}"]`), el = document.querySelector(`[data-sheet="el-${e.id}"]`); return !!a && !!el && a.getBoundingClientRect().left > el.getBoundingClientRect().right; }));
-  C('each area sits beside its Element', side.length === 3 && side.every(Boolean), JSON.stringify(side));
-  // and a wire links each Element to its area (O-124, Dec 4, 2026), drawn as the Figure's: content-typed, under the
-  // sheets, a port dot at each end over them, none of it interactive
-  const wires = await ev(() => { const s = document.querySelector('svg.fvs-board-links'), d = document.querySelector('div.fvs-board-links'); return { n: s ? s.querySelectorAll('path.nc-wire.nc-wire--content').length : 0, first: !!s && s === s.parentElement.firstElementChild, pe: s ? getComputedStyle(s).pointerEvents : '', dots: d ? d.querySelectorAll('.nc-port__dot[data-type="content"]').length : 0, last: !!d && d === d.parentElement.lastElementChild, dpe: d && d.firstElementChild ? getComputedStyle(d.firstElementChild).pointerEvents : '' }; });
-  C('a wire links each Element to its Components, a port dot at each end', wires.n === 3 && wires.first && wires.pe === 'none' && wires.dots === 6 && wires.last && wires.dpe === 'none', JSON.stringify(wires));
-  // an Element moved takes its area with it, at the same offset (O-124)
-  const fol = await ev(() => { const G = __t.F.boards.element, e = __t.F.state.elements.find(x => x.id !== __t.F.state.activeElement), es = G.sheets['el-' + e.id], gs = G.sheets['gl-' + e.id]; const d0 = [gs.p.x - es.p.x, gs.p.y - es.p.y]; ['el-', 'vw-'].forEach(k => { const sh = G.sheets[k + e.id]; sh.p.x += 200; sh.p.y += 80; }); G.afterMove(['el-' + e.id, 'vw-' + e.id]); return { d0, d1: [gs.p.x - es.p.x, gs.p.y - es.p.y] }; });
-  C('an Element moved takes its area with it', JSON.stringify(fol.d0) === JSON.stringify(fol.d1), JSON.stringify(fol));
+  // each Element is a section (Dec 4, 2026 — FigJam's): its area right under it, inside one frame per Element, the
+  // frame under the sheets and never picked, the Views' name its tab
+  const secs = await ev(() => __t.F.state.elements.map(e => {
+    const a = document.querySelector(`[data-sheet="${e.id === __t.F.state.activeElement ? 'gallery' : 'gl-' + e.id}"]`), el = document.querySelector(`[data-sheet="el-${e.id}"]`);
+    const f = [...document.querySelectorAll('.fvs-board-section')].find(x => x.dataset.el === e.id), fr = f && f.getBoundingClientRect(), ar = a && a.getBoundingClientRect(), er = el && el.getBoundingClientRect();
+    const tab = document.querySelector(`[data-sheet="vw-${e.id}"] > .nc-frame__label--tab`) || (e.id === __t.F.state.activeElement ? document.querySelector('#board-live-views > .nc-frame__label--tab') : null);
+    return { below: !!ar && !!er && ar.top > er.bottom && Math.abs(ar.left - er.left) < 2, inside: !!fr && fr.left <= er.left && fr.right >= ar.right - 1 && fr.bottom >= ar.bottom - 1, pe: f ? getComputedStyle(f).pointerEvents : '', tab: !!tab };
+  }));
+  C('each Element is a section: its Components right below it, in one frame, the name its tab', secs.length === 3 && secs.every(x => x.below && x.inside && x.pe === 'none' && x.tab), JSON.stringify(secs));
+  const layer = await ev(() => { const l = document.querySelector('.fvs-board-sections'); return !!l && l === l.parentElement.firstElementChild && !document.querySelector('.fvs-board-links'); });
+  C('the frames sit under the sheets; no link wire any more', layer, String(layer));
+  // an Element moved takes its area with it; the area moved takes the Element (the section moves as one)
+  const fol = await ev(() => { const G = __t.F.boards.element, e = __t.F.state.elements.find(x => x.id !== __t.F.state.activeElement), es = G.sheets['el-' + e.id], gs = G.sheets['gl-' + e.id]; const d0 = [Math.round(gs.p.x - es.p.x), Math.round(gs.p.y - es.p.y)]; ['el-', 'vw-'].forEach(k => { const sh = G.sheets[k + e.id]; sh.p.x += 200; sh.p.y += 80; }); G.afterMove(['el-' + e.id, 'vw-' + e.id]); return { d0, d1: [Math.round(gs.p.x - es.p.x), Math.round(gs.p.y - es.p.y)], carry: (G.carry['gl-' + e.id] || []).join(',') }; });
+  C('an Element moved takes its area with it, and the area carries its Element', JSON.stringify(fol.d0) === JSON.stringify(fol.d1) && fol.carry.includes('el-') && fol.carry.includes('vw-'), JSON.stringify(fol));
+  // Hide contents (the edited Element's), its colour, Tidy up — each a step of the board's Undo
+  const sx = await ev(async () => {
+    const w = ms => new Promise(r => setTimeout(r, ms)), q = id => document.getElementById(id), F = __t.F, act = () => F.state.elements.find(e => e.id === F.state.activeElement);
+    const frame = () => [...document.querySelectorAll('.fvs-board-section')].find(x => x.dataset.el === F.state.activeElement);
+    q('btn-section-fold').click(); await w(200);
+    const folded = { hidden: q('board-gallery').hidden, note: frame().querySelector('.fvs-board-section__note').textContent, shown: !frame().querySelector('.fvs-board-section__note').hidden, pressed: q('btn-section-fold').getAttribute('aria-pressed'), kept: !!act().folded };
+    q('btn-board-undo-element').click(); await w(300);
+    const back = { hidden: q('board-gallery').hidden, kept: !!act().folded };
+    q('btn-section-colour').click(); await w(100); document.querySelector('#section-colour-popover [data-section-colour="green"]').click(); await w(150);
+    const col = { key: act().sectionColor, frame: frame().dataset.sectionColour, label: q('btn-section-colour').getAttribute('aria-label'), border: getComputedStyle(frame()).borderTopColor };
+    q('btn-element-tidy').click(); await w(400);
+    const tops = F.state.elements.map(e => Math.round(parseFloat([...document.querySelectorAll('.fvs-board-section')].find(x => x.dataset.el === e.id).style.translate.split(' ')[1])));
+    return { folded, back, col, tops };
+  });
+  C('Hide contents folds the area into "‹n› components hidden"; Undo brings it back', sx.folded.hidden && sx.folded.shown && /^\d+ components? hidden$/.test(sx.folded.note) && sx.folded.pressed === 'true' && sx.folded.kept && !sx.back.hidden && !sx.back.kept, JSON.stringify([sx.folded, sx.back]));
+  C('a section takes the colour picked (a key, its frame in that colour)', sx.col.key === 'green' && sx.col.frame === 'green' && sx.col.label === 'Section colour: Green', JSON.stringify(sx.col));
+  C('Tidy up puts the sections in rows (3 Elements: 2 on the first row)', new Set(sx.tops).size === 2, JSON.stringify(sx.tops));
   // the step is contextual (Diego, Dec 4, 2026): the Element's sheet → the Element's panel block, floatbar and state
   // line; its area (here its label) → the Components'; an empty press keeps the last; Generate brings the Components
   await press('Digit1', '!', 49, SHIFT);   // the whole board in view

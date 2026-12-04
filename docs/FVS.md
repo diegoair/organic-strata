@@ -2,7 +2,7 @@
 
 > Organica · Flexible Visual System — Element (with its Components) → Symbol → Figure
 > Live: [theorganicalanguage.vercel.app/fvs/](https://theorganicalanguage.vercel.app/fvs/)
-> Last updated: October 13, 2026 (§5 Component rewritten and checked against the code; Split) · Dec 3, 2026: Element and Component one step (§2, §5, §7, §13 — Phase 1, data unchanged) · Dec 4, 2026: the Board group, New element as a Square, the link line, an area that follows its Element (§2, §5, §7, §13 — O-120, O-124, O-125)
+> Last updated: October 13, 2026 (§5 Component rewritten and checked against the code; Split) · Dec 3, 2026: Element and Component one step (§2, §5, §7, §13 — Phase 1, data unchanged) · Dec 4, 2026: the Board group, New element as a Square (§2, §5, §7, §13 — O-120, O-124, O-125); the Element board's sections — colour, Hide contents, Tidy up (§13; they replace the link line and the area that followed)
 
 ---
 
@@ -26,15 +26,15 @@ step builds on the one before.
 
 | Step | What you make | Built from |
 |---|---|---|
-| **Element** | The Seed shape and how it is drawn — several Elements side by side on its board — **and its Components**: the Element repeated on a small grid by a rule, drawn beside it | a Seed type, its extras, Look & place, Palette, layers, Divide into parts; for the Components the Grid, a **rule**, Transform axes, Colourways (§5); cells edited one by one in Component Edit |
+| **Element** | The Seed shape and how it is drawn — several Elements side by side on its board — **and its Components**: the Element repeated on a small grid by a rule, drawn under it in its section (Dec 4, 2026) | a Seed type, its extras, Look & place, Palette, layers, Divide into parts; for the Components the Grid, a **rule**, Transform axes, Colourways (§5); cells edited one by one in Component Edit |
 | **Symbol** | A larger grid inside a Canvas whose every cell holds a saved Component or Element | a grid generated in the canvas; Suggest proposes variations |
 | **Figure** | A figure made of those, as a node graph | saved Elements, Components and Sets, rules, variations (§12) |
 
 **Element and Component are one step** (Dec 3, 2026 — Phase 1 of *Element with Repeat*, plan
 `~/.claude/plans/analizza-su-come-element-clever-willow-of-3ee90b14-6214-4345-82f1-b4187c38c17f.md`, local; ledger §2 2026-12-03). A **Component** is an Element repeated: a saved
 Component is a saved Element plus a grid and its cells, and a 1×1 Component is already *one Element on its own*
-(§5.1). The step bar has no Component button; the Element board shows each Element with its **Generated components**
-to its right (§13); the panel and the floatbar follow what was pressed last on the board — the Element's sections
+(§5.1). The step bar has no Component button; the Element board shows each Element as a **section** with its **Generated components**
+under it (§13, Dec 4, 2026); the panel and the floatbar follow what was pressed last on the board — the Element's sections
 and actions, or the Component's (Dec 4, 2026, §5, §13; both blocks one under the other Dec 3); the Library rail and the
 Library view list saved Elements and Components in one group, **Elements and Components** — the Elements first, then
 the Components, each newest first (O-120, Dec 4, 2026; one *Elements* group mixed by date until then) (§7). The
@@ -2297,28 +2297,35 @@ black on white until then, O-68 a, b); an
   Since Dec 3, 2026 it is the step's **one** Clear board: it empties the **Components** too — the Element left gets an
   empty set of its own (`gallery = {components: [], auto: false…}`), not the starter set — and one ⌘Z brings Elements
   and Components back together. The Component's own Clear board (`#btn-board-clear-component`) shows only in Component Edit.
-- **Its Components beside it** (Dec 3, 2026): each Element's **Generated components** area sits **to its right**
-  (`REP_GAP` 160 board units from the wider of its sheet and Views), level with the top of its Views; a tall area pushes
-  the next one down rather than over it (`layoutAreas`, `18-step-boards.js`). The area's Element thumbnail
-  (`.fvs-board-gallery__el`) is hidden here — the Element itself is beside it. Moving an Element moves its area
-  with it — **during** the drag, not only on drop (`B.onDrag` in `16-board.js`, called every drag frame; `G.onDrag`
-  re-lays the areas when an Element or Views sheet moves). An area **moved by hand** keeps its place **next to its
-  Element and still follows it** (O-124, Diego, Dec 4, 2026): `repPos` on the Element's row is `{dx, dy}`, the area's
-  offset from the Element's sheet in Element-board units; an older absolute `{x, y}` (Dec 3) is read once as that offset
-  (`layoutAreas`); the old Component board's `galPos` is left in place, unread.
-- **The link line** (O-124, Dec 4, 2026 — Diego: a thin thread that shows how they are linked; the same day, *come
-  quelli che ci sono in figure*: drawn as the Figure's wires — a **content-typed** wire, `.nc-wire.nc-wire--content`
-  (`--port-content`), and a **port dot** at each end, `span.nc-port__dot[data-type=content]` in a
-  `div.fvs-board-links` appended over the sheets, no pointer events; a temporary look, to be redone. What follows
-  was the first, untyped line): one line from each
-  Element to its Components area — the node board's wire (`Organica.nodeCanvas.wirePath`, `.nc-wire` in one
-  `svg.nc-wires.fvs-board-links`, `aria-hidden`, prepended in the board so it sits **under** every sheet and ring, never
-  picked: `pointer-events: none`). Untyped: `--mid`, 1.5 px on screen at any zoom, `--ink` and 1 px heavier when either
-  end is selected (`.is-selected`). From the Element's right edge at mid-height to the area's left edge, the end's y
-  clamped inside the area (16 board units from its corners); an area dragged to the Element's left joins by the
-  nearest sides (the area's right edge to the Element's left). Always shown on the board; hidden in the single view
-  (`fvs.css`). Drawn by `drawConnectors(B)` from `drawRings` (every drag frame, nudge, selection, layout) over
-  `B.connectors` (`[[fromSheet, toSheet], …]`, set by `layoutAreas`) — not `B.links`, which move and select together.
+- **Each Element is a section** (Dec 4, 2026 — FigJam's sections, Diego; design-system CONSULT + REVIEW the same day;
+  replaces the same morning's *Components beside it*, the area that followed by `repPos` and the link wire, O-124).
+  A section = the Element's **Views**, its **sheet** and its **Generated components** area **right under it**
+  (`AREA_GAP` 64 board units below the sheet, its label included; `layoutAreas`, `18-step-boards.js`), drawn as one
+  **filled frame** behind them: `.nc-frame.nc-frame--filled.fvs-board-section` (`shared/node-canvas.css`), in a layer
+  prepended to the board (`.fvs-board-sections`, under every sheet, `pointer-events: none` — a press goes through to
+  the board), redrawn wherever the rings are (`B.onRings` from `drawRings`). The frame's margin is `SEC_PAD` 40 board
+  units (= `--space-6` × 2.5 in `fvs.css`). **The name tab** is the Views' own label (`.nc-frame__label`, still the
+  button that drags, renames and carries *· editing*) given `.nc-frame__label--tab` and moved to the frame's
+  top-left corner (`fvs.css`); its colour is the section's, its text `--paper`. The area's label says only what it
+  holds: **Generated components · ‹n›**.
+  - **Moves as one**: a drag or an arrow nudge on the Element, its Views or its area carries the other two
+    (`B.carry` in `16-board.js` — carried along, **not selected**: a press on a Component never selects the Element).
+    After a move, sections that overlap are **pushed down** (`unstack`: a section that touches one above it moves
+    below it by `SEC_GAP` 160, the ones under it follow). `sheetBox` measures where a label really stands (a tab sits
+    up and left of its sheet). The old `repPos` / `galPos` are left in place, unread.
+  - **Section colour** (floatbar *Section* group, the edited Element's): seven keys — Grey (the default, `--mid`) ·
+    Red · Orange · Yellow · Green · Blue · Violet (`--section-*`, `shared/tokens.css`, both themes); saved on the
+    Element as `sectionColor` (the key, never the hex; absent = grey). The button shows a dot in the colour
+    (`aria-label` *Section colour: ‹name›*) and opens a flyout (`Organica.popover`) with a `role=radiogroup` of seven
+    chips. A new section is grey.
+  - **Hide contents** (floatbar toggle, `#btn-section-fold`, `aria-pressed`, icon `eye-off`): the Components area is
+    hidden, the section keeps its Element and shows a note at its foot, **‹n› components hidden** — the one button on
+    the frame, it shows them again. Saved on the Element as `folded: true` (absent = shown).
+  - **Tidy up** (Board group, `#btn-element-tidy`, icon `tidy`): the sections in a grid in reading order of where they
+    stand — `ceil(√n)` columns, each column as wide as its widest section, each row as tall as its tallest,
+    `SEC_GAP` between — then the whole board in view.
+  - Tidy up, Hide contents and a colour change each push one step on the Element board's Undo; Delete on a selected
+    section removes the Element as before. The single view hides the sections.
   Shift+2 / the step's focus fit the edited Element, its Views and its area (`G.fitFocus`).
 - **The focus picks the panel and the floatbar** (Dec 4, 2026; §5 *Where the controls sit*): a press (or the keyboard
   focus) on an Element's sheet or Views = the Element's sections and actions; anywhere in its Generated components
@@ -2347,9 +2354,9 @@ bullets below still describe how they draw and behave.
 - **Drawn only when shown** (Oct 11, 2026, Diego: *the Palette is very slow when I change the Paper colour on Symbol*): `renderGallery` draws the Component list only while the Component step shows (the Element step since Dec 3, 2026) (or Component Edit) — off it, every Palette / Paper / shape change used to rebuild the hidden list (33,280 nodes with layer colour variants + a Paper line pattern). `setTier` draws it when the step shows. Measured, 128 Components + a Paper pattern: 10 ms → 3.5 ms per Paper change on Symbol, 0 thumbnails rebuilt (was 128 per change).
 - **One *Generated components* area per Element** (O-67 d, Diego, Oct 11, 2026 — *it is not a gallery but the Generated
   Components: each Element, by its rules, generates a number of possible Components*). Labelled *‹Element name› ·
-  Generated components* (the edited one *· editing*), one under the other in the Element board's order (since Dec 3, 2026:
-  each to the right of its Element on the Element board, the Element thumbnail hidden there — *Its Components beside it*
-  above); each starts
+  Generated components* (the edited one *· editing*), one under the other in the Element board's order (since Dec 3, 2026
+  on the Element board, the Element thumbnail hidden there; since Dec 4, 2026 under its Element in the Element's
+  section, labelled *Generated components · ‹n›* — the name is the section's tab — *Each Element is a section* above); each starts
   with a **thumbnail of its Element** (double-click / Enter / Space → that Element on the Element board, centred and focused) and
   the Element sits centred on its list, one thumbnail-width clear of it, captioned *Element* (the baseline — Diego, Oct 11); it
   lays its Components **4 across**, as many rows as needed, at 2× (`galleryZoomTo(2)`). One item is a **Component**
