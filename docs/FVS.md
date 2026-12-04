@@ -2280,6 +2280,10 @@ black on white until then, O-68 a, b); an
   before move forward on load (a shape's name, *Element n*, a made library name → organic; a name typed by hand stays);
   an Element opened from the library under a made name takes an organic one. Double-click it (or F2) to rename; from
   then on it is kept; an empty name goes back to the made one.
+- **Zoomed out** (Dec 4, 2026): a section's title keeps its size on screen but never runs wider than its section (an
+  ellipsis, `--frame-w`); an area's *Generated components* label grows only up to 2.5× (`AREA_LABEL_MAX`, the room kept
+  between the Element and its area), then gets smaller on screen — never over the Element; the corner handles lie in a
+  layer over the sheets (`.fvs-board-handles`), so a neighbour's title never covers them.
   The active one reads *‹name› · editing*.
 - **New element** (Dec 4, 2026, O-125 — as New symbol): the floatbar's **+**, first in the **Board** group
   (`#btn-element-new`); it adds a **Square** — a full-cell `roundedrect` at its controls' defaults (Width / Height 100,

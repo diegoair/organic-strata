@@ -186,7 +186,7 @@ async function elementBoard(mode) {
   C('dragging the name moves the group', moved(p0[0], p1[0]) && moved(p0[1], p1[1]), `Element Δx ${((p1[0].x - p0[0].x) * dz).toFixed(1)}px, Views Δx ${((p1[1].x - p0[1].x) * dz).toFixed(1)}px`);
   C('the group position is saved', !!(p1[2] && p1[2]['el-' + id0] && p1[2]['el-' + id0].x === p1[0].x));
   // the selected group: its section turns blue with four corner handles (Dec 4, 2026 — FigJam's); no ring drawn over it
-  C('the selected group\'s section shows its corner handles (no ring)', await ev(() => { const f = document.querySelectorAll('.fvs-board-section.is-selected'); return f.length === 1 && [...f[0].querySelectorAll('.fvs-section-handle')].filter(h => getComputedStyle(h).display !== 'none').length === 4 && [...document.querySelectorAll('.fvs-board-ring')].every(r => getComputedStyle(r).display === 'none'); }));
+  C('the selected group\'s section shows its corner handles (no ring)', await ev(() => { const f = document.querySelectorAll('.fvs-board-section.is-selected'); return f.length === 1 && [...f[0]._hf.querySelectorAll('.fvs-section-handle')].filter(h => getComputedStyle(h).display !== 'none').length === 4 && [...document.querySelectorAll('.fvs-board-ring')].every(r => getComputedStyle(r).display === 'none'); }));
   // a click on the bare board clears the selection
   await click(await ev(() => __t.empty('element')));
   C('a click on the board clears the selection', await ev(() => !document.querySelector('.fvs-board-ring') && !document.querySelector('.fvs-board-section.is-selected') && __t.B('element').selected.size === 0));
@@ -546,6 +546,14 @@ async function generatedPerElement(mode) {
   C('the colour dot sits at the right end of each title; a new section is white', secs.every(x => x.dot && x.white), JSON.stringify(secs.map(x => [x.dot, x.white])));
   const layer = await ev(() => { const l = document.querySelector('.fvs-board-sections'); return !!l && l === l.parentElement.firstElementChild && !document.querySelector('.fvs-board-links'); });
   C('the frames sit under the sheets; no link wire any more', layer, String(layer));
+  // zoomed far out, an area's label stays between its Element and its area, never over the Element (Diego, Dec 4, 2026)
+  const far = await ev(async () => {
+    const G = __t.F.boards.element, z0 = G.zp.zoom; G.zp.zoomBy(0.12 / z0); await new Promise(r => setTimeout(r, 300));
+    const out = __t.F.state.elements.map(e => { const a = document.querySelector(`[data-sheet="${e.id === __t.F.state.activeElement ? 'gallery' : 'gl-' + e.id}"]`), l = a.querySelector(':scope > .fvs-board-sheet__label').getBoundingClientRect(), er = document.querySelector(`[data-sheet="el-${e.id}"]`).getBoundingClientRect(); return { clear: l.top >= er.bottom - 0.5, gap: +(l.top - er.bottom).toFixed(1) }; });
+    const z = G.zp.zoom; G.zp.zoomBy(z0 / z); await new Promise(r => setTimeout(r, 200));
+    return { z, out };
+  });
+  C('zoomed far out, each "Generated components" label stays under its Element', far.z < 0.2 && far.out.every(x => x.clear), JSON.stringify(far));
   // an Element moved takes its area with it; the area moved takes the Element (the section moves as one)
   const fol = await ev(() => { const G = __t.F.boards.element, e = __t.F.state.elements.find(x => x.id !== __t.F.state.activeElement), es = G.sheets['el-' + e.id], gs = G.sheets['gl-' + e.id]; const d0 = [Math.round(gs.p.x - es.p.x), Math.round(gs.p.y - es.p.y)]; ['el-', 'vw-'].forEach(k => { const sh = G.sheets[k + e.id]; sh.p.x += 200; sh.p.y += 80; }); G.afterMove(['el-' + e.id, 'vw-' + e.id]); return { d0, d1: [Math.round(gs.p.x - es.p.x), Math.round(gs.p.y - es.p.y)], carry: (G.carry['gl-' + e.id] || []).join(',') }; });
   C('an Element moved takes its area with it, and the area carries its Element', JSON.stringify(fol.d0) === JSON.stringify(fol.d1) && fol.carry.includes('el-') && fol.carry.includes('vw-'), JSON.stringify(fol));
@@ -564,12 +572,12 @@ async function generatedPerElement(mode) {
   C('a section takes the colour picked at its title (a key, its frame in that colour); Undo takes it back', sx.open === 'true' && sx.key === 'mint' && sx.frame === 'mint' && /^Section colour: Mint/.test(sx.label) && sx.checked === 'mint' && sx.undone === 'white', JSON.stringify(sx));
   // a corner handle (the section selected): the frame grows, never shrinks below what it holds; kept on the Element
   await click(await ev(() => __t.box('#board-live-element')));
-  const se = await ev(() => { const f = [...document.querySelectorAll('.fvs-board-section')].find(x => x.dataset.el === __t.F.state.activeElement), r = f.getBoundingClientRect(); return { h: __t.box(f.querySelector('.fvs-section-handle--se')), w: r.width, hgt: r.height }; });
+  const se = await ev(() => { const f = [...document.querySelectorAll('.fvs-board-section')].find(x => x.dataset.el === __t.F.state.activeElement), r = f.getBoundingClientRect(); const hb = __t.box(f._hf.querySelector('.fvs-section-handle--se')), top = document.elementFromPoint(hb.x, hb.y); return { h: hb, w: r.width, hgt: r.height, top: top && (top.className + '#' + top.id) }; });
   await gesture(se.h, { x: se.h.x + 60, y: se.h.y + 40 });
-  const grown = await ev(() => { const e = __t.F.state.elements.find(x => x.id === __t.F.state.activeElement), f = [...document.querySelectorAll('.fvs-board-section')].find(x => x.dataset.el === e.id), r = f.getBoundingClientRect(); return { w: r.width, h: r.height, pad: e.sectionPad || null, h2: __t.box(f.querySelector('.fvs-section-handle--se')) }; });
+  const grown = await ev(() => { const e = __t.F.state.elements.find(x => x.id === __t.F.state.activeElement), f = [...document.querySelectorAll('.fvs-board-section')].find(x => x.dataset.el === e.id), r = f.getBoundingClientRect(); return { w: r.width, h: r.height, pad: e.sectionPad || null, h2: __t.box(f._hf.querySelector('.fvs-section-handle--se')) }; });
   await gesture(grown.h2, { x: grown.h2.x - 400, y: grown.h2.y - 400 });   // far past the content: stops at it
   const shrunk = await ev(() => { const e = __t.F.state.elements.find(x => x.id === __t.F.state.activeElement), r = [...document.querySelectorAll('.fvs-board-section')].find(x => x.dataset.el === e.id).getBoundingClientRect(); return { w: r.width, h: r.height, pad: e.sectionPad || null }; });
-  C('a corner handle makes the section bigger, never smaller than what it holds', grown.w > se.w + 30 && grown.h > se.hgt + 20 && grown.pad && grown.pad.r > 0 && Math.abs(shrunk.w - se.w) < 2 && Math.abs(shrunk.h - se.hgt) < 2 && !shrunk.pad, JSON.stringify({ se: [se.w, se.hgt], grown, shrunk }));
+  C('a corner handle makes the section bigger, never smaller than what it holds', grown.w > se.w + 30 && grown.h > se.hgt + 20 && grown.pad && grown.pad.r > 0 && Math.abs(shrunk.w - se.w) < 2 && Math.abs(shrunk.h - se.hgt) < 2 && !shrunk.pad, JSON.stringify({ se: [se.w, se.hgt, se.top, se.h], grown, shrunk }));
   const tops = await ev(async () => { document.getElementById('btn-element-tidy').click(); await new Promise(r => setTimeout(r, 400)); return __t.F.state.elements.map(e => Math.round(parseFloat([...document.querySelectorAll('.fvs-board-section')].find(x => x.dataset.el === e.id).style.translate.split(' ')[1]))); });
   C('Tidy up puts the sections in rows (3 Elements: 2 on the first row)', new Set(tops).size === 2, JSON.stringify(tops));
   C('no Section group in the floatbar (the colour is at the title; Hide contents dropped, Diego)', await ev(() => !document.getElementById('btn-section-fold') && !document.getElementById('btn-section-colour')));

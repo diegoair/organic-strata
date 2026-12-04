@@ -865,6 +865,7 @@ function mountComponentBoard() {
   // the sections: each Element's area right under it, then the sections pushed apart so none overlaps another (a
   // section grown by a Generate or by its corner handles, a dropped one, the boards laid out before Dec 4 with the areas
   // beside): a section below another one it touches moves down, the ones below it follow
+  const AREA_LABEL_MAX = 2.5, AREA_LABEL_GAP = 4;   // the area label's largest scale (fvs.css) and its margin (--space-1)
   const AREA_GAP = 64, SEC_GAP = 160, SEC_PAD = 40, TITLE_GAP = 8;   // board units: Element → its area, between sections (title included), the frame's margin, the title's gap above the frame at zoom 1 (fvs.css: --space-3, on screen)
   const areaId = e => (e.id === state.activeElement ? 'gallery' : 'gl-' + e.id);
   const sectionSheets = e => ['vw-' + e.id, 'el-' + e.id, areaId(e)].filter(k => G.sheets[k] && !G.sheets[k].el.hidden);
@@ -882,7 +883,9 @@ function mountComponentBoard() {
     }
     // t: the top of the title, at its size at zoom 1 (on screen it keeps that size: the spacing never depends on the zoom)
     const t = lab && lab.offsetHeight ? Math.min(y, y - TITLE_GAP - lab.offsetHeight) : y;
-    return { x: x0 - SEC_PAD - p.l, y, t, r: Math.max(...bx.map(b => b.x + b.w)) + SEC_PAD + p.r, b: Math.max(...bx.map(b => b.y + b.h)) + SEC_PAD + p.b };
+    const box = { x: x0 - SEC_PAD - p.l, y, t, r: Math.max(...bx.map(b => b.x + b.w)) + SEC_PAD + p.r, b: Math.max(...bx.map(b => b.y + b.h)) + SEC_PAD + p.b };
+    if (vs) vs.el.style.setProperty('--frame-w', (box.r - box.x) + 'px');   // the title never wider than its section (node-canvas.css truncates it: FigJam's)
+    return box;
   };
   const shiftSection = (e, dx, dy) => ['vw-' + e.id, 'el-' + e.id, areaId(e)].filter(k => G.sheets[k]).forEach(k => { const sh = G.sheets[k]; placeSheet(G, k, sh.p.x + dx, sh.p.y + dy); G.pos[k] = G.sheets[k].p; });
   function unstack() {
@@ -907,6 +910,10 @@ function mountComponentBoard() {
   const colourName = key => (SECTION_COLOURS.find(c => c[0] === key) || SECTION_COLOURS[0])[1];
   const secLayer = el('div', 'fvs-board-sections');
   G.board.prepend(secLayer);
+  // the corner handles lie over the sheets (zoomed out, a neighbour's title must not cover them): a second layer, last
+  // on the board, with one box per section the frame's size
+  const handleLayer = el('div', 'fvs-board-sections fvs-board-handles');
+  G.board.append(handleLayer);
   const secFrames = new Map();   // element id → frame
   const zoomOf = () => parseFloat(G.stage.style.getPropertyValue('--nc-zoom')) || 1;
   function frameFor(e) {
@@ -939,7 +946,9 @@ function mountComponentBoard() {
       h.addEventListener('pointerdown', ev => resizeSection(ev, f.dataset.el, c));
       return h;
     });
-    f.append(...handles, wrap);
+    const hf = el('div', 'fvs-board-section-handles');
+    hf.append(...handles); handleLayer.append(hf); f._hf = hf;
+    f.append(wrap);
     f._colour = wrap;
     secLayer.append(f); secFrames.set(e.id, f);
     return f;
@@ -972,10 +981,12 @@ function mountComponentBoard() {
   }
   function drawSections() {
     const on = G.stage.offsetParent && !G.single;
-    secLayer.hidden = !on;
+    secLayer.hidden = !on; handleLayer.hidden = !on;
     if (!on) return;
     const ids = new Set(state.elements.map(e => e.id)), z = zoomOf();
-    secFrames.forEach((f, id) => { if (!ids.has(id)) { f.remove(); f._colour.remove(); secFrames.delete(id); } });
+    secFrames.forEach((f, id) => { if (!ids.has(id)) { f.remove(); f._colour.remove(); f._hf.remove(); secFrames.delete(id); } });
+    handleLayer.hidden = false;
+    if (handleLayer !== G.board.lastElementChild) G.board.append(handleLayer);   // sheets added since: back on top
     state.elements.forEach(e => {
       const box = sectionBox(e);
       if (!box) return;
@@ -984,6 +995,7 @@ function mountComponentBoard() {
       f.dataset.sectionColour = key; f._colour.dataset.sectionColour = key;   // the dot shows the section's colour
       f.classList.toggle('is-active', e.id === state.activeElement); f.classList.toggle('is-selected', picked);
       f.style.translate = `${box.x}px ${box.y}px`; f.style.width = (box.r - box.x) + 'px'; f.style.height = (box.b - box.y) + 'px';
+      f._hf.classList.toggle('is-selected', picked); f._hf.style.cssText = `translate: ${box.x}px ${box.y}px; width: ${box.r - box.x}px; height: ${box.b - box.y}px`;
       const btn = f._colour.querySelector('.fvs-section-colour__btn');
       btn.setAttribute('aria-label', `Section colour: ${colourName(key)} — ${name}`);
       f._colour.querySelectorAll('[role="radio"]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.sectionColour === key)));
@@ -1037,8 +1049,10 @@ function mountComponentBoard() {
       if (!sh || !es) return;
       G.carry['el-' + e.id] = [sid]; G.carry['vw-' + e.id] = [sid]; G.carry[sid] = ['el-' + e.id, 'vw-' + e.id];
       if (skip && skip.has(sid)) return;
-      const lh = sheetBox(sh).h - sh.el.offsetHeight;   // its label above it, as tall as the zoom makes it
-      placeSheet(G, sid, es.p.x, es.p.y + es.el.offsetHeight + AREA_GAP + lh);
+      // its label above it, room for it at its largest (it grows as you zoom out, up to AREA_LABEL_MAX — fvs.css): the
+      // same place at every zoom, never under the Element (Diego, Dec 4, 2026: the label over the Element zoomed out)
+      const lh = sh.label ? (sh.label.offsetHeight + AREA_LABEL_GAP) * AREA_LABEL_MAX : 0;
+      placeSheet(G, sid, es.p.x, es.p.y + es.el.offsetHeight + AREA_GAP / 2 + lh);
     });
     if (!skip && G.stage.offsetParent && unstack()) G.save();   // measured only while the board shows
     drawRings(G);

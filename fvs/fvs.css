@@ -628,6 +628,10 @@
   .fvs-board-sheet:has(> .nc-frame__label--title > .fvs-board-sheet__input) > .fvs-section-colour { visibility: hidden; }
   .nc-frame__label.nc-frame__label--title:has(> .fvs-board-sheet__input) { padding: 0; border-color: transparent; background: none; }   /* one edge: the field's */
   #board-gallery > .fvs-board-sheet__label, .fvs-board-gallery-sheet > .fvs-board-sheet__label { max-width: none; }   /* the name + count never cut (Oct 23, 2026) */
+  /* on the Element board an area's label grows as you zoom out only up to 2.5× (AREA_LABEL_MAX in 18-step-boards.js, which
+     keeps that much room between the Element and its area): past it the label gets smaller on screen, never over the
+     Element (Diego, Dec 4, 2026) — the section's title names the section at a distance */
+  .tier-view[data-tier="element"] :is(#board-gallery, .fvs-board-gallery-sheet) > .fvs-board-sheet__label { transform: scale(clamp(1, calc(1 / var(--nc-zoom, 1)), 2.5)); }
   .fvs-board-sheet.is-linked.is-selected > .fvs-board-sheet__body { outline: none; }   /* a group: one ring round all of it */
   .fvs-board-ring { position: absolute; left: 0; top: 0; pointer-events: none; outline: calc(2px / var(--nc-zoom, 1)) solid var(--ink); }
   .fvs-board-marquee { position: absolute; z-index: 3; }
@@ -664,7 +668,7 @@
   .fvs-board-section { pointer-events: none; }
   /* the section's title: on the frame's top-left corner, just above it (FigJam's) — 18-step-boards.js gives the corner
      (--sec-l, --sec-t: from the Views to the frame's edge, the corner handles included); room on its right for the dot */
-  .tier-view[data-tier="element"] :is(#board-live-views, .fvs-board-views) > .nc-frame__label--title { left: calc(var(--sec-l, 0px) * -1); bottom: calc(100% + var(--sec-t, 0px) + var(--space-3) / var(--nc-zoom, 1)); max-width: none; padding-right: calc(var(--hit-min) + var(--space-4));
+  .tier-view[data-tier="element"] :is(#board-live-views, .fvs-board-views) > .nc-frame__label--title { left: calc(var(--sec-l, 0px) * -1); bottom: calc(100% + var(--sec-t, 0px) + var(--space-3) / var(--nc-zoom, 1)); max-width: calc(var(--frame-w, 20rem) * var(--nc-zoom, 1)); padding-right: calc(var(--hit-min) + var(--space-4));
     transform: scale(calc(1 / var(--nc-zoom, 1))); }   /* FigJam's: the same size on screen at any zoom, in or out */
   /* the colour dot, at the right end of the title (placed by 18-step-boards.js), as large on screen at any zoom */
   .fvs-section-colour { position: absolute; z-index: 1; pointer-events: auto; transform-origin: 0 0;
@@ -677,7 +681,8 @@
   .fvs-section-handle { display: none; position: absolute; width: var(--space-3); height: var(--space-3); border: 1px solid var(--guide); background: var(--paper);
     pointer-events: auto; transform: translate(-50%, -50%) scale(max(1, calc(1 / var(--nc-zoom, 1)))); }
   .fvs-section-handle::before { content: ''; position: absolute; inset: calc((var(--hit-min) - var(--space-3)) / -2); }   /* drawn small, hit at --hit-min */
-  .fvs-board-section.is-selected .fvs-section-handle { display: block; }
+  .fvs-board-section-handles { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .fvs-board-section-handles.is-selected .fvs-section-handle { display: block; }
   .fvs-section-handle--nw { left: 0; top: 0; cursor: nwse-resize; }
   .fvs-section-handle--se { left: 100%; top: 100%; cursor: nwse-resize; }
   .fvs-section-handle--ne { left: 100%; top: 0; cursor: nesw-resize; }
