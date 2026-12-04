@@ -35,9 +35,9 @@ step builds on the one before.
 Component is a saved Element plus a grid and its cells, and a 1×1 Component is already *one Element on its own*
 (§5.1). The step bar has no Component button; the Element board shows each Element as a **section** with its **Generated components**
 under it (§13, Dec 4, 2026); the panel and the floatbar follow what was pressed last on the board — the Element's sections
-and actions, or the Component's (Dec 4, 2026, §5, §13; both blocks one under the other Dec 3); the Library rail and the
-Library view list saved Elements and Components in one group, **Elements and Components** — the Elements first, then
-the Components, each newest first (O-120, Dec 4, 2026; one *Elements* group mixed by date until then) (§7). The
+and actions, or the Component's (Dec 4, 2026, §5, §13; both blocks one under the other Dec 3); the Library view lists
+saved Elements and Components in one group, **Elements and Components** — the Elements first, then the Components, each
+newest first (O-120, Dec 4, 2026) — and the Library rail in two, **Elements** and **Components** (Diego, Dec 4, 2026, late) (§7). The
 floatbar opens with a **Board** group — **New element** · Save all components to library · Undo · Clear board (O-125,
 Dec 4, 2026; §5, §13). Component Edit (§5.6) is unchanged and
 is the one place the internal `'component'` step still shows (`setTier('component', {edit: true})`); asked for
@@ -1729,7 +1729,7 @@ a segmented filter (*All · Elements and Components · Symbols · Assets · Seed
 Dec 3, 2026; since then one filter holds the saved Elements and Components — **Elements and Components** since Dec 4,
 2026 (O-120; *Elements* Dec 3), the Elements first, then the Components, each newest first by `savedAt` (one list
 mixed by date Dec 3), a Component's tile
-carrying its grid as a badge, *4 × 2* — `.fvs-tile-badge`, `LIBVIEW_KINDS` / `libviewItems`) and *Search by name*
+carrying its grid after its name, *‹name› · 4 × 2* — `.fvs-libview__meta`, never on the drawing since Dec 4, 2026; a badge on it until then — `LIBVIEW_KINDS` / `libviewItems`) and *Search by name*
 narrow it; empty groups are not shown. A tile's click opens it — an Element in the Element step, a
 Component on the Element step with that Component in focus (the Component step until Dec 3, 2026), a Symbol in the
 Symbol step, a Genesis seed as the Element's Shape.
@@ -1766,13 +1766,12 @@ not be reached. The Library view's **Copy link** (`link` icon, Elements · Compo
   width (`#canvas-wrap`'s left padding up to the panel's right edge + `--space-5`, `syncRailSpace`),
   so the Component gallery and the Symbol sheet move right and re-centre instead of sitting under
   it; closing gives the space back.
-- **Groups** — **Elements and Components** (no visible heading in the rail since Dec 4, 2026 — Diego: the group is the
-  first one, its name is only its accessible name, `role=group`; the Library view's filter keeps the words. The label since Dec 4, 2026, O-120 — *Elements* Dec 3; since Dec 3, 2026
-  the saved Elements **and** Components together: the Elements first, then the Components, each newest first — mixed
-  by date until Dec 4; a
-  Component's tile shows its grid as a small badge, *4 × 2*, `.fvs-tile-badge`, hidden from assistive tech — the tile's
-  name carries it: *Load Component ‹name› · 4 × 2*; when no Element is saved the live Element's tile leads the group and
-  the saved Components follow it), Symbols, Assets (and Sets while composing), two thumbnails per row. An empty group is
+- **Groups** — **Elements**, then **Components**, each with its heading and newest first (Diego, Dec 4, 2026, late:
+  *raggruppa element e component [per] tipologia*; one group *Elements and Components*, headless, Dec 3–4; when no
+  Element is saved the live Element is the Elements group's one tile). A Component's grid, *4 × 2*, sits **under** its
+  thumbnail (`.fvs-rail__meta`, hidden from assistive tech — the tile's name carries it: *Load Component ‹name› · 4 × 2*),
+  never on the drawing (Diego: *il 2x2 non deve stare sulla forma*; a badge over the thumbnail's corner until then),
+  Symbols, Assets (and Sets while composing), two thumbnails per row. An empty group is
   hidden. Until Dec 3, 2026 Components was a group of its own, kept visible on the Component step for *Save all* (now a
   floatbar button on the Element step, §5.8). Each tile keeps its kind: drag, the Brush and the Enter verb read it.
 - **A click on a tile depends on the step** (the tile's `aria-label` says which):

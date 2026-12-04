@@ -155,6 +155,9 @@
   #fvs-rail-panel[data-rail-tier="symbol"] .fvs-library-item:not([data-rail-kind="symbol"]) { cursor: grab; }
   .fvs-rail__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
   .fvs-rail__tile { position: relative; }
+  .fvs-rail__tile:has(> .fvs-rail__meta) { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
+  .fvs-rail__meta { font-family: var(--font-display); font-size: var(--fs-micro); color: var(--mid); font-variant-numeric: tabular-nums; line-height: 1; }   /* a Component's grid, under its thumbnail (Dec 4, 2026) */
+  .fvs-libview__meta { color: var(--mid); }
   .fvs-rail__rename { left: 0; right: auto; }
   .fvs-rail__tile .rmx-x { opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
   .fvs-rail__tile .rmx-x::before { content: ''; position: absolute; inset: calc(-1 * var(--space-2)); }   /* reach --hit-min without growing the 13px chip */
@@ -959,4 +962,4 @@
   #sel-seq .seg-btn { padding-inline: var(--space-1); }
   #symbol-rule-block.is-selection .fvs-sel-hide { display: none; }   /* in a selection the rule applies to it: no Apply / Reset / content buttons */
   .fvs-suggest__item { position: relative; }
-  .fvs-suggest__badge, .fvs-tile-badge { position: absolute; left: var(--space-1); bottom: var(--space-1); padding: 0 var(--space-1); font-size: var(--fs-micro); font-family: var(--font-display); color: var(--ink); background: var(--paper); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); pointer-events: none; }   /* a variation that uses generated components (Zones, Oct 27, 2026) · a Component's grid on a rail / Library tile (Dec 3, 2026) */
+  .fvs-suggest__badge { position: absolute; left: var(--space-1); bottom: var(--space-1); padding: 0 var(--space-1); font-size: var(--fs-micro); font-family: var(--font-display); color: var(--ink); background: var(--paper); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); pointer-events: none; }   /* a variation that uses generated components (Zones, Oct 27, 2026) · a Component's grid on a rail / Library tile (Dec 3, 2026) */

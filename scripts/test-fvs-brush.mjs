@@ -32,6 +32,9 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   // only the saved Elements (Diego, Oct 28, 2026: "non è necessario portare tutti gli element nel library rail ma solo quello salvato")
   check('the rail shows the saved Element, not the Element’s 7 poses nor the unsaved one', q('rail-g-poses').hidden && !document.querySelector('#rail-poses .fvs-library-item') && !!tile('element', E) && !document.querySelector('#rail-elements [data-rail-kind="pose"]'), document.querySelectorAll('#rail-poses .fvs-library-item').length + ' poses');
   const elTile = () => tile('element', E);
+  // by kind again (Diego, Dec 4, 2026): Elements and Components each its own group; a Component's grid under its thumbnail
+  { const ct = tile('component', A), meta = ct && ct.parentElement.querySelector(':scope > .fvs-rail__meta');
+    check('the rail groups Elements and Components apart; a Component grid sits under its thumbnail, not on it', !!ct && !!ct.closest('#rail-components') && !!elTile().closest('#rail-elements') && !!meta && meta.textContent.includes(' × ') && !ct.querySelector('.fvs-rail__meta, .fvs-tile-badge') && meta.getBoundingClientRect().top >= ct.getBoundingClientRect().bottom - 0.5, meta ? meta.textContent : 'no meta'); }
   const mclick = async t => { t.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); await w(300); };
   const key = async k => { window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); await w(80); };
   const brushOn = () => document.body.classList.contains('fvs-brush-on');

@@ -403,7 +403,7 @@ export function railTile(kind, name, svg, w, h, badge) {
   b.title = name;
   b.setAttribute('aria-label', railTileName(kind, name, badge));
   if (w) { b.style.width = w + 'px'; b.style.height = h + 'px'; }
-  b.innerHTML = svg + (badge ? `<span class="fvs-tile-badge" aria-hidden="true">${badge}</span>` : '');
+  b.innerHTML = svg;
   const ren = document.createElement('button');
   ren.type = 'button'; ren.className = 'rmx-x fvs-rail__rename'; ren.dataset.railRename = '1';
   ren.innerHTML = Organica.icons.get('pencil', { size: 'xs' });
@@ -414,6 +414,8 @@ export function railTile(kind, name, svg, w, h, badge) {
   x.setAttribute('aria-label', 'Delete ' + name);   // one click, no confirm (Diego, Oct 6, 2026)
   if (kind === 'pose' || kind === 'set') { tile.append(b); return tile; }   // the live Element: nothing to rename or delete; a Set is edited in its Set node
   tile.append(b, ren, x);
+  // a Component's grid under its thumbnail, never on it (Diego, Dec 4, 2026: "il 2x2 non deve stare sulla forma")
+  if (badge) { const m = document.createElement('span'); m.className = 'fvs-rail__meta'; m.setAttribute('aria-hidden', 'true'); m.textContent = badge; tile.append(m); }
   return tile;
 }
 // A group's tiles in this order, reusing every tile whose thumbnail is the same SVG text (kind, name, size
@@ -453,19 +455,17 @@ export function renderLibraryRail() {
   // None saved yet: the Element on the Element step, as it is, is the Elements group's one tile on the Symbol step — what
   // the Brush takes by default (Diego, Oct 29, 2026: "bring the basic element 1 only in the library rail as default").
   const live = !elNames.length && state.activeTier === 'symbol' && !elementIsEmpty();
-  // One group, Elements and Components (Dec 3, 2026 — Element and Component are one step): the saved Elements, then the
-  // Components; each tile keeps its kind (drag, the Brush and the Enter verb read it), a Component shows its grid
+  // Two groups again, by kind (Diego, Dec 4, 2026: "raggruppa element e component [per] tipologia"; one group from Dec 3):
+  // the Elements, then the Components, each newest first; a Component shows its grid under its thumbnail
   const cAll = LIBRARY.read(), cNames = libraryNames(cAll);
   const gridBadge = g => (g && g.cols && g.rows ? `${g.cols} × ${g.rows}` : '');
   const at = (all, n) => String((all[n] || {}).savedAt || '');
-  // Elements first, then Components — each newest first (Diego, Dec 4, 2026, O-120)
-  const mixed = [...elNames.map(n => ['element', n]), ...cNames.slice().sort((a, b) => at(cAll, b).localeCompare(at(cAll, a))).map(n => ['component', n])];
-  // the live Element (none saved yet) leads, the saved Components follow it — never hidden by it
-  syncRailGroup(els, [...(live ? [['pose', liveElementName(), buildSeedPreviewSVG(getSeed(), 0, false, false, 48)]] : []), ...mixed.map(([k, n]) => {
-    if (k === 'element') return ['element', n, savedElementThumb(elAll[n])];
+  // the live Element (none saved yet) is the Elements group's one tile
+  syncRailGroup(els, [...(live ? [['pose', liveElementName(), buildSeedPreviewSVG(getSeed(), 0, false, false, 48)]] : []), ...elNames.map(n => ['element', n, savedElementThumb(elAll[n])])]);
+  syncRailGroup(ctrl('rail-components'), cNames.slice().sort((a, b) => at(cAll, b).localeCompare(at(cAll, a))).map(n => {
     const size = frameDims(cAll[n].grid), box = fitThumbBox(size.w, size.h, 48);
     return ['component', n, componentThumbSVG(n), box.w, box.h, gridBadge(cAll[n].grid)];
-  })]);
+  }));
   // No group of the Element's seven poses any more (Diego, Oct 28, 2026: "non è necessario portare tutti gli element nel
   // library rail ma solo quello salvato"): the rail shows the saved Elements; a turn or a flip is a click again on a cell.
   const poses = [];
@@ -477,7 +477,7 @@ export function renderLibraryRail() {
   const sets = rt.railTarget && rt.railTarget.sets ? rt.railTarget.sets() : [];   // Compose only (O-54): the saved Sets, given by 17-figure-graph
   syncRailGroup(ctrl('rail-sets'), sets);
   // An empty group is not shown (no "None saved yet").
-  const visible = [['poses', poses.length], ['elements', elNames.length || cNames.length || live], ['symbols', sNames.length], ['assets', aNames.length], ['sets', sets.length]];
+  const visible = [['poses', poses.length], ['elements', elNames.length || live], ['components', cNames.length], ['symbols', sNames.length], ['assets', aNames.length], ['sets', sets.length]];
   visible.forEach(([k, on]) => { ctrl('rail-g-' + k).hidden = !on; });
   // nothing to show at all (and no Save footer) → no empty glass box beside the toggle
   ctrl('fvs-rail-panel').classList.toggle('is-empty', !visible.some(([, on]) => on) && state.activeTier !== 'symbol');
@@ -852,9 +852,9 @@ export function libviewTile(kind, item) {
   b.dataset.lvKind = kind; b.dataset.lvName = item.id || item.name;
   b.setAttribute('aria-label', libviewVerb(kind, item.name));
   try { b.innerHTML = item.svg(); } catch (e) { b.innerHTML = ''; }
-  if (item.badge) { b.insertAdjacentHTML('beforeend', `<span class="fvs-tile-badge" aria-hidden="true">${item.badge}</span>`); }   // a Component's grid
   const cap = document.createElement('span');
   cap.className = 'fvs-library-caption fvs-libview__name'; cap.textContent = item.name; cap.title = item.name;
+  if (item.badge) { const m = document.createElement('span'); m.className = 'fvs-libview__meta'; m.textContent = ' · ' + item.badge; cap.append(m); }   // a Component's grid, after its name — never on the drawing (Dec 4, 2026)
   const acts = document.createElement('div');
   acts.className = 'fvs-libview__actions';
   const act = (icon, verb, label, extra) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'icon-btn'; x.dataset.lvAct = verb; x.setAttribute('aria-label', label); x.innerHTML = Organica.icons.get(icon, { size: 'sm' }); if (extra) extra(x); return x; };
