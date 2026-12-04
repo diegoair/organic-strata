@@ -2,7 +2,7 @@
 
 > Organica · Flexible Visual System — Element (with its Components) → Symbol → Figure
 > Live: [theorganicalanguage.vercel.app/fvs/](https://theorganicalanguage.vercel.app/fvs/)
-> Last updated: October 13, 2026 (§5 Component rewritten and checked against the code; Split) · Dec 3, 2026: Element and Component one step (§2, §5, §7, §13 — Phase 1, data unchanged)
+> Last updated: October 13, 2026 (§5 Component rewritten and checked against the code; Split) · Dec 3, 2026: Element and Component one step (§2, §5, §7, §13 — Phase 1, data unchanged) · Dec 4, 2026: the Board group, New element as a Square, the link line, an area that follows its Element (§2, §5, §7, §13 — O-120, O-124, O-125)
 
 ---
 
@@ -35,7 +35,10 @@ step builds on the one before.
 Component is a saved Element plus a grid and its cells, and a 1×1 Component is already *one Element on its own*
 (§5.1). The step bar has no Component button; the Element board shows each Element with its **Generated components**
 to its right (§13); the panel holds the Element's sections, then the Component's (§5); the Library rail and the
-Library view list saved Elements and Components in one *Elements* group (§7). Component Edit (§5.6) is unchanged and
+Library view list saved Elements and Components in one group, **Elements and Components** — the Elements first, then
+the Components, each newest first (O-120, Dec 4, 2026; one *Elements* group mixed by date until then) (§7). The
+floatbar opens with a **Board** group — **New element** · Save all components to library · Undo · Clear board (O-125,
+Dec 4, 2026; §5, §13). Component Edit (§5.6) is unchanged and
 is the one place the internal `'component'` step still shows (`setTier('component', {edit: true})`); asked for
 anywhere else — `?step=component`, a saved Component opened, a recipe, an old caller — it lands on the Element step
 with that Component in focus (`shownStep`, `12-shell.js`). **Phase 1 changes the UI only**: the two libraries
@@ -476,9 +479,13 @@ the **Element's sections** (Layers, Shape, Look & place) and **then the Componen
 Cell edge** now shows on the Element step too (it acts where cells meet, and the Components are there —
 `buildPalette` `cast.edge`, `00-core.js`; ledger §1 asks whether to keep it). **Component Edit** keeps its own
 sections (`.ce-only`, Grid / Tile / Cell properties, *Edit shape…*) and its own Clear board and Undo. The floatbar on
-the Element step: the Cell shape group, the Element's actions (View, Tile layout and turn, Snap, Reset Element,
-**Clear board**, **Save all components to library**, **Undo**, Upload SVG), then the Component group (**Generate
-components**, Show grid, Clip to cell, Show guides). **Export** follows the last thing pressed or focused on the
+the Element step (Dec 4, 2026, O-125 — as the Symbol step's): first the **Board** group (`#fb-element-board`,
+`role=group` *Board*, Element step only — `setTier`): **New element** (`#btn-element-new`, `plus`; from the single
+view it returns to the board first) · **Save all components to library** · **Undo** (⌘Z) · **Clear board** (hold to
+confirm); then the Cell shape group; the Element's actions (View, Tile layout and turn, Snap) and the **Element**
+group (`role=group` *Element*: Reset Element, Upload SVG); then the Component group (**Generate components**, Show
+grid, Clip to cell, Show guides). Until Dec 4, 2026 Clear board, Save all and Undo sat among the Element's actions and
+New element was a sheet on the board (§13). **Export** follows the last thing pressed or focused on the
 board — the Element, or one of its Components (`live.stepFocus`, `exportsComponent()` in
 `engine/15-export-library-view.js`, the one rule for Export and `tierSVG()`); back from Component Edit the edited
 Component keeps the focus (`setTier('element', {focus: 'component'})`); a recipe saved with a Component in focus
@@ -1704,8 +1711,10 @@ holes kept; when Paper.js's union drops part of a shape (Petal turn's four petal
 the parts are kept side by side, wound clockwise. Measured Oct 6, 2026: all 13 Base Seeds and 12
 synthetic cases (rings, transforms, open / closed / zigzag strokes, round / miter / butt) match their
 source at IoU ≥ 0.95 (Sun 0.997 at high resolution). It opens on **All**;
-a segmented filter (*All · Elements · Symbols · Assets · Seeds* — *Components* had its own filter until Dec 3, 2026;
-since then **Elements** holds the saved Elements and Components together, newest first by `savedAt`, a Component's tile
+a segmented filter (*All · Elements and Components · Symbols · Assets · Seeds* — *Components* had its own filter until
+Dec 3, 2026; since then one filter holds the saved Elements and Components — **Elements and Components** since Dec 4,
+2026 (O-120; *Elements* Dec 3), the Elements first, then the Components, each newest first by `savedAt` (one list
+mixed by date Dec 3), a Component's tile
 carrying its grid as a badge, *4 × 2* — `.fvs-tile-badge`, `LIBVIEW_KINDS` / `libviewItems`) and *Search by name*
 narrow it; empty groups are not shown. A tile's click opens it — an Element in the Element step, a
 Component on the Element step with that Component in focus (the Component step until Dec 3, 2026), a Symbol in the
@@ -1743,7 +1752,9 @@ not be reached. The Library view's **Copy link** (`link` icon, Elements · Compo
   width (`#canvas-wrap`'s left padding up to the panel's right edge + `--space-5`, `syncRailSpace`),
   so the Component gallery and the Symbol sheet move right and re-centre instead of sitting under
   it; closing gives the space back.
-- **Groups** — **Elements** (since Dec 3, 2026 the saved Elements **and** Components together, newest first; a
+- **Groups** — **Elements and Components** (the label since Dec 4, 2026, O-120 — *Elements* Dec 3; since Dec 3, 2026
+  the saved Elements **and** Components together: the Elements first, then the Components, each newest first — mixed
+  by date until Dec 4; a
   Component's tile shows its grid as a small badge, *4 × 2*, `.fvs-tile-badge`, hidden from assistive tech — the tile's
   name carries it: *Load Component ‹name› · 4 × 2*; when no Element is saved the live Element's tile leads the group and
   the saved Components follow it), Symbols, Assets (and Sets while composing), two thumbnails per row. An empty group is
@@ -2234,7 +2245,8 @@ the CSS is the *step boards* block at the end of `fvs/fvs.css`.
   `state.colors / colorRule / paperColor` is the edited Element's, so Component, Symbol, Figure, exports, Colourways and
   Divide read it unchanged; switching Element applies the other's Palette (`applyPalette`), and the other Elements'
   sheets and Views are drawn in their own (`withPalette`). Saved with the list, so a reload keeps them (before, the
-  Palette was never saved). A **New element** and the one **Clear board** leaves start black on white (O-68 a, b); an
+  Palette was never saved). A **New element** and the one **Clear board** leaves start black on a transparent Paper (Diego, Dec 2, 2026 —
+black on white until then, O-68 a, b); an
   Element saved before has no `palette` and loads black on white. The other Elements' Palettes are listed first in the
   Palette's **Pick from a palette** menu, each by its Element's name (`opts.palettes` → `hooks.elementPalettes`), one
   per distinct set of inks. A change on one Element never touches the others (O-68 c).
@@ -2242,9 +2254,13 @@ the CSS is the *step boards* block at the end of `fvs/fvs.css`.
   (`savedElementBySig(tileSig(orientedElementTile(0,…)))`), otherwise its shape's (`SEED_ICONS`; *· parts*,
   *Stack*). Double-click it (or F2) to rename; from then on it is kept; an empty name goes back to the made one.
   The active one reads *‹name› · editing*.
-- **New element**: an empty sheet of the pile (the Element's Paper, a + in the middle) under the lowest Element;
-  it adds a **fresh Arc** (the opening shape settings, no layers or parts) and edits it. O-67 (b) asks for a blank
-  Element; Diego, Oct 11, 2026: an Arc until Freehand is improved (a blank Freehand was tried the same day).
+- **New element** (Dec 4, 2026, O-125 — as New symbol): the floatbar's **+**, first in the **Board** group
+  (`#btn-element-new`); it adds a **Square** — a full-cell `roundedrect` at its controls' defaults (Width / Height 100,
+  Rounding 0, its extras), the opening shape settings otherwise, no layers or parts (`BLANK`) — under the lowest
+  Element, lined up with it (`belowLowest`), edits it and fits the board. From an Element's single view it goes back to
+  the board first. *History*: until Dec 4, 2026 New element was an empty sheet of the pile under the lowest Element
+  (`#board-new-element`, `.fvs-board-new`, removed) and added a fresh **Arc** (Diego, Oct 11, 2026: an Arc until
+  Freehand is improved; O-67 b had asked for a blank Element).
 - *(Inks — a tray of the Palette's inks beside the Element being edited — was removed from the board, Diego, Oct 11,
   2026: parts are inked in the panel.)*
 - **Colour groups** (Diego, Oct 12, 2026; design-system CONSULT + REVIEW; plan `fvs-colour-groups.md`, phases A + B — Component cells later): layers that **change colour together** in the colour variants, so the form they make stays one form — **colour only**, geometry and transforms untouched. **On the Element**: select two or more layers of one kind (rows: **Shift-click = a range**, **⌘-click = one by one**; parts: also on the board) → **Group** (a row at the top of the Layers section; `aria-disabled` until ≥2 — no hint, Diego Oct 12; *A colour group takes parts or layers, not both* only for a mixed selection); **Ungroup** frees them. Grouping leaves the Element's inks as they are. A layer is in one group at most. Members are **linked by a bar on the left in the group's colour** (`--grp`, joined across consecutive rows; a hairline in --border-strong when the ink is under 3:1 against the panel) and carry a numbered chip (the group's ink; a click picks the whole group, hover / focus lights its rows and parts). **On the Component step** (Diego: *the rules go on the Component page*): under *Layer colour variants*, one **rule per group** — **Same ink** · **Tonal** (the group's ink on its scale, the top layer lightest — a variant value `{ink, tone}`) · **Shift together** (the members keep their differences) — disabled (not hidden, O-60) while *Layer colour variants* is off — used by Generate's colour variants (a group = one unit; divided: the turns; plain: n^groups × (n+1)^free). Saved with the Element (`layers.groups[id] = {name, n, rule, ink}`, `l.group`). *One ink per part* skips the members. The Division's old *Ungroup* is **Make plain layers**. The parts are rows of the Layers list like the others — the Division's header in the list (*Polygon · Fan · 6*) went (Diego, Oct 12); the Division shows in *Divide into parts*. **Selection** (debug Oct 12): picked rows tinted in --tool, the header counts them (*6 · 4 selected*); picked parts get a crisp 2px --tool outline; with two or more picked the one-layer settings step aside (*Select one layer to place or style it*).
@@ -2254,17 +2270,30 @@ the CSS is the *step boards* block at the end of `fvs/fvs.css`.
   choose None in Division to join the parts*); ⌘Z / Undo brings them back (the Element board's undo); another Division
   or count starts whole again.
 - **Delete** on a selected group removes that Element — the one being edited too (editing moves to the nearest Element left; Diego, Oct 11, 2026) — never the last one. **Undo** (⌘Z, or the floatbar's Undo beside Clear board) brings it back — up to 20 steps for Delete, Clear board and **every edit to the Element** (since Oct 26, 2026: a change to its shape, look, layers, parts or Palette that settles — 500 ms after the last input or click, so a slider drag is one step — keeps what the Element was before it; ⌘Z right after a change undoes it; a step taken on another Element opens that Element; Diego: *sull'element metti i comandi cmd z e undo*); ⌘Z stays the drawing's while a Freehand has points to undo (a blank one leaves it to the board); the Element being edited keeps what was done to it since (Diego, Oct 11, 2026).
-- **Clear board** (floatbar eraser, hold to confirm): every Element goes, one fresh Arc is left; disabled
-  when there is nothing to clear (one Element, a fresh Arc). Undo brings them back, as Component's Clear board.
-  Since Dec 3, 2026 it is the step's **one** Clear board: it empties the **Components** too — the Arc left gets an
+- **Clear board** (floatbar eraser in the **Board** group, hold to confirm): every Element goes, one fresh **Square**
+  is left (an Arc until Dec 4, 2026); disabled when there is nothing to clear (one Element, a fresh Square, **no
+  Components** — Dec 4, 2026). Undo brings them back, as Component's Clear board.
+  Since Dec 3, 2026 it is the step's **one** Clear board: it empties the **Components** too — the Element left gets an
   empty set of its own (`gallery = {components: [], auto: false…}`), not the starter set — and one ⌘Z brings Elements
   and Components back together. The Component's own Clear board (`#btn-board-clear-component`) shows only in Component Edit.
 - **Its Components beside it** (Dec 3, 2026): each Element's **Generated components** area sits **to its right**
   (`REP_GAP` 160 board units from the wider of its sheet and Views), level with the top of its Views; a tall area pushes
   the next one down rather than over it (`layoutAreas`, `18-step-boards.js`). The area's Element thumbnail
   (`.fvs-board-gallery__el`) is hidden here — the Element itself is beside it. Moving an Element moves its area
-  with it; an area **moved by hand** keeps its place (`repPos` on the Element's row, in Element-board units; the old
-  Component board's `galPos` is left in place, unread) — and from then on no longer follows its Element (ledger §1).
+  with it — **during** the drag, not only on drop (`B.onDrag` in `16-board.js`, called every drag frame; `G.onDrag`
+  re-lays the areas when an Element or Views sheet moves). An area **moved by hand** keeps its place **next to its
+  Element and still follows it** (O-124, Diego, Dec 4, 2026): `repPos` on the Element's row is `{dx, dy}`, the area's
+  offset from the Element's sheet in Element-board units; an older absolute `{x, y}` (Dec 3) is read once as that offset
+  (`layoutAreas`); the old Component board's `galPos` is left in place, unread.
+- **The link line** (O-124, Dec 4, 2026 — Diego: a thin thread that shows how they are linked): one line from each
+  Element to its Components area — the node board's wire (`Organica.nodeCanvas.wirePath`, `.nc-wire` in one
+  `svg.nc-wires.fvs-board-links`, `aria-hidden`, prepended in the board so it sits **under** every sheet and ring, never
+  picked: `pointer-events: none`). Untyped: `--mid`, 1.5 px on screen at any zoom, `--ink` and 1 px heavier when either
+  end is selected (`.is-selected`). From the Element's right edge at mid-height to the area's left edge, the end's y
+  clamped inside the area (16 board units from its corners); an area dragged to the Element's left joins by the
+  nearest sides (the area's right edge to the Element's left). Always shown on the board; hidden in the single view
+  (`fvs.css`). Drawn by `drawConnectors(B)` from `drawRings` (every drag frame, nudge, selection, layout) over
+  `B.connectors` (`[[fromSheet, toSheet], …]`, set by `layoutAreas`) — not `B.links`, which move and select together.
   Shift+2 / the step's focus fit the edited Element, its Views and its area (`G.fitFocus`).
 - **One Undo** (Dec 3, 2026): the floatbar's Undo / ⌘Z on the Element step steps back the **newer** of the Element
   board's last step and the Components' (Generate, Add, Clear, Colourways, Save as new component), each step stamped

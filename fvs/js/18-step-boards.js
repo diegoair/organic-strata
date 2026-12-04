@@ -210,13 +210,17 @@ function mountElementBoard() {
   const frame = ctrl('element-frame'), liveViews = ctrl('board-live-views'), liveEl = ctrl('board-live-element');
   const liveName = liveViews.querySelector('.fvs-board-sheet__label');
   const BOOT = { seed: clone(seedForSnapshot()), app: clone(getElementAppearance()) };   // the Element the page opened with
-  // New element and Clear board start from a fresh Arc (Diego, Oct 11, 2026 — O-67 b said blank, but Freehand needs work
-  // first, so an Arc for now): the opening Element's shape settings, as an Arc, without its layers or parts.
+  // New element and Clear board start from a plain Square (Diego, Dec 4, 2026, O-125: *"di default è quadrata"*; an Arc
+  // from Oct 11, 2026): the opening Element's shape settings, as a full-cell Square — the Square's own controls at their
+  // defaults (Width / Height 100, Rounding 0, its extras) — without its layers or parts.
   const BLANK = (() => {
     const b = BOOT.seed.type === 'stack' ? { ...clone(BOOT.seed.layers[BOOT.seed.active | 0] || {}), cellShape: BOOT.seed.cellShape } : clone(BOOT.seed);
     ['id', 'part', 'ink', 'name', 'layers', 'parts', 'active', 'customSeed', 'freehandData', 'freehandRaw'].forEach(k => delete b[k]);
     if (b.cellShape === undefined) delete b.cellShape;
-    return { seed: { ...b, type: 'arc' }, app: clone(BOOT.app) };
+    const def = id => { const el = ctrl(id); return el ? +el.defaultValue : undefined; };
+    const sq = { rrWidth: def('rg-rr-width'), rrHeight: def('rg-rr-height'), rrCorner: def('rg-rr-corner') };
+    ((Organica.shapes.EXTRAS || {}).roundedrect || []).forEach(r => { sq[r.key] = r.def; });
+    return { seed: { ...b, ...sq, type: 'roundedrect' }, app: clone(BOOT.app) };
   })();
   const blankElement = () => ({ id: newId(), name: shapeName(BLANK.seed), custom: false, seed: clone(BLANK.seed), app: clone(BLANK.app), palette: clone(NEW_PALETTE) });
   const newId = () => 'e' + Date.now().toString(36) + Math.floor(Math.random() * 36 ** 3).toString(36);
@@ -313,7 +317,9 @@ function mountElementBoard() {
   // each Element's sheet height in board units: a Portrait Rectangle is taller (Oct 26, 2026); seen = as last drawn
   const seenKh = {}, seenKw = {}, hOf = id => W * (seenKh[id] || 1);
   const lowestId = () => state.elements.filter(e => B.sheets[sheetId(e.id)]).reduce((a, b) => (posOf(b.id).y > posOf(a.id).y ? b : a)).id;
-  const placeAdd = () => { const id = lowestId(), p = posOf(id); placeSheet(B, 'new-element', p.x, p.y + hOf(id) + GAP + VH); };   // under the lowest Element, lined up with it
+  // where New element puts the next one: under the lowest Element, lined up with it (the New element sheet stood there
+  // until Dec 4, 2026 — now the floatbar's +, O-125)
+  const belowLowest = () => { const id = lowestId(), p = posOf(id); return { x: p.x, y: p.y + hOf(id) + GAP + VH }; };
   // the live sheet changed height (a box chosen, another Element edited): the Elements below it move by as much
   sheetResized = sk => {
     const id = active(), was = seenKh[id] || 1, kw = sk.kw !== seenKw[id];
@@ -322,7 +328,7 @@ function mountElementBoard() {
     if (Math.abs(sk.kh - was) < 1e-6) { if (kw) requestAnimationFrame(() => drawRings(B)); return; }   // wider only: the selection ring follows
     const y0 = posOf(id).y, dy = W * (sk.kh - was);
     state.elements.forEach(e => { if (e.id !== id && B.sheets[sheetId(e.id)] && posOf(e.id).y > y0) { const p = posOf(e.id); pin(e.id, p.x, p.y + dy); } });
-    placeAdd(); B.save(); requestAnimationFrame(() => drawRings(B));
+    B.save(); requestAnimationFrame(() => drawRings(B));
   };
   function activate(id) {
     if (id === active() || !find(id)) return;
@@ -345,10 +351,9 @@ function mountElementBoard() {
     snap();
     const e = blankElement();
     state.elements.push(e);
-    const at = B.sheets['new-element'].p;   // where New element stood
+    const at = belowLowest();
     mountStatic(e, at.x, at.y);
     activate(e.id);
-    placeAdd();
     requestAnimationFrame(() => B.fit());   // the whole board: the Views stay in sight
   }
   // Undo (Diego, Oct 11, 2026): Delete and Clear board each keep a step — the list and the places as they were
@@ -425,7 +430,7 @@ function mountElementBoard() {
     if (i < 0) return;
     state.elements.splice(i, 1);
     dropGroup(id);
-    placeAdd(); save(); B.save(); drawRings(B);
+    save(); B.save(); drawRings(B);
   }
   function layout() {   // one under the other, each with its Views above
     let y = VH;   // each under the one before, by its own height (a Portrait Rectangle is taller)
@@ -434,7 +439,7 @@ function mountElementBoard() {
       y += VH + W * sheetScaleOf(cellAspectOf(e.seed)).kh + GAP;
       if (e.id === active()) placeLive(e, p.x, p.y); else mountStatic(e, p.x, p.y);
     });
-    placeAdd(); relabel();
+    relabel();
   }
   function load(list) {   // a list from the store (boot, or another device): the board drawn again
     if (rt.partEdit) setPartEdit(false);
@@ -461,8 +466,6 @@ function mountElementBoard() {
     state.activeElement = state.elements[0].id;
     layout(); rebase();
   }
-  addSheet(B, 'new-element', 'New element', 0, 0, ctrl('board-new-element'));
-  placeAdd();
   // the account's copy (signed in): drawn when it arrives, and again when another device changes it
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   rt.boardPulls.push(ELEMENTS.pull().then(() => { const l = readElements(); if (l.items.length && !same(l.items, state.elements.map(e => ({ ...e })))) load(l); else save(); }).catch(() => {}));
@@ -473,9 +476,9 @@ function mountElementBoard() {
     load({ items: l.items.map(e => (e.id === keep.id ? keep : e)), active: active() });   // the Element being edited stays as it is here
   });
 
-  const newBtn = ctrl('btn-board-new-element');
-  newBtn.innerHTML = Organica.icons.get('plus', { size: 'xl' });
-  newBtn.addEventListener('click', add);
+  const newBtn = ctrl('btn-element-new');   // the floatbar's Board group (Dec 4, 2026, O-125 — as New symbol)
+  newBtn.innerHTML = Organica.icons.get('plus');
+  newBtn.addEventListener('click', () => { exitSingle(); add(); });   // from the single view: back to the board, framed
   wireName(liveName, active);
   // keep the active snapshot current (panel edits) — saved a moment after the last change, and when leaving
   let t = 0;
@@ -511,11 +514,12 @@ function mountElementBoard() {
     ids.forEach(remove);
     selectSheets(B, []);
   });
-  // Clear board: every Element goes, one fresh Arc is left — as Symbol's Clear
+  // Clear board: every Element goes, one fresh Square is left — as Symbol's Clear
   const canon = v => (Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' ? Object.keys(v).sort().reduce((o, k) => { o[k] = canon(v[k]); return o; }, {}) : v);   // key order is not content
   const sameContent = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
-  const asBlank = sd => Object.keys(BLANK.seed).every(k => sameContent(sd[k], BLANK.seed[k]));   // the fields a fresh Arc sets (the live snapshot adds derived ones)
-  const isClear = () => state.elements.length === 1 && asBlank(find(active()).seed) && sameContent(find(active()).app, BLANK.app) && sameContent(livePalette(), withPalette(NEW_PALETTE, livePalette));
+  const asBlank = sd => Object.keys(BLANK.seed).every(k => sameContent(sd[k], BLANK.seed[k]));   // the fields a fresh Square sets (the live snapshot adds derived ones)
+  // clear = one blank Element with no Components (the Components are on this board since Dec 3, 2026)
+  const isClear = () => state.elements.length === 1 && !state.components.length && asBlank(find(active()).seed) && sameContent(find(active()).app, BLANK.app) && sameContent(livePalette(), withPalette(NEW_PALETTE, livePalette));
   function clearAll() {
     if (rt.partEdit) setPartEdit(false);
     selectSheets(B, []);
@@ -532,14 +536,12 @@ function mountElementBoard() {
     applyGallery(clone(e.gallery));
     onAppearanceChange(); renderGallery(); renderSeedPreview();
     relabel(); save(); B.save(); rebase();
-    placeAdd();
     requestAnimationFrame(() => B.fit());
   }
   const clearBtn = ctrl('btn-board-clear-element');
   const syncClear = () => { snap(); clearBtn.disabled = isClear(); };
   clearBtn.addEventListener('click', () => { pushUndo(); clearAll(); syncClear(); });
   boardActivate = id => activate(id); elementBoard = B; elementSaveNow = () => { snap(); save(); syncClear(); };
-  B.afterMove = () => { placeAdd(); };   // New element under the lowest Element
 
   // the parts of a divided Element, and the ones picked (the marquee below)
   const parts = () => (state.layers && state.layers.parts ? state.layers.items.filter(l => l.part) : []);
@@ -549,11 +551,8 @@ function mountElementBoard() {
     return ids;
   };
 
-  // Every redraw of the Element (renderElementFrame): New element's Paper, the list kept current.
-  elementDrawn = () => {
-    newBtn.style.setProperty('--fvs-board-paper', state.paperColor);   // the Element's Paper (content colour)
-    later();
-  };
+  // Every redraw of the Element (renderElementFrame): the list kept current.
+  elementDrawn = () => { later(); };
 
   // Double-click an Element (or Enter on it) = its single view, the classic Element page — a view to work in, nothing
   // more: the Element is edited on the board (Diego, Oct 11, 2026). Back to board / Esc return.
@@ -622,8 +621,9 @@ function mountComponentBoard() {
   const B = makeBoard('component'), G = elementBoard;
   const gal = ctrl('gallery'), frame = ctrl('component-edit-frame');
   addSheet(G, 'gallery', 'Generated components', 0, 0, ctrl('board-gallery'));
-  // an area moved by hand (drag or arrows) keeps its place, on its Element (saved with it — repPos: the Element board's
-  // units; galPos was the old Component board's, left in place); an Element moved takes its own area with it
+  // an area moved by hand (drag or arrows) keeps its place next to its Element and follows it (Diego, Dec 4, 2026, O-124):
+  // saved with the Element as repPos {dx, dy} — the offset from the Element's sheet, in the Element board's units (an
+  // older {x, y} is read once as that offset, layoutAreas); galPos was the old Component board's, left in place
   const elAfter = G.afterMove;
   G.afterMove = ids => {
     if (elAfter) elAfter(ids);
@@ -631,11 +631,14 @@ function mountComponentBoard() {
     (ids || []).forEach(sid => {
       if (sid !== 'gallery' && !sid.startsWith('gl-')) return;
       const e = state.elements.find(x => (sid === 'gallery' ? x.id === state.activeElement : 'gl-' + x.id === sid)), sh = G.sheets[sid];
-      if (e && sh) { e.repPos = { x: sh.p.x, y: sh.p.y }; moved = true; }
+      const es = e && G.sheets['el-' + e.id];
+      if (e && sh && es) { e.repPos = { dx: sh.p.x - es.p.x, dy: sh.p.y - es.p.y }; moved = true; }
     });
     if (moved) writeElements();
     layoutAreas();
   };
+  // while an Element is dragged its area comes with it (not only on drop)
+  G.onDrag = moving => { if ([...moving].some(k => k.startsWith('el-') || k.startsWith('vw-'))) layoutAreas(moving); };
   // what Export takes on the Element step: the last thing pressed on the board, the Element or one of its Components
   const focusOn = what => { if (live.stepFocus !== what) { live.stepFocus = what; if (hooks.syncExportHint) hooks.syncExportHint(); } };
   G.board.addEventListener('pointerdown', ev => {
@@ -831,14 +834,20 @@ function mountComponentBoard() {
   // Each area beside its Element, level with its name (Dec 3, 2026); a tall area pushes the next one down rather than
   // over it. An area you moved stays where you put it (Diego, Oct 23, 2026: "when I regenerate one of the two their
   // position changes and they are close again").
-  function layoutAreas() {
+  // skip: sheets a drag is moving right now (they go where the pointer takes them)
+  function layoutAreas(skip) {
     let below = -Infinity;
+    G.connectors = [];
     state.elements.forEach(e => {
       const sid = e.id === state.activeElement ? 'gallery' : 'gl-' + e.id, sh = G.sheets[sid];
       const es = G.sheets['el-' + e.id], vs = G.sheets['vw-' + e.id];
       if (!sh || !es) return;
+      G.connectors.push(['el-' + e.id, sid]);   // the line from the Element to its Components (O-124)
+      // an area placed by hand before Dec 4, 2026 stored where it stood: read once as its offset from the Element
+      if (e.repPos && !Number.isFinite(e.repPos.dx) && Number.isFinite(e.repPos.x)) e.repPos = { dx: e.repPos.x - es.p.x, dy: e.repPos.y - es.p.y };
+      if (skip && skip.has(sid)) { below = Math.max(below, sh.p.y + sh.el.offsetHeight); return; }
       const top = vs ? vs.p.y : es.p.y, right = es.p.x + Math.max(es.el.offsetWidth, vs ? vs.el.offsetWidth : 0);
-      const at = e.repPos || { x: right + REP_GAP, y: Math.max(top, below + GAL_GAP) };
+      const r = e.repPos, at = r && Number.isFinite(r.dx) ? { x: es.p.x + r.dx, y: es.p.y + r.dy } : { x: right + REP_GAP, y: Math.max(top, below + GAL_GAP) };
       placeSheet(G, sid, at.x, at.y);
       below = Math.max(below, at.y + sh.el.offsetHeight);
     });

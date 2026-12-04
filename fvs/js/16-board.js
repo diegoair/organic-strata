@@ -139,6 +139,7 @@ function dragSheet(B, s, lab, e) {
     if (!moved && Math.hypot(dx, dy) * B.zp.zoom < 3) return;
     moved = true; B.stage.classList.add('nc-stage--dragging');
     starts.forEach(([sh, o]) => { sh.p.x = Math.round(o.x + dx); sh.p.y = Math.round(o.y + dy); sh.el.style.translate = `${sh.p.x}px ${sh.p.y}px`; });
+    if (B.onDrag) B.onDrag(new Set(starts.map(([sh]) => sh.el.dataset.sheet)));   // the board's own followers (18-step-boards: an Element's Components area)
     drawRings(B);
   };
   const up = () => {
@@ -170,6 +171,35 @@ export function drawRings(B) {
     const r = el('div', 'fvs-board-ring');
     r.style.translate = `${x0}px ${y0}px`; r.style.width = (x1 - x0) + 'px'; r.style.height = (y1 - y0) + 'px';
     B.board.append(r); B.rings.push(r);
+  });
+  drawConnectors(B);
+}
+// One-way links drawn on the board (Dec 4, 2026, O-124 — an Element and its Components area: "un bel filo … come sono
+// collegati"): B.connectors = [[fromId, toId], …], each the node board's wire (Organica.nodeCanvas.wirePath, .nc-wire —
+// --mid, 1.5px on screen at any zoom, --ink when either end is selected), under the sheets, never picked. Not B.links:
+// those move and select together. Redrawn wherever the rings are (a drag frame, the arrows, a selection, a layout).
+const SVGNS = 'http://www.w3.org/2000/svg';
+function drawConnectors(B) {
+  const list = (B.connectors || []).filter(([a, b]) => B.sheets[a] && B.sheets[b] && B.sheets[a].el.offsetParent && B.sheets[b].el.offsetParent);
+  if (!B.linkSvg) {
+    if (!list.length) return;
+    B.linkSvg = document.createElementNS(SVGNS, 'svg');
+    B.linkSvg.setAttribute('class', 'nc-wires fvs-board-links'); B.linkSvg.setAttribute('aria-hidden', 'true');
+    B.board.prepend(B.linkSvg);
+  }
+  const svg = B.linkSvg, INSET = 16;   // board units (--space-4 at 1×): the wire meets the area inside its corners
+  while (svg.childNodes.length > list.length) svg.lastChild.remove();
+  list.forEach(([a, b], i) => {
+    const A = B.sheets[a], Z = B.sheets[b];
+    const ax = A.p.x, aw = A.el.offsetWidth, ay = A.p.y + A.el.offsetHeight / 2;
+    const zx = Z.p.x, zw = Z.el.offsetWidth, zt = Z.p.y + INSET, zb = Z.p.y + Math.max(INSET, Z.el.offsetHeight - INSET);
+    const y2 = Math.min(Math.max(ay, zt), zb);
+    const right = zx >= ax + aw / 2;   // the area dragged to the Element's left: the nearest sides
+    const x1 = right ? ax + aw : ax, x2 = right ? zx : zx + zw;
+    let path = svg.childNodes[i];
+    if (!path) { path = document.createElementNS(SVGNS, 'path'); path.setAttribute('class', 'nc-wire'); svg.append(path); }
+    path.setAttribute('d', right ? Organica.nodeCanvas.wirePath(x1, ay, x2, y2) : Organica.nodeCanvas.wirePath(x2, y2, x1, ay));
+    path.classList.toggle('is-selected', B.selected.has(a) || B.selected.has(b));
   });
 }
 // the label keeps its size on screen (scale(1/zoom) when zoomed out): its height in board units is the drawn one

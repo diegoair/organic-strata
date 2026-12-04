@@ -453,12 +453,13 @@ export function renderLibraryRail() {
   // None saved yet: the Element on the Element step, as it is, is the Elements group's one tile on the Symbol step — what
   // the Brush takes by default (Diego, Oct 29, 2026: "bring the basic element 1 only in the library rail as default").
   const live = !elNames.length && state.activeTier === 'symbol' && !elementIsEmpty();
-  // One group, Elements (Dec 3, 2026 — Element and Component are one step): the saved Elements and Components together,
-  // newest first; each tile keeps its kind (drag, the Brush and the Enter verb read it), a Component shows its grid
+  // One group, Elements and Components (Dec 3, 2026 — Element and Component are one step): the saved Elements, then the
+  // Components; each tile keeps its kind (drag, the Brush and the Enter verb read it), a Component shows its grid
   const cAll = LIBRARY.read(), cNames = libraryNames(cAll);
   const gridBadge = g => (g && g.cols && g.rows ? `${g.cols} × ${g.rows}` : '');
   const at = (all, n) => String((all[n] || {}).savedAt || '');
-  const mixed = [...elNames.map(n => ['element', n]), ...cNames.map(n => ['component', n])].sort((a, b) => at(b[0] === 'element' ? elAll : cAll, b[1]).localeCompare(at(a[0] === 'element' ? elAll : cAll, a[1])));
+  // Elements first, then Components — each newest first (Diego, Dec 4, 2026, O-120)
+  const mixed = [...elNames.map(n => ['element', n]), ...cNames.slice().sort((a, b) => at(cAll, b).localeCompare(at(cAll, a))).map(n => ['component', n])];
   // the live Element (none saved yet) leads, the saved Components follow it — never hidden by it
   syncRailGroup(els, [...(live ? [['pose', liveElementName(), buildSeedPreviewSVG(getSeed(), 0, false, false, 48)]] : []), ...mixed.map(([k, n]) => {
     if (k === 'element') return ['element', n, savedElementThumb(elAll[n])];

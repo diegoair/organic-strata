@@ -629,20 +629,14 @@
   .tier-view.is-single:has(> .fvs-board-stage) { position: relative; }
 
   /* Element: each its name + Views (one row the width of its Element) and its sheet */
-  .fvs-board-views, .fvs-board-element, #board-new-element { --frame-w: var(--fvs-board-element-w); }
-  .fvs-board-new { width: var(--frame-w, var(--fvs-board-element-w)); height: var(--frame-w, var(--fvs-board-element-w)); }
+  .fvs-board-views, .fvs-board-element { --frame-w: var(--fvs-board-element-w); }
   /* a Rectangle Element's sheet is its box (Oct 26, 2026): the short side as a square's, the long side × --el-kw / --el-kh */
   .tier-view:not(.is-single) .fvs-board #element-frame, .fvs-board-el { width: calc(var(--fvs-board-element-w) * var(--el-kw, 1)); height: calc(var(--fvs-board-element-w) * var(--el-kh, 1)); }
   .tier-view:not(.is-single) .fvs-board .fvs-seed-preview-wrap { width: var(--fvs-board-element-w); }   /* a square sheet's width — a Landscape sheet's too: wider, its views would grow over the sheet (Oct 26, 2026) */
   .fvs-board-el > svg { width: 100%; height: 100%; display: block; cursor: pointer; }
   @media (hover: hover) { .fvs-board-el > svg:hover { outline-color: var(--ink); } }
   .fvs-board-views-static .fvs-seed-tile { cursor: pointer; }
-  /* New element: an empty sheet of the pile — full paper (the Element's Paper, a content colour), a + in the middle */
-  .fvs-board-new { display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 0; cursor: pointer;
-    background: var(--fvs-board-paper, var(--paper)); color: var(--mid); outline: var(--sheet-line-w) solid var(--sheet-line); outline-offset: 0; box-shadow: var(--sheet-pile); }
-  .fvs-board-new .ico { width: calc(var(--icon-xl) / var(--nc-zoom, 1)); height: calc(var(--icon-xl) / var(--nc-zoom, 1)); }
-  @media (hover: hover) { .fvs-board-new:hover { color: var(--ink); outline-color: var(--ink); } }
-  .fvs-board-new:focus-visible, #board-live-element:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  #board-live-element:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   /* Inks: the Palette as a tray (FVS's own inline ink swatches) */
   #element-svg .fvs-part.is-marquee-hit > path { stroke: var(--ink); stroke-width: 2px; vector-effect: non-scaling-stroke; }   /* as .is-sel */
   /* the Element's single view (double-click an Element): the classic step layout — the same markup, its board
@@ -650,7 +644,7 @@
   #canvas-wrap .tier-view.active.is-single:has(> .fvs-board-stage) { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: var(--space-5);
     padding: var(--space-7); padding-left: max(var(--space-7), var(--fvs-rail-reserve, 0px)); box-sizing: border-box; overflow-y: auto; }
   .tier-view[data-tier="element"].is-single :is(.fvs-board-stage, .fvs-board, #board-live-views, #board-live-element, #board-live-views > .fvs-board-sheet__body, #board-live-element > .fvs-board-sheet__body, .fvs-board-hud) { display: contents; }
-  .tier-view[data-tier="element"].is-single :is(.fvs-board-sheet:not(#board-live-views, #board-live-element), .fvs-board-ring, #board-live-views > .fvs-board-sheet__label) { display: none; }
+  .tier-view[data-tier="element"].is-single :is(.fvs-board-sheet:not(#board-live-views, #board-live-element), .fvs-board-ring, #board-live-views > .fvs-board-sheet__label, .fvs-board-links) { display: none; }
   .tier-view[data-tier="element"].is-single #element-board-back { order: 1; justify-content: flex-start; }
   .tier-view[data-tier="element"].is-single .fvs-seed-preview-wrap { order: 2; }
   .tier-view[data-tier="element"].is-single #element-edit-toolbar { order: 3; }

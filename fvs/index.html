@@ -49,6 +49,25 @@
   </span>
 </div>
 <div class="org-floatbar" role="toolbar" aria-label="Actions">
+  <!-- Board (Dec 4, 2026 — Diego, O-125, as the Symbol's): New element adds a Square under the lowest Element (the New
+       element sheet is gone); Save all · Undo · Clear board. Element step only (setTier). 18-step-boards.js -->
+  <div id="fb-element-board" class="fvs-fb-group">
+    <span class="org-floatbar__group" role="group" aria-label="Board">
+      <button class="org-floatbar__btn" id="btn-element-new" aria-label="New element" data-icon-slot></button>
+      <!-- Save all (Dec 3, 2026 — from the rail's Components head, gone with that group): every generated component of the
+           edited Element to the library, saved ones skipped -->
+      <button class="org-floatbar__btn" id="btn-save-all-components" aria-label="Save all components to library" data-icon-slot></button>
+      <!-- Undo: the newer of the Element's and its Components' last steps -->
+      <button class="org-floatbar__btn" id="btn-board-undo-element" aria-label="Undo (⌘Z)" disabled>
+        <svg class="ico" data-icon="undo" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3 2.5 6l3 3"/><path d="M3 6h6.5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      </button>
+      <!-- Clear board: every Element and its Components go, one new Square Element (with no Components) is left. Hold to confirm; Undo (⌘Z) brings them back, as Component's. -->
+      <button class="org-floatbar__btn" id="btn-board-clear-element" aria-label="Clear board — hold to confirm" data-hold="Clear board — click again to confirm">
+        <svg class="ico" data-icon="eraser" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 13.5 2.7 10a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.4 0l3.2 3.2a1 1 0 0 1 0 1.4L8.5 13.5"/><path d="M6.5 13.5h7"/></svg>
+      </button>
+    </span>
+    <span class="org-floatbar__sep" aria-hidden="true"></span>
+  </div>
   <!-- Cell shape (test, Oct 6, 2026): the cell the Element is drawn for — Square is today's box; the others clip the
        shape to their outline, set its turns, and give the Component its own grid. One setting, shown on the Element
        step and Component Edit (setTier; one step since Dec 3, 2026). Icons filled at boot. -->
@@ -88,23 +107,15 @@
     </button>
     </span>
     <span class="org-floatbar__sep" aria-hidden="true"></span>
-    <!-- Reset: the whole Element back to how FVS opens (shape, look, layers, palette, Paper). Hold to confirm (data-hold). -->
-    <button class="org-floatbar__btn" id="btn-reset-seed" aria-label="Reset Element — hold to confirm" data-hold="Reset Element — click again to confirm">
-      <svg class="ico" data-icon="reset" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.65"/><path d="M3 2.3V6h3.7"/></svg>
-    </button>
-    <!-- Clear board: every Element goes, one starting Element is left. Hold to confirm; Undo (⌘Z) brings them back, as Component's. -->
-    <button class="org-floatbar__btn" id="btn-board-clear-element" aria-label="Clear board — hold to confirm" data-hold="Clear board — click again to confirm">
-      <svg class="ico" data-icon="eraser" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 13.5 2.7 10a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.4 0l3.2 3.2a1 1 0 0 1 0 1.4L8.5 13.5"/><path d="M6.5 13.5h7"/></svg>
-    </button>
-    <!-- Save all (Dec 3, 2026 — from the rail's Components head, gone with that group): every generated component of the
-         edited Element to the library, saved ones skipped -->
-    <button class="org-floatbar__btn" id="btn-save-all-components" aria-label="Save all components to library" data-icon-slot></button>
-    <button class="org-floatbar__btn" id="btn-board-undo-element" aria-label="Undo (⌘Z)" disabled>
-      <svg class="ico" data-icon="undo" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3 2.5 6l3 3"/><path d="M3 6h6.5a3.5 3.5 0 0 1 0 7H6"/></svg>
-    </button>
-    <button class="org-floatbar__btn" id="btn-upload-seed" aria-label="Upload SVG">
-      <svg class="ico" data-icon="upload" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 9.2V2M5.3 4.7 8 2l2.7 2.7"/><path d="M2.5 11v1.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V11"/></svg>
-    </button>
+    <span class="org-floatbar__group" role="group" aria-label="Element">
+      <!-- Reset: the whole Element back to how FVS opens (shape, look, layers, palette, Paper). Hold to confirm (data-hold). -->
+      <button class="org-floatbar__btn" id="btn-reset-seed" aria-label="Reset Element — hold to confirm" data-hold="Reset Element — click again to confirm">
+        <svg class="ico" data-icon="reset" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.65"/><path d="M3 2.3V6h3.7"/></svg>
+      </button>
+      <button class="org-floatbar__btn" id="btn-upload-seed" aria-label="Upload SVG">
+        <svg class="ico" data-icon="upload" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 9.2V2M5.3 4.7 8 2l2.7 2.7"/><path d="M2.5 11v1.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V11"/></svg>
+      </button>
+    </span>
     <span class="org-floatbar__sep" aria-hidden="true"></span>
   </div>
   <!-- Component action — undo the last Generate / Clear / Add / Tile. Shown only in Component Edit by setTier(); on the Element step the Element's Undo steps back both. -->
@@ -410,7 +421,7 @@
   <div class="org-floatbar org-dock__panel" id="fvs-rail-panel" role="region" aria-label="Saved Elements, Components, Symbols, Assets and Sets" inert>
     <div class="fvs-rail__scroll">
       <div id="rail-g-poses" hidden><div class="sub-label">Element</div><div class="fvs-rail__grid" id="rail-poses"></div></div>
-      <div id="rail-g-elements"><div class="sub-label">Elements</div><div class="fvs-rail__grid" id="rail-elements"></div></div>
+      <div id="rail-g-elements"><div class="sub-label">Elements and Components</div><div class="fvs-rail__grid" id="rail-elements"></div></div>
       <div id="rail-g-symbols"><div class="sub-label">Symbols</div><div class="fvs-rail__grid" id="rail-symbols"></div></div>
       <div id="rail-g-assets"><div class="sub-label">Assets</div><div class="fvs-rail__grid" id="rail-assets"></div></div>
       <div id="rail-g-sets" hidden><div class="sub-label">Sets</div><div class="fvs-rail__grid" id="rail-sets"></div></div>
@@ -457,11 +468,6 @@
                 <canvas id="fvs-draw-canvas" aria-label="Freehand drawing"></canvas>
               </div>
             </div>
-          </div>
-          <!-- New element: an empty sheet of the pile -->
-          <div class="fvs-board-sheet" id="board-new-element">
-            <button type="button" class="nc-frame__label fvs-board-sheet__label" aria-label="New element — drag to move">New element</button>
-            <div class="fvs-board-sheet__body"><button type="button" class="fvs-board-new" id="btn-board-new-element" aria-label="New element" data-theme="light" data-icon-slot></button></div>
           </div>
           <!-- The edited Element's generated components (Dec 3, 2026 — Element and Component are one step): beside its Element
                on this board; the other Elements' areas are drawn from their snapshot (18-step-boards.js). -->
@@ -570,7 +576,7 @@
         <input type="search" class="org-field fvs-libview__search" id="libview-q" placeholder="Search by name" aria-label="Search the library" autocomplete="off">
         <div class="seg-ctrl fvs-libview__filter" id="libview-filter" role="group" aria-label="Show">
           <button type="button" class="seg-btn" data-kind="all" aria-pressed="true">All</button>
-          <button type="button" class="seg-btn" data-kind="element" aria-pressed="false">Elements</button>
+          <button type="button" class="seg-btn" data-kind="element" aria-pressed="false">Elements and Components</button>
           <button type="button" class="seg-btn" data-kind="symbol" aria-pressed="false">Symbols</button>
           <button type="button" class="seg-btn" data-kind="asset" aria-pressed="false">Assets</button>
           <button type="button" class="seg-btn" data-kind="genesis" aria-pressed="false">Seeds</button>

@@ -567,8 +567,15 @@ Library rail panel and the floatbar (its hold-to-confirm), `fvs/js/18-step-board
 Component and Symbol each sit on `.nc-stage` > `.nc-board` with `Organica.createZoomPan`
 (`infinite`, `panAlways`), their sheets labelled with `.nc-frame__label` (+ `.nc-frame__input`
 for a rename) and selected with `.nc-marquee` — the board's stage, pan / zoom cursors
-(`.nc-stage--pan`, `--dragging`, `--far`) and section label, **not** `mount()`, cards or wires.
+(`.nc-stage--pan`, `--dragging`, `--far`) and section label, **not** `mount()` or cards.
 The FVS-only part (sheets, rings, the single view) is `.fvs-board-*` in `fvs/fvs.css`.
+**Wires without a model** (Dec 4, 2026 — ledger O-124): the Element board links each Element to
+its Components area with the node board's wire — `NC.wirePath(x1, y1, x2, y2)` (the exported
+path builder, its **second consumer** after `mount()` itself) drawn as an untyped `path.nc-wire`
+in one `svg.nc-wires` (`.fvs-board-links`, `aria-hidden`, first child of the board so it sits under
+every sheet; no `.nc-wire-hit`, never picked) — `--mid`, `--wire-w` at any zoom, `.is-selected`
+(`--ink`) when either end is selected (`fvs/js/16-board.js` `drawConnectors`). A wire that only
+shows a link takes no `--port-*` type and no `.nc-wire--*` modifier.
 
 ### `Organica.createZoomPan` — three opt-ins for a node board (Oct 2026)
 

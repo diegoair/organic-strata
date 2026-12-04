@@ -66,7 +66,7 @@ const r2 = await P.ev(PRE + `F.setTier('element'); await w(600);
 // the board (Oct 26, 2026 — Diego: the sheet takes the Element's box, the Elements below move to make room)
 const r3 = await P.ev(PRE + `F.setTier('element'); await w(600);
   const box = n => { const r = n.getBoundingClientRect(); return { y: r.y, h: r.height, w: r.width }; };
-  q('btn-board-new-element').click(); await w(900); q('btn-board-new-element').click(); await w(900);
+  q('btn-element-new').click(); await w(900); q('btn-element-new').click(); await w(900);
   document.querySelector('.fvs-board-el').click(); await w(900);   // the first Element, two below it
   const f0 = box(q('element-frame')), below0 = [...document.querySelectorAll('.fvs-board-el')].map(n => box(n).y);
   fb('rectangle').click(); await w(900);

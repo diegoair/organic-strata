@@ -190,12 +190,13 @@ async function elementBoard(mode) {
   await click(await ev(() => __t.empty('element')));
   C('a click on the board clears the selection', await ev(() => !document.querySelector('.fvs-board-ring') && __t.B('element').selected.size === 0));
   // New element: a second Element, edited at once
-  await click(await ev(() => { const b = document.getElementById('btn-board-new-element'); b.scrollIntoView(); return __t.box(b); }));
+  await click(await ev(() => { const b = document.getElementById('btn-element-new'); return __t.box(b); }));
   await settle();
   const s1 = await ev(() => ({ n: __t.F.state.elements.length, active: __t.F.state.activeElement, statics: document.querySelectorAll('.fvs-board-el').length }));
   C('New element adds an Element and edits it', s1.n === 2 && s1.active !== id0 && s1.statics === 1, JSON.stringify(s1));
   const blank1 = await ev(() => ({ type: document.getElementById('sel-seed-type').value, d: (__t.F.state.freehand.raw || '') + ((__t.F.state.freehand.seed || {}).d || '') }));
-  C('New element is a fresh Arc (Freehand needs work first — Diego, Oct 11)', blank1.type === 'arc', JSON.stringify(blank1));
+  C('New element is a fresh Square (Diego, Dec 4, 2026, O-125; an Arc from Oct 11)', blank1.type === 'roundedrect', JSON.stringify(blank1));
+  C('no New element sheet on the board — the floatbar\'s + adds one (O-125)', await ev(() => !document.getElementById('board-new-element') && !__t.F.boards.element.sheets['new-element']));
   // change the new one's shape, then switch back by clicking the other Element
   await ev(() => { const s = document.getElementById('sel-seed-type'); const o = [...s.options].find(o => !o.disabled && o.value !== s.value && ['circle', 'square', 'triangle', 'star'].includes(o.value)); s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); });
   await settle();
@@ -285,13 +286,13 @@ async function elementBoard(mode) {
   C('Back to board returns to the board', !b1);
   // Clear board (held): one starting Element is left
   await press('Digit1', '!', 49, SHIFT);
-  await click(await ev(() => { const b = document.getElementById('btn-board-new-element'); return __t.box(b); }));
+  await click(await ev(() => { const b = document.getElementById('btn-element-new'); return __t.box(b); }));
   await settle();
   const before = await ev(() => __t.F.state.elements.length);
   await hold(await ev(() => __t.box('#btn-board-clear-element')));
   const after = await ev(() => ({ n: __t.F.state.elements.length, dis: document.getElementById('btn-board-clear-element').disabled }));
   const blank2 = await ev(() => document.getElementById('sel-seed-type').value);
-  C('Clear board (held) leaves one fresh Arc, and Clear board is then off', before === 2 && after.n === 1 && blank2 === 'arc' && after.dis, `${before} → ${after.n}, ${blank2}, then disabled=${after.dis}`);
+  C('Clear board (held) leaves one fresh Square, and Clear board is then off', before === 2 && after.n === 1 && blank2 === 'roundedrect' && after.dis, `${before} → ${after.n}, ${blank2}, then disabled=${after.dis}`);
   await click(await ev(() => __t.box('#btn-board-undo-element')));
   const un = await ev(() => ({ n: __t.F.state.elements.length, dis: document.getElementById('btn-board-undo-element').disabled }));
   C('Undo (floatbar) brings the cleared Elements back', un.n === 2, JSON.stringify(un));
@@ -307,6 +308,7 @@ async function elementBoard(mode) {
   C('with a blank Freehand in edit, Delete removes the other and ⌘Z brings it back', bl.type === 'freehand' && bl.n === 2 && del === 1 && und === 2, JSON.stringify(bl) + ` → ${del} → ${und}`);
   // Delete on the Element being edited (Diego's case, Oct 11: a New element he didn't want): editing moves on
   const ed0 = await ev(() => __t.F.state.activeElement);
+  await press('Digit1', '!', 49, SHIFT);   // the whole board in sight (no New element sheet framing it since Dec 4, 2026)
   await click(await ev(() => __t.box('#board-live-views > .fvs-board-sheet__label')));
   await press('Delete', 'Delete', 46);
   const ed1 = await ev(() => ({ n: __t.F.state.elements.length, active: __t.F.state.activeElement }));
@@ -413,8 +415,7 @@ async function elementPalettes(mode) {
   const live = () => ev(() => ({ colors: __t.F.state.colors.slice(), paper: __t.F.state.paperColor, active: __t.F.state.activeElement }));
   await setInk('#d01c1c'); await settle();
   const e1 = await live();
-  await press('Digit1', '!', 49, SHIFT);   // the whole board: New element in sight
-  await click(await ev(() => { const b = document.getElementById('btn-board-new-element'); return __t.box(b); }));
+  await click(await ev(() => { const b = document.getElementById('btn-element-new'); return __t.box(b); }));
   await settle();
   const e2 = await live();
   C('New element starts black on a transparent Paper (Diego, Dec 2, 2026)', e2.active !== e1.active && e2.colors.length === 1 && e2.colors[0] === '#000000' && e2.paper === 'none', JSON.stringify(e2));
@@ -457,7 +458,7 @@ async function generatedPerElement(mode) {
   await step('element');
   const setType = t => ev(async t => { const s = document.getElementById('sel-seed-type'); s.value = t; s.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(r => setTimeout(r, 400)); }, t);
   await setType('star');
-  for (const t of ['cross', 'drop']) { await press('Digit1', '!', 49, SHIFT); await click(await ev(() => __t.box('#btn-board-new-element'))); await setType(t); }
+  for (const t of ['cross', 'drop']) { await press('Digit1', '!', 49, SHIFT); await click(await ev(() => __t.box('#btn-element-new'))); await setType(t); }
   await ev(() => { { const b = document.querySelector('#fvs-palette .rmx-color__pick'); b.click(); const x = document.querySelector('.org-cpick__hex'); x.value = '#c0392b'; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); Organica.colorPicker.close(); } }); await settle();
   await step('component');
   const areas = () => ev(() => [...document.querySelectorAll('#canvas-wrap .tier-view[data-tier="element"] [data-sheet]')].filter(s => s.dataset.sheet === 'gallery' || s.dataset.sheet.startsWith('gl-')).map(s => ({ id: s.dataset.sheet, label: (s.querySelector('.fvs-board-sheet__label') || {}).textContent, n: s.querySelectorAll('.fvs-thumb').length, red: s.querySelector('.fvs-thumb') ? s.querySelector('.fvs-thumb').innerHTML.toLowerCase().includes('#c0392b') : null, el: !!s.querySelector('.fvs-board-gallery__el-box svg') })));
@@ -527,6 +528,12 @@ async function generatedPerElement(mode) {
   // each area sits to the right of its own Element (Dec 3, 2026: the Components are drawn beside the Element they repeat)
   const side = await ev(() => __t.F.state.elements.map(e => { const a = document.querySelector(`[data-sheet="${e.id === __t.F.state.activeElement ? 'gallery' : 'gl-' + e.id}"]`), el = document.querySelector(`[data-sheet="el-${e.id}"]`); return !!a && !!el && a.getBoundingClientRect().left > el.getBoundingClientRect().right; }));
   C('each area sits beside its Element', side.length === 3 && side.every(Boolean), JSON.stringify(side));
+  // and a line links each Element to its area (O-124, Dec 4, 2026): one wire per area, untyped, under the sheets
+  const wires = await ev(() => { const s = document.querySelector('.fvs-board-links'); return { n: s ? s.querySelectorAll('path.nc-wire').length : 0, first: !!s && s === s.parentElement.firstElementChild, pe: s ? getComputedStyle(s).pointerEvents : '' }; });
+  C('a line links each Element to its Components', wires.n === 3 && wires.first && wires.pe === 'none', JSON.stringify(wires));
+  // an Element moved takes its area with it, at the same offset (O-124)
+  const fol = await ev(() => { const G = __t.F.boards.element, e = __t.F.state.elements.find(x => x.id !== __t.F.state.activeElement), es = G.sheets['el-' + e.id], gs = G.sheets['gl-' + e.id]; const d0 = [gs.p.x - es.p.x, gs.p.y - es.p.y]; ['el-', 'vw-'].forEach(k => { const sh = G.sheets[k + e.id]; sh.p.x += 200; sh.p.y += 80; }); G.afterMove(['el-' + e.id, 'vw-' + e.id]); return { d0, d1: [gs.p.x - es.p.x, gs.p.y - es.p.y] }; });
+  C('an Element moved takes its area with it', JSON.stringify(fol.d0) === JSON.stringify(fol.d1), JSON.stringify(fol));
 }
 
 // The working Symbol is kept across reloads (Diego, Oct 11): grid, cells, pool, settings — not the colours (the edited

@@ -150,6 +150,7 @@ export function setTier(tier, opts = {}) {
   // Reset / Upload only act on the Element's Shape.
   ctrl('fb-cell-shape').hidden = !(tier === 'element' || tier === 'component');
   ctrl('fb-element-actions').hidden = !(tier === 'element');
+  ctrl('fb-element-board').hidden = tier !== 'element';   // Board: New element · Save all · Undo · Clear board (O-125)
   // the Component's bar on the Element step too (Generate, Show grid); its own Clear board and Undo only in Component Edit —
   // the Element's act on both (18-step-boards.js)
   ctrl('fb-component-actions').hidden = !(tier === 'component' || tier === 'element');

@@ -33,7 +33,7 @@ const r = await P.ev(`const F = window.__fvs, q = id => document.getElementById(
   // another Element: a step taken on the first goes back to it
   const first = F.state.activeElement;
   set('sel-seed-type', 'circle'); await w(700);
-  q('btn-board-new-element').click(); await w(900);
+  q('btn-element-new').click(); await w(900);
   const second = F.state.activeElement;
   cmdZ(); await w(500);
   check('a step on another Element: back to it, as it was', second !== first && F.state.activeElement === first && seed() === s0, [second !== first, F.state.activeElement === first, seed()]);
