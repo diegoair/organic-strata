@@ -607,6 +607,11 @@ from `header.css`, 0 without it); its tooltips and popovers open downward. For n
 (`#fvs-stepbar`, toolbar *Steps*, ledger O-63). A direct child of `<body>`, before the actions bar; code that looks
 the actions bar up says `:not(.org-floatbar--top)`. Live reference `/design-system/#floatbar-top`.
 
+**`.org-floatbar--start`** (Dec 4, 2026 — Diego, FigJam's file bar): any floatbar in the stage's left corner instead of
+centred — `left: var(--space-5); transform: none` (the dock's column); its popovers open from its left edge, and a wide
+button's (`--wide`) tooltip too, so nothing leaves the screen. FVS's Steps bar carries it (`org-floatbar--top
+org-floatbar--start`); the actions bar stays centred. Figure's Compose view clears it (`.fg-compose` top padding).
+
 ### The left dock — `.org-dock` (`shared/floatbar.css`, Oct 2026)
 
 CSS only, no module. The optional left slot of the Tool template (ledger O-30 / O-31,

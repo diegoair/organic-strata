@@ -328,11 +328,22 @@
 @starting-style { .org-floatbar .org-popover[data-open="true"] { transform: translateX(-50%) translateY(var(--space-2)) scale(0.97); } }
 
 /* Top variant (.org-floatbar--top, Oct 28, 2026 — FVS's steps, ledger O-63): the same bar, mirrored under the header.
-   Its tooltips and popovers open downward. Centred like the bottom bar (--floatbar-offset). */
+   Its tooltips and popovers open downward. Centred like the bottom bar (--floatbar-offset), or in the left corner with
+   .org-floatbar--start (FVS since Dec 4, 2026). */
 .org-floatbar--top { top: calc(var(--header-h, 0px) + var(--space-3)); bottom: auto; }   /* --header-h: header.css */
 .org-floatbar--top .org-floatbar__btn[aria-label]:not([aria-expanded="true"]):is(:hover, :focus-visible)::after { bottom: auto; top: calc(100% + var(--space-3)); }
 .org-floatbar--top .org-popover { bottom: auto; top: calc(100% + var(--space-3)); max-height: calc(100dvh - var(--header-h, 0px) - var(--space-9) - var(--space-3) * 3); transform: translateX(-50%) translateY(calc(-1 * var(--space-2))) scale(0.97); transform-origin: top center; }
 @starting-style { .org-floatbar--top .org-popover[data-open="true"] { transform: translateX(-50%) translateY(calc(-1 * var(--space-2))) scale(0.97); } }
+
+/* Start variant (.org-floatbar--start, Dec 4, 2026 — FVS's steps, Diego: "nell'angolo a sx come in FigJam"): the bar in the
+   stage's left corner instead of centred — the left edge of the dock column (.org-dock, --space-5). Orthogonal to --top.
+   Its popovers open from its left edge, not centred on it (a centred one would leave the screen). */
+.org-floatbar--start { left: var(--space-5); transform: none; }
+.org-floatbar--start .org-popover { left: 0; transform: translateY(var(--space-2)) scale(0.97); transform-origin: bottom left; }
+.org-floatbar--start.org-floatbar--top .org-popover { transform: translateY(calc(-1 * var(--space-2))) scale(0.97); transform-origin: top left; }
+.org-floatbar--start .org-popover[data-open="true"] { transform: none; }
+.org-floatbar--start .org-floatbar__btn--wide[aria-label]:not([aria-expanded="true"]):is(:hover, :focus-visible)::after { left: 0; transform: none; }   /* a wide first button by the screen edge: its tooltip from its left edge, never cut */
+@starting-style { .org-floatbar--start .org-popover[data-open="true"] { transform: translateY(var(--space-2)) scale(0.97); } .org-floatbar--start.org-floatbar--top .org-popover[data-open="true"] { transform: translateY(calc(-1 * var(--space-2))) scale(0.97); } }
 
 /* Small screens: let the bar shrink to content width without spilling
    past the viewport edge (it's centred, not edge-anchored). */

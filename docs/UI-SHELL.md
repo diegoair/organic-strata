@@ -40,7 +40,9 @@ the panel on the right stays the place for settings. Not a deviation from the To
 **Top floatbar (optional, Oct 28, 2026 — ledger O-63).** A tool may carry **two floatbars**: the actions bar at the
 bottom (Open · playback · Export — always) and, when it has navigation between views or steps, a **navigation bar at
 the top**, `.org-floatbar.org-floatbar--top` (`shared/floatbar.css`): the same bar mirrored under the header
-(`top: calc(var(--header-h, 0px) + var(--space-3))`), centred the same way (`--floatbar-offset`), its tooltips and
+(`top: calc(var(--header-h, 0px) + var(--space-3))`), centred the same way (`--floatbar-offset`) — or, with
+`.org-floatbar--start` (Dec 4, 2026, FVS's *Steps*, FigJam's place), in the stage's **left corner** (`left: --space-5`,
+the dock's column; its popovers open from its left edge, a wide first button's tooltip too) — its tooltips and
 popovers opening **below** it. Both are direct children of `<body>` (the template check's *floatbar a child of body*
 holds for each), each its own `role="toolbar"` with its own `aria-label` (FVS: *Steps* on top, *Actions* below); no
 actions in the top bar, no navigation in the bottom one, nothing of the kind in the left dock (that is for what you

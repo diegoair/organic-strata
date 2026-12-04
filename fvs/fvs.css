@@ -565,8 +565,8 @@
   .fg-set__thumb { display: inline-block; width: var(--space-6); height: var(--space-6); background: var(--paper); border: 1px solid var(--border); flex: 0 0 auto; }
   .fg-set__thumb svg { width: 100%; height: 100%; display: block; }
   /* ── Compose (Phase 5): the Figure's cells, selectable ── */
-  .fg-compose { position: absolute; inset: 0; display: flex; flex-direction: column; padding: var(--space-5) var(--space-7) calc(var(--space-8) * 2) calc(var(--space-7) + 5rem); gap: var(--space-2); }
-  .fg-compose[hidden] { display: none; }
+  .fg-compose { position: absolute; inset: 0; display: flex; flex-direction: column; padding: calc(var(--space-3) * 2 + var(--space-9)) var(--space-7) calc(var(--space-8) * 2) calc(var(--space-7) + 5rem); gap: var(--space-2); }
+  .fg-compose[hidden] { display: none; }   /* its top padding clears the Steps bar in the top-left corner (Dec 4, 2026) */
   .fg-compose__crumb { display: flex; align-items: center; gap: var(--space-2); font-family: var(--font-display); font-size: var(--t-section-size); color: var(--mid); }
   .fg-compose__back { padding: var(--space-1) var(--space-2); background: none; border: 0; border-radius: var(--radius-sm); color: var(--mid); font: inherit; cursor: pointer; }
   @media (hover: hover) { .fg-compose__back:hover { background: var(--panel); color: var(--ink); } }
