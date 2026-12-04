@@ -613,10 +613,9 @@
   /* sheets */
   .fvs-board-sheet { position: absolute; left: 0; top: 0; }
   .fvs-board-sheet__state { color: var(--mid); font-weight: var(--w-regular); }
-  .nc-frame__label--tab > .fvs-board-sheet__state { color: inherit; }   /* on the section's tab: --paper, as the name */
   /* selected: an outline round the sheet's body, never a box-shadow (that would replace the pile) */
   .fvs-board-sheet.is-selected > .fvs-board-sheet__body { outline: calc(2px / var(--nc-zoom, 1)) solid var(--ink); outline-offset: calc(var(--sheet-pile-depth) + var(--space-1)); }
-  .fvs-board-sheet.is-selected > .fvs-board-sheet__label:not(.nc-frame__label--tab) { background: var(--panel); }
+  .fvs-board-sheet.is-selected > .fvs-board-sheet__label:not(.nc-frame__label--title) { background: var(--panel); }
   /* rename (double-click the name): the field takes the label's place, readable — before Dec 3, 2026 it sat above the
      label, cut off by the label's overflow and under the step bar, at 10px (Diego: "non si vede quello che scrivo") */
   .fvs-board-sheet__label:has(> .fvs-board-sheet__input) { overflow: visible; max-width: none; padding: 0; background: none; }
@@ -653,19 +652,34 @@
   /* Component: the gallery as one area; Component Edit is its single view */
   #board-gallery, .fvs-board-gallery-sheet { --frame-w: var(--fvs-board-gallery-w); }
   /* Sections (Dec 4, 2026 — FigJam's, Diego): one per Element, under its sheets (.nc-frame.nc-frame--filled, colour by
-     key, shared/node-canvas.css); never picked — a press goes through to the board. The Views' name is the tab, on the
-     frame's top-left corner: the frame's margin is --space-6 × 2.5 (SEC_PAD 40 in 18-step-boards.js). Folded, the note
-     at the frame's foot is the one button on it: it unfolds. */
+     key, shared/node-canvas.css); never picked — a press goes through to the board. The Views' name is the title pill, up
+     and left of the frame's corner; the colour dot sits at its right end; selected, four corner handles make the section
+     bigger. */
   .fvs-board-sections { position: absolute; left: 0; top: 0; pointer-events: none; }
   .fvs-board-section { pointer-events: none; }
-  .fvs-board-section__note { position: absolute; left: calc(var(--space-6) * 2.5); top: calc(100% - var(--space-6) * 3); pointer-events: auto; min-height: var(--hit-min);
-    padding: 0 var(--space-2); border: 0; background: none; color: var(--ink); font-family: var(--font-display); font-size: var(--t-section-size); cursor: pointer;
-    transform-origin: 0 0; transform: scale(max(1, calc(1 / var(--nc-zoom, 1)))); }   /* under the Element (FOLD_NOTE_H 48 = --space-6 × 3); it grows down when zoomed out */
-  .fvs-board-section__note[hidden] { display: none; }
-  .fvs-board-section__note:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .tier-view[data-tier="element"] :is(#board-live-views, .fvs-board-views) > .nc-frame__label--tab { left: calc(var(--space-6) * -2.5); bottom: calc(100% + var(--space-6) * 2.5); max-width: none; }
-  .fvs-section-dot { display: block; width: var(--space-4); height: var(--space-4); border-radius: 50%; background: var(--section-c, var(--mid)); }
+  /* the section's title: up and left of the frame's corner, clear of it (FigJam's); room on its right for the colour dot */
+  .tier-view[data-tier="element"] :is(#board-live-views, .fvs-board-views) > .nc-frame__label--title { left: calc(var(--space-6) * -2.5); bottom: calc(100% + var(--space-6) * 3.5); max-width: none; padding-right: calc(var(--hit-min) + var(--space-4)); }
+  /* the colour dot, at the right end of the title (placed by 18-step-boards.js), as large on screen at any zoom */
+  .fvs-section-colour { position: absolute; z-index: 1; pointer-events: auto; transform-origin: 0 0;
+    transform: scale(max(1, calc(1 / var(--nc-zoom, 1)))) translate(calc(-100% - var(--space-2)), -50%); }
+  .fvs-section-colour[hidden] { display: none; }
+  .fvs-section-colour__btn { display: grid; place-items: center; width: var(--hit-min); height: var(--hit-min); padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+  .fvs-section-colour__btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .fvs-section-colour__pop { left: 0; bottom: auto; top: calc(100% + var(--space-2)); grid-template-columns: auto; }
+  /* selected: the frame in the guide blue with four square handles at its corners (FigJam's), as large on screen at any zoom */
+  .fvs-section-handle { display: none; position: absolute; width: var(--space-3); height: var(--space-3); border: 1px solid var(--guide); background: var(--paper);
+    pointer-events: auto; transform: translate(-50%, -50%) scale(max(1, calc(1 / var(--nc-zoom, 1)))); }
+  .fvs-section-handle::before { content: ''; position: absolute; inset: calc((var(--hit-min) - var(--space-3)) / -2); }   /* drawn small, hit at --hit-min */
+  .fvs-board-section.is-selected .fvs-section-handle { display: block; }
+  .fvs-section-handle--nw { left: 0; top: 0; cursor: nwse-resize; }
+  .fvs-section-handle--se { left: 100%; top: 100%; cursor: nwse-resize; }
+  .fvs-section-handle--ne { left: 100%; top: 0; cursor: nesw-resize; }
+  .fvs-section-handle--sw { left: 0; top: 100%; cursor: nesw-resize; }
+  .tier-view[data-tier="element"]:not(.is-single) .fvs-board-ring { display: none; }   /* the section's blue frame is the selection */
+  .fvs-section-dot { display: block; width: var(--space-6); height: var(--space-6); border: 1px solid var(--border-strong); border-radius: 50%; background: var(--section-c, var(--paper)); }
   .fvs-section-chips { display: flex; gap: var(--space-1); }
+  .fvs-section-chip { flex: none; }
+  .fvs-section-chip > .fvs-section-dot { position: relative; z-index: 1; opacity: 1; }   /* not the tool's small indicator dot */
   .fvs-section-chip[aria-checked="true"] { box-shadow: 0 0 0 2px var(--ink); }
   /* One "Generated components" area per Element (Oct 11, 2026): the Element's thumbnail on the left, its Components
      4 across up to 32, then more columns as the count grows (--gal-cols, galleryCols in 05-render-component.js) */

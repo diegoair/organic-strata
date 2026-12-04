@@ -569,14 +569,17 @@ Component and Symbol each sit on `.nc-stage` > `.nc-board` with `Organica.create
 for a rename) and selected with `.nc-marquee` — the board's stage, pan / zoom cursors
 (`.nc-stage--pan`, `--dragging`, `--far`) and section label, **not** `mount()` or cards.
 The FVS-only part (sheets, rings, the single view) is `.fvs-board-*` in `fvs/fvs.css`.
-**A filled section** (Dec 4, 2026 — ledger §2, FigJam's sections): `.nc-frame.nc-frame--filled` —
-a solid 1px edge in `--section-c` and a tint of it on the board (`color-mix` 10 % light, 14 % dark, over
-`--canvas-bg`); its colour by key on any ancestor or itself, `[data-section-colour="red|orange|yellow|green|blue|violet"]`
-→ `--section-<key>` (`shared/tokens.css`); no attribute = grey = `--mid`. Its name is a
-`.nc-frame__label.nc-frame__label--tab`: a tab in the section's colour, text `--paper`, top corners rounded
-(`--radius-sm`), sitting on the frame's edge (the consumer places it). First consumer: the FVS Element board — one
-section per Element, drawn under its sheets, never picked (`fvs/js/18-step-boards.js` `drawSections`; the tab is the
-Views sheet's label, placed by `fvs/fvs.css`). The same day's Element → Components **wire** (`NC.wirePath` from
+**A filled section** (Dec 4, 2026 — ledger §2, FigJam's sections; restyled the same night to FigJam's look):
+`.nc-frame.nc-frame--filled` — a background in `--section-c` (default `--paper`, White) and a quiet edge, 1px
+`--border-strong` kept 1px on screen at any zoom (`calc(1px / var(--nc-zoom))`); selected (`.is-selected`), the edge
+and a 1px outline in `--guide`. Its colour by key on any ancestor or itself,
+`[data-section-colour="white|lilac|yellow|mint|blue|pink"]` → `--section-<key>` (`shared/tokens.css`; `white` and no
+attribute = `--paper`). Its name is a `.nc-frame__label.nc-frame__label--title`: a **title pill** floating above the
+frame, never on its edge — `--panel` fill, 1px `--border-strong` edge, `--radius-lg`, `--fs-xl`, `--ink` (the consumer
+places it). The morning's `.nc-frame__label--tab` (a tab in the section's colour, `--paper` text) is gone. First
+consumer: the FVS Element board — one section per Element, drawn under its sheets, never picked
+(`fvs/js/18-step-boards.js` `drawSections`; the title is the Views sheet's label, placed by `fvs/fvs.css`; the colour
+dot at its right end and the corner handles are FVS-local, `.fvs-section-colour` / `.fvs-section-handle`). The same day's Element → Components **wire** (`NC.wirePath` from
 `fvs/js/16-board.js` `drawConnectors`, `.fvs-board-links`) was removed with it: `wirePath` is again used by `mount()`
 only. A board's own extras redraw through **`B.onRings`**, called by `drawRings`; sheets that move with another without
 being selected are **`B.carry[id] = [ids]`** (drag and arrow nudge, `fvs/js/16-board.js`) — not `B.links`, which select

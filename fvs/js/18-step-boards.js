@@ -182,7 +182,7 @@ function readElements() {
   const obj = ELEMENTS.read() || {};
   // an Element without a shape (left by a half-done add) is dropped, never allowed to stop the whole board
   let items = Object.entries(obj).filter(([k, v]) => k !== BOARD_ROW && v && v.seed && v.seed.type)
-    .map(([id, v]) => ({ id, name: v.name, custom: !!v.custom, seed: v.seed, app: v.app, ...(v.palette ? { palette: v.palette } : {}), ...(v.gallery ? { gallery: v.gallery } : {}), ...(v.galPos ? { galPos: v.galPos } : {}), ...(v.repPos ? { repPos: v.repPos } : {}), ...(v.sectionColor ? { sectionColor: v.sectionColor } : {}), ...(v.folded ? { folded: true } : {}), n: v.n || 0 })).sort((a, b) => a.n - b.n);
+    .map(([id, v]) => ({ id, name: v.name, custom: !!v.custom, seed: v.seed, app: v.app, ...(v.palette ? { palette: v.palette } : {}), ...(v.gallery ? { gallery: v.gallery } : {}), ...(v.galPos ? { galPos: v.galPos } : {}), ...(v.repPos ? { repPos: v.repPos } : {}), ...(v.sectionColor && v.sectionColor !== 'grey' ? { sectionColor: ({ red: 'pink', orange: 'yellow', green: 'mint', violet: 'lilac' })[v.sectionColor] || v.sectionColor } : {}),   /* this morning's saturated keys → the light set */ ...(v.sectionPad ? { sectionPad: v.sectionPad } : {}), n: v.n || 0 })).sort((a, b) => a.n - b.n);
   let active = obj[BOARD_ROW] && obj[BOARD_ROW].active;
   if (!items.length) {
     try { const s = JSON.parse(localStorage.getItem(LEGACY_ITEMS)); if (s && s.items) { items = s.items.filter(e => e && e.id && e.seed && e.seed.type).map(e => ({ id: e.id, name: e.name, custom: !!e.custom, seed: e.seed, app: e.app })); active = s.active; } } catch (err) {}
@@ -196,7 +196,7 @@ const liveElementSvg = () => { const svg = document.querySelector('#board-live-e
 let projectThumb = liveElementSvg;
 function writeElements() {
   const obj = {};
-  state.elements.forEach((e, i) => { obj[e.id] = { name: e.name, custom: !!e.custom, seed: e.seed, app: e.app, ...(e.palette ? { palette: e.palette } : {}), ...(e.gallery ? { gallery: e.gallery } : {}), ...(e.galPos ? { galPos: e.galPos } : {}), ...(e.repPos ? { repPos: e.repPos } : {}), ...(e.sectionColor ? { sectionColor: e.sectionColor } : {}), ...(e.folded ? { folded: true } : {}), n: i }; });   // the section's colour key and Hide contents (Dec 4, 2026)
+  state.elements.forEach((e, i) => { obj[e.id] = { name: e.name, custom: !!e.custom, seed: e.seed, app: e.app, ...(e.palette ? { palette: e.palette } : {}), ...(e.gallery ? { gallery: e.gallery } : {}), ...(e.galPos ? { galPos: e.galPos } : {}), ...(e.repPos ? { repPos: e.repPos } : {}), ...(e.sectionColor ? { sectionColor: e.sectionColor } : {}), ...(e.sectionPad ? { sectionPad: e.sectionPad } : {}), n: i }; });   // the section's colour key and the room it was made bigger by (Dec 4, 2026)
   obj[BOARD_ROW] = { active: state.activeElement };
   try { ELEMENTS.write(obj); } catch (err) {}
   const n = state.elements.length, els = elementUses(state.elements); touchProject(r => ({ counts: { ...(r.counts || {}), elements: n }, uses: { ...(r.uses || {}), elements: els } }));
@@ -284,6 +284,7 @@ function mountElementBoard() {
   function placeLive(e, x, y) {
     addSheet(B, sheetId(e.id), null, x, y, liveEl);
     addSheet(B, viewsId(e.id), e.name, x, y - VH, liveViews);
+    B.sheets[viewsId(e.id)].label.classList.add('nc-frame__label--title');   // the section's title from the start (the landing fit measures it)
     link(e.id); pin(e.id, x, y);
   }
   // another Element: drawn from its snapshot
@@ -299,6 +300,7 @@ function mountElementBoard() {
     vb.innerHTML = viewsOf(e);
     const v = addSheet(B, viewsId(e.id), e.name, x, y - VH, vb);
     v.classList.add('fvs-board-views');
+    B.sheets[viewsId(e.id)].label.classList.add('nc-frame__label--title');
     v.querySelector('.fvs-board-sheet__label').setAttribute('aria-label', e.name + ' — drag to move, double-click to rename');
     wireName(B.sheets[viewsId(e.id)].label, () => e.id);
     link(e.id); pin(e.id, x, y);
@@ -417,7 +419,7 @@ function mountElementBoard() {
     snap();
     const cur = find(active());   // the Element being edited keeps what was done to it since
     const was = cur && u.items.find(e => e.id === cur.id);   // …but its section as it was (Tidy up, Hide contents, its colour — Dec 4, 2026)
-    if (was) { if (was.folded) cur.folded = true; else delete cur.folded; if (was.sectionColor) cur.sectionColor = was.sectionColor; else delete cur.sectionColor; }
+    if (was) { if (was.sectionPad) cur.sectionPad = was.sectionPad; else delete cur.sectionPad; if (was.sectionColor) cur.sectionColor = was.sectionColor; else delete cur.sectionColor; }
     Object.assign(B.pos, u.pos);
     load({ items: u.items.map(e => (cur && e.id === cur.id ? cur : e)), active: u.active });
     selectSheets(B, []); save(); B.save(); syncUndo(); syncClear();
@@ -838,125 +840,158 @@ function mountComponentBoard() {
   // over it. An area you moved stays where you put it (Diego, Oct 23, 2026: "when I regenerate one of the two their
   // position changes and they are close again").
   // skip: sheets a drag is moving right now (they go where the pointer takes them)
-  // the sections: each Element's area right under it (or hidden — Hide contents), then the sections pushed apart so none
-  // overlaps another (a section grown by a Generate, a dropped one, the boards laid out before Dec 4 with the areas
+  // the sections: each Element's area right under it, then the sections pushed apart so none overlaps another (a
+  // section grown by a Generate or by its corner handles, a dropped one, the boards laid out before Dec 4 with the areas
   // beside): a section below another one it touches moves down, the ones below it follow
-  const AREA_GAP = 64, SEC_GAP = 160, SEC_PAD = 40, FOLD_NOTE_H = 48;   // board units: Element → its area, between sections, the frame's margin
+  const AREA_GAP = 64, SEC_GAP = 160, SEC_PAD = 40, TITLE_UP = 56;   // board units: Element → its area, between sections (title included), the frame's margin, the title above the Views (fvs.css: --space-6 × 3.5)
   const areaId = e => (e.id === state.activeElement ? 'gallery' : 'gl-' + e.id);
   const sectionSheets = e => ['vw-' + e.id, 'el-' + e.id, areaId(e)].filter(k => G.sheets[k] && !G.sheets[k].el.hidden);
+  const padOf = e => Object.assign({ l: 0, t: 0, r: 0, b: 0 }, e.sectionPad);   // the room the corner handles added, past the margin
   const sectionBox = e => {
-    // the Views without their name: the name is the section's tab, on the frame's edge (CSS)
+    // the Views without their name: the name is the section's title, above the frame (CSS)
     const bx = sectionSheets(e).map(k => (k.startsWith('vw-') ? { x: G.sheets[k].p.x, y: G.sheets[k].p.y, w: G.sheets[k].el.offsetWidth, h: G.sheets[k].el.offsetHeight } : sheetBox(G.sheets[k])));
     if (!bx.length) return null;
-    const x0 = Math.min(...bx.map(b => b.x)), y0 = Math.min(...bx.map(b => b.y));
-    return { x: x0 - SEC_PAD, y: y0 - SEC_PAD, r: Math.max(...bx.map(b => b.x + b.w)) + SEC_PAD, b: Math.max(...bx.map(b => b.y + b.h)) + SEC_PAD + (e.folded ? FOLD_NOTE_H : 0) };   // folded: room for its note
+    const x0 = Math.min(...bx.map(b => b.x)), y0 = Math.min(...bx.map(b => b.y)), p = padOf(e), y = y0 - SEC_PAD - p.t;
+    // t: the top of the title above the frame, at its size at zoom 1 (so the spacing never depends on the zoom)
+    const vs = G.sheets['vw-' + e.id], lab = vs && vs.label;
+    if (lab) lab.classList.add('nc-frame__label--title');   // its size, before it is measured
+    const t = lab && lab.offsetHeight ? Math.min(y, vs.p.y - TITLE_UP - lab.offsetHeight) : y;
+    return { x: x0 - SEC_PAD - p.l, y, t, r: Math.max(...bx.map(b => b.x + b.w)) + SEC_PAD + p.r, b: Math.max(...bx.map(b => b.y + b.h)) + SEC_PAD + p.b };
   };
   const shiftSection = (e, dx, dy) => ['vw-' + e.id, 'el-' + e.id, areaId(e)].filter(k => G.sheets[k]).forEach(k => { const sh = G.sheets[k]; placeSheet(G, k, sh.p.x + dx, sh.p.y + dy); G.pos[k] = G.sheets[k].p; });
   function unstack() {
-    const list = state.elements.map(e => ({ e, box: sectionBox(e) })).filter(x => x.box).sort((p, q) => p.box.y - q.box.y || p.box.x - q.box.x);
+    const list = state.elements.map(e => ({ e, box: sectionBox(e) })).filter(x => x.box).sort((p, q) => p.box.t - q.box.t || p.box.x - q.box.x);
     let moved = false;
     list.forEach((s, i) => {
       for (let j = 0; j < i; j++) {
         const t = list[j].box, b = s.box;
-        if (b.x >= t.r + SEC_GAP / 2 || b.r <= t.x - SEC_GAP / 2 || b.y >= t.b + SEC_GAP / 2) continue;   // apart (half the gap is enough to read as two)
-        const dy = t.b + SEC_GAP - b.y;
+        if (b.x >= t.r + SEC_GAP / 2 || b.r <= t.x - SEC_GAP / 2 || b.t >= t.b + SEC_GAP / 2) continue;   // apart (half the gap is enough to read as two)
+        const dy = t.b + SEC_GAP - b.t;
         shiftSection(s.e, 0, dy); s.box = sectionBox(s.e); moved = true;
       }
     });
     return moved;
   }
-  // The section frames (FigJam's sections): one per Element, under its sheets, drawn wherever the rings are (G.onRings —
-  // a drag frame, the arrows, a selection, a layout). The frame itself is never picked (a press goes through to the
-  // board); its tab holds Hide contents and the colour. Colour and folding are the Element's own (e.sectionColor,
-  // e.folded), saved with it.
+  // The section frames (FigJam's sections, Dec 4, 2026): one per Element, under its sheets, drawn wherever the rings are
+  // (G.onRings — a drag frame, the arrows, a selection, a layout). The frame itself is never picked (a press goes through
+  // to the board). Its title is the Views' label (a pill above the frame, CSS); right of it, the colour dot opens six
+  // chips (White + five light tints). Selected, the frame turns blue and shows four corner handles that make it bigger
+  // (never smaller than what it holds). Colour and size are the Element's own (e.sectionColor, e.sectionPad), saved with it.
+  const SECTION_COLOURS = [['white', 'White'], ['lilac', 'Lilac'], ['yellow', 'Yellow'], ['mint', 'Mint'], ['blue', 'Blue'], ['pink', 'Pink']];
+  const colourName = key => (SECTION_COLOURS.find(c => c[0] === key) || SECTION_COLOURS[0])[1];
   const secLayer = el('div', 'fvs-board-sections');
   G.board.prepend(secLayer);
   const secFrames = new Map();   // element id → frame
-  const countOf = e => (e.id === state.activeElement ? state.components : ((e.gallery && e.gallery.components) || [])).length;
+  const zoomOf = () => parseFloat(G.stage.style.getPropertyValue('--nc-zoom')) || 1;
   function frameFor(e) {
     let f = secFrames.get(e.id);
     if (f) return f;
     f = el('div', 'nc-frame nc-frame--filled fvs-board-section');
-    // the frame is drawing only (the name is the Views' label, the tab); folded, its note is a button that unfolds
-    const note = el('button', 'fvs-board-section__note', { type: 'button' });
-    note.addEventListener('click', ev => { ev.stopPropagation(); toggleFold(f.dataset.el); });   // folded: the note unfolds
-    note.addEventListener('pointerdown', ev => ev.stopPropagation());
-    f.append(note);
+    f.dataset.el = e.id;
+    // the colour: a dot right of the title, its chips in a flyout (a radiogroup)
+    const wrap = el('div', 'org-popover-wrap fvs-section-colour');
+    const btn = el('button', 'fvs-section-colour__btn', { type: 'button' });
+    btn.innerHTML = '<span class="fvs-section-dot" aria-hidden="true"></span>';
+    const pop = el('div', 'fvs-flyout fvs-section-colour__pop');
+    pop.innerHTML = '<div class="fvs-section-chips" role="radiogroup" aria-label="Section colour">' + SECTION_COLOURS.map(([k, n]) => `<button type="button" class="fvs-flyout__tool fvs-flyout__tool--icon fvs-section-chip" role="radio" aria-checked="false" data-section-colour="${k}" aria-label="${n}"><span class="fvs-section-dot" aria-hidden="true"></span></button>`).join('') + '</div>';
+    wrap.append(btn, pop);
+    const popover = Organica.popover(btn, pop);
+    wrap.addEventListener('pointerdown', ev => ev.stopPropagation());   // never a board press (marquee, deselect)
+    pop.addEventListener('click', ev => {
+      const b = ev.target.closest('[role="radio"]'), x = state.elements.find(y => y.id === f.dataset.el);
+      if (!b || !x) return;
+      ev.stopPropagation();
+      boardPushUndo();
+      if (b.dataset.sectionColour === 'white') delete x.sectionColor; else x.sectionColor = b.dataset.sectionColour;   // white = absent
+      writeElements(); drawSections();
+      popover.close();
+    });
+    // the corner handles (FigJam's): shown while the section is selected
+    const handles = ['nw', 'ne', 'sw', 'se'].map(c => {
+      const h = el('div', 'fvs-section-handle fvs-section-handle--' + c);
+      h.dataset.corner = c;
+      h.addEventListener('pointerdown', ev => resizeSection(ev, f.dataset.el, c));
+      return h;
+    });
+    f.append(...handles, wrap);
+    f._colour = wrap;
     secLayer.append(f); secFrames.set(e.id, f);
     return f;
+  }
+  // a corner drag: the room past the content grows on the dragged sides, never below zero (never smaller than it holds)
+  function resizeSection(ev, id, corner) {
+    const e = state.elements.find(x => x.id === id);
+    if (!e || ev.button !== 0) return;
+    ev.stopPropagation(); ev.preventDefault();
+    const h = ev.currentTarget, z = zoomOf(), p0 = padOf(e), x0 = ev.clientX, y0 = ev.clientY;
+    let moved = false;
+    h.setPointerCapture(ev.pointerId);
+    const mv = m => {
+      const dx = (m.clientX - x0) / z, dy = (m.clientY - y0) / z;
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 2) return;
+      if (!moved) { boardPushUndo(); moved = true; }
+      const p = { ...p0 };
+      if (corner[1] === 'w') p.l = Math.max(0, p0.l - dx); else p.r = Math.max(0, p0.r + dx);
+      if (corner[0] === 'n') p.t = Math.max(0, p0.t - dy); else p.b = Math.max(0, p0.b + dy);
+      const r = v => Math.round(v);
+      e.sectionPad = { l: r(p.l), t: r(p.t), r: r(p.r), b: r(p.b) };
+      if (!e.sectionPad.l && !e.sectionPad.t && !e.sectionPad.r && !e.sectionPad.b) delete e.sectionPad;
+      drawSections();
+    };
+    const up = () => {
+      h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+      if (moved) { writeElements(); layoutAreas(); }
+    };
+    h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
   }
   function drawSections() {
     const on = G.stage.offsetParent && !G.single;
     secLayer.hidden = !on;
     if (!on) return;
-    const ids = new Set(state.elements.map(e => e.id));
-    secFrames.forEach((f, id) => { if (!ids.has(id)) { f.remove(); secFrames.delete(id); } });
+    const ids = new Set(state.elements.map(e => e.id)), z = zoomOf();
+    secFrames.forEach((f, id) => { if (!ids.has(id)) { f.remove(); f._colour.remove(); secFrames.delete(id); } });
     state.elements.forEach(e => {
       const box = sectionBox(e);
       if (!box) return;
-      const f = frameFor(e), folded = !!e.folded, n = countOf(e), name = e.name || 'Element', key = e.sectionColor || 'grey';
-      f.dataset.el = e.id; f.dataset.sectionColour = key;
-      f.classList.toggle('is-active', e.id === state.activeElement); f.classList.toggle('is-folded', folded);
+      const f = frameFor(e), name = e.name || 'Element', key = e.sectionColor || 'white';
+      const picked = ['vw-' + e.id, 'el-' + e.id, areaId(e)].some(k => G.selected.has(k));
+      f.dataset.sectionColour = key; f._colour.dataset.sectionColour = key;   // the dot shows the section's colour
+      f.classList.toggle('is-active', e.id === state.activeElement); f.classList.toggle('is-selected', picked);
       f.style.translate = `${box.x}px ${box.y}px`; f.style.width = (box.r - box.x) + 'px'; f.style.height = (box.b - box.y) + 'px';
-      const vs = G.sheets['vw-' + e.id];   // its name is the tab, in the section's colour
-      if (vs) { vs.el.dataset.sectionColour = key; if (vs.label) vs.label.classList.add('nc-frame__label--tab'); }
-      const note = f.querySelector('.fvs-board-section__note');
-      note.hidden = !folded;
-      const txt = `${n.toLocaleString()} component${n === 1 ? '' : 's'} hidden`;
-      if (note.textContent !== txt) note.textContent = txt;
-      note.setAttribute('aria-label', `${txt} — show, ${name}`);
+      const btn = f._colour.querySelector('.fvs-section-colour__btn');
+      btn.setAttribute('aria-label', `Section colour: ${colourName(key)} — ${name}`);
+      f._colour.querySelectorAll('[role="radio"]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.sectionColour === key)));
+      // the dot sits at the right end of the title pill: where the label stands now, in the frame's units
+      const vs = G.sheets['vw-' + e.id], lab = vs && vs.label;
+      if (lab) {
+        lab.classList.add('nc-frame__label--title');
+        const wrap = f._colour;
+        if (wrap.parentNode !== vs.el) vs.el.append(wrap);   // in the Views sheet, so it paints over the title (the frames lie under every sheet)
+        const lr = lab.getBoundingClientRect(), vr = vs.el.getBoundingClientRect();
+        wrap.hidden = !lr.width;
+        wrap.style.left = (lr.right - vr.left) / z + 'px'; wrap.style.top = (lr.top + lr.height / 2 - vr.top) / z + 'px';
+      }
     });
-    // the floatbar's Section group follows the edited Element's section
-    const ae = state.elements.find(x => x.id === state.activeElement);
-    if (ae) syncSectionBar(ae);
   }
   G.onRings = drawSections;
-  // the floatbar's Section group: the edited Element's section (Dec 4, 2026, design-system CONSULT) — the colour as a
-  // dot on the button and seven chips in its flyout (a radiogroup), Hide contents as a toggle
-  const SECTION_COLOURS = [['grey', 'Grey'], ['red', 'Red'], ['orange', 'Orange'], ['yellow', 'Yellow'], ['green', 'Green'], ['blue', 'Blue'], ['violet', 'Violet']];
-  const colourBtn = ctrl('btn-section-colour'), colourPop = ctrl('section-colour-popover'), foldBtn = ctrl('btn-section-fold');
-  colourPop.innerHTML = '<div class="fvs-section-chips" role="radiogroup" aria-label="Section colour">' + SECTION_COLOURS.map(([k, n]) => `<button type="button" class="fvs-flyout__tool fvs-flyout__tool--icon fvs-section-chip" role="radio" aria-checked="false" data-section-colour="${k}" aria-label="${n}"><span class="fvs-section-dot" aria-hidden="true"></span></button>`).join('') + '</div>';
-  const colourPopover = Organica.popover(colourBtn, colourPop);
-  foldBtn.innerHTML = Organica.icons.get('eye-off');
+  let secRaf = 0;   // the titles keep their size on screen, so a zoom moves the dot at their right end: redrawn once per frame
+  G.onZoom = () => { cancelAnimationFrame(secRaf); secRaf = requestAnimationFrame(drawSections); };
   ctrl('btn-element-tidy').innerHTML = Organica.icons.get('tidy');
-  function syncSectionBar(e) {
-    const key = e.sectionColor || 'grey', name = (SECTION_COLOURS.find(c => c[0] === key) || SECTION_COLOURS[0])[1];
-    colourBtn.dataset.sectionColour = key;
-    colourBtn.setAttribute('aria-label', 'Section colour: ' + name);
-    colourPop.querySelectorAll('[role="radio"]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.sectionColour === key)));
-    foldBtn.setAttribute('aria-pressed', String(!!e.folded));
-  }
-  colourPop.addEventListener('click', ev => {
-    const b = ev.target.closest('[role="radio"]'), e = state.elements.find(x => x.id === state.activeElement);
-    if (!b || !e) return;
-    boardPushUndo();
-    if (b.dataset.sectionColour === 'grey') delete e.sectionColor; else e.sectionColor = b.dataset.sectionColour;   // grey = absent
-    writeElements(); drawSections();
-    if (colourPopover && colourPopover.close) colourPopover.close();
-  });
-  foldBtn.addEventListener('click', () => toggleFold(state.activeElement));
   ctrl('btn-element-tidy').addEventListener('click', tidyUp);
-  function toggleFold(id) {
-    const e = state.elements.find(x => x.id === id);
-    if (!e) return;
-    boardPushUndo();
-    e.folded = !e.folded;
-    writeElements(); layoutAreas();
-  }
   // Tidy up (FigJam's): the sections in a grid, in reading order of where they stand now — as many columns as rows,
-  // each column as wide as its widest section, each row as tall as its tallest
+  // each column as wide as its widest section, each row as tall as its tallest (a section keeps the size it was given)
   function tidyUp() {
     boardPushUndo();
-    const list = state.elements.map(e => ({ e, box: sectionBox(e) })).filter(x => x.box).sort((p, q) => p.box.y - q.box.y || p.box.x - q.box.x);
+    const list = state.elements.map(e => ({ e, box: sectionBox(e) })).filter(x => x.box).sort((p, q) => p.box.t - q.box.t || p.box.x - q.box.x);
     if (!list.length) return;
-    const cols = Math.ceil(Math.sqrt(list.length)), x0 = Math.min(...list.map(x => x.box.x)), y0 = Math.min(...list.map(x => x.box.y));
+    const cols = Math.ceil(Math.sqrt(list.length)), x0 = Math.min(...list.map(x => x.box.x)), y0 = Math.min(...list.map(x => x.box.t));
     const colW = [...Array(cols)].map((_, c) => Math.max(...list.filter((_, i) => i % cols === c).map(x => x.box.r - x.box.x)));
     let y = y0;
     for (let r = 0; r * cols < list.length; r++) {
       const row = list.slice(r * cols, r * cols + cols);
       let x = x0;
-      row.forEach((s, c) => { shiftSection(s.e, x - s.box.x, y - s.box.y); x += colW[c] + SEC_GAP; });
-      y += Math.max(...row.map(s => s.box.b - s.box.y)) + SEC_GAP;
+      row.forEach((s, c) => { shiftSection(s.e, x - s.box.x, y - s.box.t); x += colW[c] + SEC_GAP; });
+      y += Math.max(...row.map(s => s.box.b - s.box.t)) + SEC_GAP;
     }
     G.save(); layoutAreas(); requestAnimationFrame(() => G.fit());
   }
@@ -966,9 +1001,8 @@ function mountComponentBoard() {
       const sid = areaId(e), sh = G.sheets[sid], es = G.sheets['el-' + e.id];
       if (!sh || !es) return;
       G.carry['el-' + e.id] = [sid]; G.carry['vw-' + e.id] = [sid]; G.carry[sid] = ['el-' + e.id, 'vw-' + e.id];
-      sh.el.hidden = !!e.folded;   // Hide contents: the section keeps its Element, says how many are hidden
       if (skip && skip.has(sid)) return;
-      const lh = sh.el.hidden ? 0 : sheetBox(sh).h - sh.el.offsetHeight;   // its label above it, as tall as the zoom makes it
+      const lh = sheetBox(sh).h - sh.el.offsetHeight;   // its label above it, as tall as the zoom makes it
       placeSheet(G, sid, es.p.x, es.p.y + es.el.offsetHeight + AREA_GAP + lh);
     });
     if (!skip && G.stage.offsetParent && unstack()) G.save();   // measured only while the board shows

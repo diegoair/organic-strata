@@ -2,7 +2,7 @@
 
 > Organica · Flexible Visual System — Element (with its Components) → Symbol → Figure
 > Live: [theorganicalanguage.vercel.app/fvs/](https://theorganicalanguage.vercel.app/fvs/)
-> Last updated: October 13, 2026 (§5 Component rewritten and checked against the code; Split) · Dec 3, 2026: Element and Component one step (§2, §5, §7, §13 — Phase 1, data unchanged) · Dec 4, 2026: the Board group, New element as a Square (§2, §5, §7, §13 — O-120, O-124, O-125); the Element board's sections — colour, Hide contents, Tidy up (§13; they replace the link line and the area that followed)
+> Last updated: October 13, 2026 (§5 Component rewritten and checked against the code; Split) · Dec 3, 2026: Element and Component one step (§2, §5, §7, §13 — Phase 1, data unchanged) · Dec 4, 2026: the Board group, New element as a Square (§2, §5, §7, §13 — O-120, O-124, O-125); the Element board's sections — colour, Hide contents, Tidy up (§13; they replace the link line and the area that followed); the same night the sections in FigJam's look — title pill, colour dot, corner handles, Hide contents and the floatbar's Section group removed (§13)
 
 ---
 
@@ -2304,27 +2304,35 @@ black on white until then, O-68 a, b); an
   **filled frame** behind them: `.nc-frame.nc-frame--filled.fvs-board-section` (`shared/node-canvas.css`), in a layer
   prepended to the board (`.fvs-board-sections`, under every sheet, `pointer-events: none` — a press goes through to
   the board), redrawn wherever the rings are (`B.onRings` from `drawRings`). The frame's margin is `SEC_PAD` 40 board
-  units (= `--space-6` × 2.5 in `fvs.css`). **The name tab** is the Views' own label (`.nc-frame__label`, still the
-  button that drags, renames and carries *· editing*) given `.nc-frame__label--tab` and moved to the frame's
-  top-left corner (`fvs.css`); its colour is the section's, its text `--paper`. The area's label says only what it
-  holds: **Generated components · ‹n›**.
+  units (= `--space-6` × 2.5 in `fvs.css`). **The title** (FigJam's look, Diego, Dec 4, 2026, night) is the Views'
+  own label (`.nc-frame__label`, still the button that drags, renames and carries *· editing*) given
+  `.nc-frame__label--title` — a pill (`--panel`, `--border-strong` edge, `--fs-xl`, `--ink`) floating up and left of
+  the frame's corner, clear of it (`TITLE_UP` 56 board units = `--space-6` × 3.5; `sectionBox` returns its top as `t`,
+  and `unstack` / Tidy up space the sections by it). The section's background is White (`--paper`) or a very light
+  tint; its edge `--border-strong`. The area's label says only what it holds: **Generated components · ‹n›**.
   - **Moves as one**: a drag or an arrow nudge on the Element, its Views or its area carries the other two
     (`B.carry` in `16-board.js` — carried along, **not selected**: a press on a Component never selects the Element).
     After a move, sections that overlap are **pushed down** (`unstack`: a section that touches one above it moves
     below it by `SEC_GAP` 160, the ones under it follow). `sheetBox` measures where a label really stands (a tab sits
     up and left of its sheet). The old `repPos` / `galPos` are left in place, unread.
-  - **Section colour** (floatbar *Section* group, the edited Element's): seven keys — Grey (the default, `--mid`) ·
-    Red · Orange · Yellow · Green · Blue · Violet (`--section-*`, `shared/tokens.css`, both themes); saved on the
-    Element as `sectionColor` (the key, never the hex; absent = grey). The button shows a dot in the colour
-    (`aria-label` *Section colour: ‹name›*) and opens a flyout (`Organica.popover`) with a `role=radiogroup` of seven
-    chips. A new section is grey.
-  - **Hide contents** (floatbar toggle, `#btn-section-fold`, `aria-pressed`, icon `eye-off`): the Components area is
-    hidden, the section keeps its Element and shows a note at its foot, **‹n› components hidden** — the one button on
-    the frame, it shows them again. Saved on the Element as `folded: true` (absent = shown).
+  - **Selected** (any of its three sheets selected): the frame turns `--guide` blue and the sheets' own rings hide on
+    the Element board (`.fvs-board-ring`, not in the single view) — the blue frame is the selection. **Four square
+    corner handles** (`.fvs-section-handle`, `nwse-resize` / `nesw-resize`) make the section **bigger, never smaller
+    than what it holds**: the room past the content is saved on the Element as `sectionPad {l, t, r, b}` (board units,
+    absent = none), one Undo step per drag; sections pushed apart after it (`unstack`).
+  - **Section colour** — a **dot at the right end of the title** (`.fvs-section-colour`, on every section, not the
+    floatbar; FigJam's): six keys — **White** (the default, `--paper`) · **Lilac · Yellow · Mint · Blue · Pink**
+    (`--section-*`, `shared/tokens.css`, very light tints, own dark values, text `--ink`); saved on the Element as
+    `sectionColor` (the key, never the hex; absent = white). The dot is a button named *Section colour: ‹Colour› —
+    ‹Element name›*; it opens a flyout (`Organica.popover`) with a `role=radiogroup` *Section colour* of six chips. A new
+    section is White. The morning's keys map forward on load (red → pink, orange → yellow, green → mint, violet →
+    lilac, grey → white).
+  - ~~**Hide contents**~~ — **removed Dec 4, 2026, night** (Diego: *we don't need it*), with the floatbar's whole
+    *Section* group (`#btn-section-colour`, `#btn-section-fold`); a saved `folded: true` is no longer read.
   - **Tidy up** (Board group, `#btn-element-tidy`, icon `tidy`): the sections in a grid in reading order of where they
     stand — `ceil(√n)` columns, each column as wide as its widest section, each row as tall as its tallest,
     `SEC_GAP` between — then the whole board in view.
-  - Tidy up, Hide contents and a colour change each push one step on the Element board's Undo; Delete on a selected
+  - Tidy up, a colour change and a corner-handle drag each push one step on the Element board's Undo; Delete on a selected
     section removes the Element as before. The single view hides the sections.
   Shift+2 / the step's focus fit the edited Element, its Views and its area (`G.fitFocus`).
 - **The focus picks the panel and the floatbar** (Dec 4, 2026; §5 *Where the controls sit*): a press (or the keyboard

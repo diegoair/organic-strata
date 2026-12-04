@@ -42,7 +42,7 @@ await run(`
   ck('the old Elements are on its board', F.state.elements.map(e => e.name).includes('Legacy A') && F.state.elements.length === 2, F.state.elements.map(e => e.name));
   ck('the old Figure is its Figure', !!(F.projectStore('fvs-figure-work').read().current || {}).model);
   const bv = JSON.parse(localStorage.getItem(F.PROJECT.viewKey('organica.fvs.board.element')) || '{}');
-  ck('the old board view is its view (the sheets where they were)', bv.pos && bv.pos['el-eLegacy'] && bv.pos['el-eLegacy'].y === 2001, bv);
+  ck('the old board view is its view (the sheets where they were)', bv.pos && bv.pos['el-eLegacy'] && bv.pos['el-eLegacy'].x === 333 && bv.pos['el-eLegacy'].y >= 2001, bv);   // y: only pushed down if it touches the section above, its title included (Dec 4, 2026)
   ck('the old keys stay in place', !!localStorage.getItem('organica.fvs-elements.presets') && !!JSON.parse(localStorage.getItem('organica.fvs-figure.presets')).__current);
   ck('the saved graphs stay in the library', !!JSON.parse(localStorage.getItem('organica.fvs-figure.presets')).Saved);
   sessionStorage.setItem('p1', F.PROJECT.id);

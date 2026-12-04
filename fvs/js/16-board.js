@@ -183,7 +183,7 @@ export function sheetBox(sh) {
   if (!shown) return { x: sh.p.x, y: sh.p.y, w: sh.el.offsetWidth, h: sh.el.offsetHeight };
   // where the label really stands (a section's tab sits up and left of its sheet — 18-step-boards.js, Dec 4, 2026)
   const lr = sh.label.getBoundingClientRect(), er = sh.el.getBoundingClientRect();
-  const up = Math.max(0, (er.top - lr.top) / z + (sh.label.classList.contains('nc-frame__label--tab') ? 0 : 4)), left = Math.max(0, (er.left - lr.left) / z);   // + a plain label's margin
+  const up = Math.max(0, (er.top - lr.top) / z + (sh.label.classList.contains('nc-frame__label--title') ? 0 : 4)), left = Math.max(0, (er.left - lr.left) / z);   // + a plain label's margin
   return { x: sh.p.x - left, y: sh.p.y - up, w: Math.max(sh.el.offsetWidth + left, lr.width / z), h: sh.el.offsetHeight + up };
 }
 function fitSheets(B, ids, opts) {
