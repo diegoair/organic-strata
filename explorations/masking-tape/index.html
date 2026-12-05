@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Masking tape test</title>
+<link rel="stylesheet" href="../../shared/tokens.css">
+<style>
+  /* A local dev page (Dec 5, 2026 — Diego: a masking system for FVS that simulates masking tape: a gradient canvas, curved
+     tape lines laid inside an Element or a Component, a figure painted over, the tape peeled → the gradient shows only where
+     the tape was. The lines work as a mask or as a filler). Not linked, not shipped. Everything is one SVG, vector-first. */
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); font-size: var(--fs-small); }
+  .wrap { max-width: 1440px; margin: 0 auto; padding: var(--space-5); }
+  h1 { font-family: var(--font-display); font-size: var(--fs-large); margin: 0 0 var(--space-2); }
+  .lede { color: var(--mid); margin: 0 0 var(--space-4); max-width: 90ch; }
+  .lede b { color: var(--ink); }
+  .grid { display: grid; grid-template-columns: 320px 1fr; gap: var(--space-5); align-items: start; }
+  .ctl { display: flex; flex-direction: column; gap: var(--space-2); max-height: calc(100vh - var(--space-6)); overflow: auto; position: sticky; top: var(--space-3); padding-right: var(--space-2); }
+  details { border-top: 1px solid var(--border); padding: var(--space-2) 0; }
+  summary { font-family: var(--font-display); cursor: pointer; padding: var(--space-1) 0; }
+  .rows { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-2); }
+  .rows label.r { display: grid; grid-template-columns: 96px 1fr 44px; align-items: center; gap: var(--space-2); }
+  .rows label.c { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: var(--space-2); }
+  .rows label.c input[type=color] { width: 100%; height: var(--space-5); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--panel); padding: 0; }
+  .rows output { text-align: right; font-family: var(--font-display); }
+  .row-label { font-family: var(--font-display); display: block; margin-bottom: var(--space-1); }
+  .seg { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+  button { font: inherit; font-family: var(--font-display); border: 1px solid var(--border-strong); background: var(--panel); color: var(--ink); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  [hidden] { display: none !important; }
+  .what { color: var(--mid); margin: 0; }
+  .main { display: flex; flex-direction: column; gap: var(--space-3); }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+  .bar label { display: flex; align-items: center; gap: var(--space-2); font-family: var(--font-display); }
+  .bar input[type=range] { width: 260px; }
+  .bar input[type=number] { width: calc(var(--space-6) * 2); font: inherit; font-family: var(--font-display); }
+  .view { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-3); }
+  .view svg { display: block; width: 100%; height: auto; max-height: calc(100vh - 220px); }
+  .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
+  .strip button { padding: var(--space-2); display: flex; flex-direction: column; gap: var(--space-1); align-items: stretch; text-align: left; }
+  .strip button[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+  .strip svg { display: block; width: 100%; height: auto; }
+  .meter { color: var(--mid); font-family: var(--font-display); }
+  .notes { color: var(--mid); max-width: 90ch; }
+  .notes b { color: var(--ink); }
+  .notes li { margin-bottom: var(--space-1); }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .ctl { position: static; max-height: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Masking tape — a gradient, tape lines, a figure, peel</h1>
+  <p class="lede">The process as on a wall: <b>1 Gradient</b> — the canvas is filled with a gradient (and spray, if you want). <b>2 Tape</b> — lines of tape, straight, waving, in arcs, rays or following the shape, laid inside an <b>Element</b> (one shape) or a <b>Component</b> (a grid of the shape, each cell turned by a rule — the tape turns with it). <b>3 Paint</b> — a ground and a figure painted over everything, tape included. <b>4 Peel</b> — the tape comes off: the gradient shows only where the tape was. The lines can also be the <b>gaps</b> (the tape covers the shape, the lines are cut out) or a <b>filler</b> (the lines are painted, nothing peeled).</p>
+  <div class="grid">
+    <div class="ctl" id="ctl"></div>
+    <div class="main">
+      <div class="bar">
+        <div class="seg" id="seg-stage" role="group" aria-label="Stage"></div>
+        <label>Peel<input type="range" id="r-peel" min="0" max="1000" value="1000" aria-label="Peel"></label>
+        <button type="button" id="btn-play">Peel the tape</button>
+        <button type="button" id="btn-svg">Download SVG</button>
+        <label>Print width<input type="number" id="in-cm" min="5" max="1000" step="1" value="50" aria-label="Print width in centimetres">cm</label>
+        <button type="button" id="btn-template">Download tape template</button>
+        <span class="meter" id="meter"></span>
+      </div>
+      <div class="view" id="view"></div>
+      <div class="strip" id="strip"></div>
+      <ul class="notes">
+        <li><b>Vector:</b> everything is paths, a gradient and masks — the export is the peeled result (step 4). <b>Spray</b> is an SVG filter: screen only, it rasterises in print.</li>
+        <li><b>For print:</b> the tape lines are the plate. In <b>Mask</b> the paint plate is the paint minus the lines; in <b>Filler</b> the lines are their own ink.</li>
+        <li><b>Tape template:</b> the strips as real shapes, already cut to the shape, at the print width you set (1:1 in mm) — print it as a tracing guide or send it to a cutting plotter for a vinyl mask. <b>Mask</b>: the strips are the tape. <b>Gaps</b>: the tape is the shape minus the lines. <b>Filler</b>: the lines to paint.</li>
+        <li><b>Into FVS:</b> the tape could be a Cell fill of an Element / Component (family, spacing, width, wave, drift, wobble), the figure an Element on top in the Symbol, and Peel a Motion track.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2;
+const f1 = v => Math.round(v * 10) / 10;
+const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const TAPE = '#e7d9ad';   // content colour: the paper tape itself
+
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function makeNoise(seed) {   // 1-D value noise in [-1, 1]
+  const r = mulberry32(seed * 9973 + 7), T = new Float32Array(512);
+  for (let i = 0; i < 512; i++) T[i] = r() * 2 - 1;
+  return x => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f), a = T[i & 511], b = T[(i + 1) & 511]; return a + (b - a) * u; };
+}
+function poly(pts, closed) { let s = 'M' + f1(pts[0][0]) + ' ' + f1(pts[0][1]); for (let i = 1; i < pts.length; i++) s += 'L' + f1(pts[i][0]) + ' ' + f1(pts[i][1]); return closed ? s + 'Z' : s; }
+
+// ── shapes, in a box (x, y, w, h) ──
+function shapeOf(name, seed) {
+  const S = {
+    circle: (x, y, w, h) => `M${f1(x)} ${f1(y + h / 2)}A${f1(w / 2)} ${f1(h / 2)} 0 1 1 ${f1(x + w)} ${f1(y + h / 2)}A${f1(w / 2)} ${f1(h / 2)} 0 1 1 ${f1(x)} ${f1(y + h / 2)}Z`,
+    arch: (x, y, w, h) => `M${f1(x)} ${f1(y + h)}A${f1(w / 2)} ${f1(h)} 0 0 1 ${f1(x + w)} ${f1(y + h)}Z`,
+    quarter: (x, y, w, h) => `M${f1(x)} ${f1(y + h)}L${f1(x)} ${f1(y)}A${f1(w)} ${f1(h)} 0 0 1 ${f1(x + w)} ${f1(y + h)}Z`,
+    leaf: (x, y, w, h) => `M${f1(x)} ${f1(y + h)}A${f1(w)} ${f1(h)} 0 0 1 ${f1(x + w)} ${f1(y)}A${f1(w)} ${f1(h)} 0 0 1 ${f1(x)} ${f1(y + h)}Z`,
+    drop: (x, y, w, h) => `M${f1(x + w / 2)} ${f1(y)}C${f1(x + w * .52)} ${f1(y + h * .22)} ${f1(x + w)} ${f1(y + h * .42)} ${f1(x + w)} ${f1(y + h * .68)}A${f1(w / 2)} ${f1(h * .32)} 0 0 1 ${f1(x)} ${f1(y + h * .68)}C${f1(x)} ${f1(y + h * .42)} ${f1(x + w * .48)} ${f1(y + h * .22)} ${f1(x + w / 2)} ${f1(y)}Z`,
+    square: (x, y, w, h) => `M${f1(x)} ${f1(y)}H${f1(x + w)}V${f1(y + h)}H${f1(x)}Z`,
+    triangle: (x, y, w, h) => `M${f1(x + w / 2)} ${f1(y)}L${f1(x + w)} ${f1(y + h)}L${f1(x)} ${f1(y + h)}Z`,
+    blob: (x, y, w, h) => {   // closed Catmull-Rom through seeded radial points
+      const r = mulberry32(seed * 31 + 5), n = 7, P = [];
+      for (let i = 0; i < n; i++) { const a = i / n * TAU, k = 0.7 + 0.3 * r(); P.push([x + w / 2 + Math.cos(a) * w / 2 * k, y + h / 2 + Math.sin(a) * h / 2 * k]); }
+      let s = `M${f1(P[0][0])} ${f1(P[0][1])}`;
+      for (let i = 0; i < n; i++) {
+        const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n];
+        s += `C${f1(p1[0] + (p2[0] - p0[0]) / 6)} ${f1(p1[1] + (p2[1] - p0[1]) / 6)} ${f1(p2[0] - (p3[0] - p1[0]) / 6)} ${f1(p2[1] - (p3[1] - p1[1]) / 6)} ${f1(p2[0])} ${f1(p2[1])}`;
+      }
+      return s + 'Z';
+    },
+  };
+  return S[name] || S.circle;
+}
+const SHAPES = [['circle', 'Circle'], ['arch', 'Arch'], ['quarter', 'Quarter'], ['leaf', 'Leaf'], ['drop', 'Drop'], ['square', 'Square'], ['triangle', 'Triangle'], ['blob', 'Blob']];
+
+// ── the tape lines in one cell box (unturned; the cell group turns them) ──
+function slab(base, dir, lo, hi) {   // the u range where base + u·dir stays in [lo, hi]
+  if (Math.abs(dir) < 1e-9) return base >= lo && base <= hi ? [-Infinity, Infinity] : null;
+  const a = (lo - base) / dir, b = (hi - base) / dir; return a < b ? [a, b] : [b, a];
+}
+// The true shape, as a Canvas Path2D: a point is kept when it is in the shape or within half a tape width of its edge
+// (isPointInStroke), so a strip whose centre runs just outside still reaches the clip.
+const HIT = document.createElement('canvas').getContext('2d');
+function splitRuns(pts, keep, closed) {
+  // the runs of consecutive kept points, each padded with the first point outside on both ends, so the strip still
+  // reaches the shape's edge and the clip trims it exactly. Each run becomes its own strip of tape.
+  const n = pts.length, ok = pts.map(keep), out = [];
+  if (closed) {
+    const first = ok.indexOf(false);
+    if (first < 0) return [{ pts, closed: true }];   // the whole loop is in the shape
+    let run = [];
+    for (let q = 1; q <= n; q++) {   // start just after a point outside, so no run is cut by the seam
+      const i = (first + q) % n;
+      if (ok[i]) { if (!run.length) run.push(pts[(i - 1 + n) % n]); run.push(pts[i]); }
+      else if (run.length) { run.push(pts[i]); out.push({ pts: run }); run = []; }
+    }
+    return out;
+  }
+  let run = [];
+  for (let i = 0; i < n; i++) {
+    if (ok[i]) { if (!run.length && i > 0) run.push(pts[i - 1]); run.push(pts[i]); }
+    else if (run.length) { run.push(pts[i]); out.push({ pts: run }); run = []; }
+  }
+  if (run.length) out.push({ pts: run });
+  return out.filter(r => r.pts.length > 1);
+}
+function makeLines(S, box, noise, shapeFn) {
+  const { x, y, w, h } = box, cx = x + w / 2, cy = y + h / 2;
+  const sp = S.spacing, A = S.amp, lam = Math.max(10, S.wave), dr = S.drift / 100 * TAU, wb = S.wobble;
+  const step = Math.max(2.5, Math.min(8, lam / 10));
+  const m = A + wb + sp;   // margin so wavy lines still reach the edges
+  const raw = [];          // { pts, closed } before the trim to the shape
+  const ox = x + w * S.ox / 100, oy = y + h * S.oy / 100;
+  const far = Math.max(Math.hypot(x - ox, y - oy), Math.hypot(x + w - ox, y - oy), Math.hypot(x - ox, y + h - oy), Math.hypot(x + w - ox, y + h - oy)) + m;
+  if (S.family === 'contour') {   // the shape inset, again and again: already inside, no trim
+    const out = [];
+    for (let d = sp / 2; d < Math.min(w, h) / 2; d += sp) out.push({ d: shapeFn(x + d, y + d, w - 2 * d, h - 2 * d), inset: d });
+    return out;
+  }
+  if (S.family === 'parallel') {
+    const R = Math.hypot(w, h) / 2 + m, a = S.angle * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+    const n = Math.ceil(2 * R / sp);
+    for (let k = 0; k <= n; k++) {
+      const v = -R + k * sp;
+      // a cheap first cut to the cell box; the true shape trims it below
+      const bx = cx - v * sa, by = cy + v * ca;
+      const sx = slab(bx, ca, x - m, x + w + m), sy = slab(by, sa, y - m, y + h + m);
+      if (!sx || !sy) continue;
+      const u0 = Math.max(sx[0], sy[0], -R), u1 = Math.min(sx[1], sy[1], R);
+      if (u1 <= u0) continue;
+      const pts = [];
+      for (let u = u0; u <= u1 + step * .5; u += step) {
+        const off = A * Math.sin(TAU * u / lam + k * dr) + wb * noise(u * 0.012 + k * 7.31), vv = v + off;
+        pts.push([cx + u * ca - vv * sa, cy + u * sa + vv * ca]);
+      }
+      raw.push({ pts });
+    }
+  } else if (S.family === 'arcs') {
+    const a0 = S.angle * Math.PI / 180;
+    for (let r = sp / 2, k = 0; r <= far; r += sp, k++) {
+      const n = Math.max(24, Math.ceil(TAU * r / step)), cyc = Math.max(1, Math.round(TAU * r / lam)), pts = [];
+      for (let i = 0; i < n; i++) {
+        const th = TAU * i / n;
+        const rr = r + A * Math.sin(cyc * th + k * dr) + wb * 0.7 * (noise(k * 7.31 + 2 * Math.cos(th)) + noise(k * 3.1 + 40 + 2 * Math.sin(th)));
+        pts.push([ox + rr * Math.cos(th + a0), oy + rr * Math.sin(th + a0)]);
+      }
+      raw.push({ pts, closed: true });
+    }
+  } else if (S.family === 'rays') {
+    const n = Math.max(3, Math.round(TAU * Math.min(w, h) * 0.5 / sp)), a0 = S.angle * Math.PI / 180;
+    for (let k = 0; k < n; k++) {
+      const th = TAU * k / n + a0, c = Math.cos(th), s = Math.sin(th), pts = [];
+      const sx = slab(ox, c, x - m, x + w + m), sy = slab(oy, s, y - m, y + h + m);   // first cut to the cell box
+      if (!sx || !sy) continue;
+      const t0 = Math.max(0, sx[0], sy[0]), t1 = Math.min(far, sx[1], sy[1]);
+      if (t1 <= t0) continue;
+      for (let t = t0; t <= t1 + step * .5; t += step) {
+        const off = A * Math.sin(TAU * t / lam + k * dr) * Math.min(1, t / (lam * .5)) + wb * noise(t * 0.012 + k * 7.31);
+        pts.push([ox + t * c - off * s, oy + t * s + off * c]);
+      }
+      raw.push({ pts });
+    }
+  }
+  // trim every line to the true shape: a line can cross it several times (a blob, a leaf, a circle in a component);
+  // each crossing becomes its own strip, so Peel moves only along what is visible
+  const shape = new Path2D(shapeFn(x, y, w, h));
+  HIT.lineWidth = sp * S.width / 100;
+  const inShape = ([px, py]) => HIT.isPointInPath(shape, px, py) || HIT.isPointInStroke(shape, px, py);
+  const out = [];
+  for (const L of raw) for (const run of splitRuns(L.pts, inShape, L.closed)) out.push({ d: poly(run.pts, run.closed), pts: run.pts, closed: !!run.closed });
+  return out;
+}
+
+function ruleTurn(rule, i, j, rnd) {
+  if (rule === 'turn') return (i + j) % 4;
+  if (rule === 'checker') return (i + j) % 2;
+  if (rule === 'pinwheel') return i % 2 ? (j % 2 ? 2 : 1) : (j % 2 ? 3 : 0);
+  if (rule === 'random') return Math.floor(rnd() * 4);
+  return 0;
+}
+
+const FORMATS = { '1:1': [1000, 1000], '4:5': [1000, 1250], '3:2': [1200, 800] };
+
+// ── the model: cells, their region and lines, the peel order (rebuilt only when the tape changes) ──
+function buildModel(S) {
+  const [W, H] = FORMATS[S.format];
+  const noise = makeNoise(S.seed), rnd = mulberry32(S.seed + 1);
+  const n = S.region === 'component' ? S.grid : 1;
+  const size = S.rsize / 100 * Math.min(W, H), gap = n > 1 ? S.gap : 0, cs = (size - gap * (n - 1)) / n;
+  const x0 = W * S.rx / 100 - size / 2, y0 = H * S.ry / 100 - size / 2;
+  const shapeFn = shapeOf(S.shape, S.seed);
+  const cells = []; let N = 0;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = x0 + i * (cs + gap), y = y0 + j * (cs + gap), turn = ruleTurn(S.rule, i, j, rnd);
+    const lines = makeLines(S, { x, y, w: cs, h: cs }, noise, shapeFn).map((L, idx) => ({ ...L, k: N++, idx }));
+    cells.push({ turn, box: { x, y, w: cs, h: cs }, tf: turn ? `rotate(${turn * 90} ${f1(x + cs / 2)} ${f1(y + cs / 2)})` : '', region: shapeFn(x, y, cs, cs), lines });
+  }
+  const order = new Float32Array(N), nc = cells.length;
+  if (S.order === 'random') {
+    const r = mulberry32(S.seed + 99), idx = [...Array(N).keys()];
+    for (let i = N - 1; i > 0; i--) { const q = Math.floor(r() * (i + 1)); [idx[i], idx[q]] = [idx[q], idx[i]]; }
+    idx.forEach((k, rank) => { order[k] = rank / Math.max(1, N - 1); });
+  } else cells.forEach((c, ci) => c.lines.forEach(L => {
+    const t = L.idx / Math.max(1, c.lines.length - 1);
+    order[L.k] = S.order === 'cells' ? (ci + t) / nc : t;
+  }));
+  return { cells, N, order, W, H };
+}
+
+// ── one SVG for a stage ──
+function svgFor(S, M, stage, peel, pre) {
+  const { W, H } = M, sw = f1(S.spacing * S.width / 100), nc = M.cells.length;
+  const ST = 1.4;   // stagger: how much the strips overlap in time
+  const pl = k => clamp01(peel * (1 + ST) - ST * M.order[k]);
+  const r4 = v => Math.round(v * 1e4) / 1e4;
+  const peeledDash = k => { const p = pl(k); return p <= 0 ? false : p >= 1 ? '' : `${r4(p)} 2`; };
+  const restDash = k => { const p = pl(k); return p >= 1 ? false : p <= 0 ? '' : `0 ${r4(p)} ${r4(1 - p)} 2`; };
+  const cellPeeled = ci => peel >= (ci + 1) / (nc + 1);
+  const geom = o => {
+    let s = '';
+    M.cells.forEach((c, ci) => {
+      if (o.cells && !o.cells(ci)) return;
+      s += `<g${c.tf ? ` transform="${c.tf}"` : ''}>`;
+      if (o.region) s += `<path d="${c.region}" fill="${o.region}"/>`;
+      if (o.stroke) {
+        s += `<g clip-path="url(#${pre}c${ci})" fill="none" stroke="${o.stroke}" stroke-width="${sw}">`;
+        for (const L of c.lines) {
+          const da = o.dash ? o.dash(L.k) : '';
+          if (da === false) continue;
+          s += `<path d="${L.d}"${da ? ` pathLength="1" stroke-dasharray="${da}"` : ''}/>`;
+        }
+        s += '</g>';
+      }
+      s += '</g>';
+    });
+    return s;
+  };
+  const mask = (id, body) => `<mask id="${pre}${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">${body}</mask>`;
+  const white = `<rect width="${W}" height="${H}" fill="#fff"/>`;
+
+  // defs
+  const stops = S.stops === 3 ? [S.c1, S.c2, S.c3] : [S.c1, S.c2];
+  const st = stops.map((c, i) => `<stop offset="${i / (stops.length - 1)}" stop-color="${c}"/>`).join('');
+  let defs;
+  if (S.gtype === 'radial') {
+    defs = `<radialGradient id="${pre}g" gradientUnits="userSpaceOnUse" cx="${W * S.gx / 100}" cy="${H * S.gy / 100}" r="${f1(Math.max(W, H) * S.gr / 100)}">${st}</radialGradient>`;
+  } else {
+    const a = S.gangle * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), L = (Math.abs(W * c) + Math.abs(H * s)) / 2;
+    defs = `<linearGradient id="${pre}g" gradientUnits="userSpaceOnUse" x1="${f1(W / 2 - c * L)}" y1="${f1(H / 2 - s * L)}" x2="${f1(W / 2 + c * L)}" y2="${f1(H / 2 + s * L)}">${st}</linearGradient>`;
+  }
+  if (S.spray > 0) {
+    const t = 0.62 - S.spray / 100 * 0.15;   // fractal noise sits around 0.5: the threshold that gives the spray its coverage
+    defs += `<filter id="${pre}s" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><feTurbulence type="fractalNoise" baseFrequency="${S.sprayScale / 1000}" numOctaves="5" seed="${S.seed}"/><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 14 0 0 0 ${f1(-14 * t)}"/><feComposite in="SourceGraphic" operator="in"/></filter>`;
+  }
+  M.cells.forEach((c, ci) => { defs += `<clipPath id="${pre}c${ci}"><path d="${c.region}"/></clipPath>`; });
+
+  const base = `<rect width="${W}" height="${H}" fill="url(#${pre}g)"/>` + (S.spray > 0 ? `<rect width="${W}" height="${H}" fill="${S.sprayCol}" filter="url(#${pre}s)"/>` : '');
+  const fig = n => {   // n = '' (figure 1), '2', '3': each painted over the one before
+    if (!S['figure' + n]) return '';
+    const fx = W * S['fx' + n] / 100, fy = H * S['fy' + n] / 100, m = Math.min(W, H), fw = m * S['fw' + n] / 100, fh = m * S['fh' + n] / 100, rot = S['frot' + n];
+    return `<path d="${shapeOf(S['fshape' + n], S.seed + 3 + +(n || 0))(fx - fw / 2, fy - fh / 2, fw, fh)}" fill="${S['figCol' + n]}"${rot ? ` transform="rotate(${rot} ${f1(fx)} ${f1(fy)})"` : ''}/>`;
+  };
+  const paint = (S.ground ? `<rect width="${W}" height="${H}" fill="${S.groundCol}"/>` : '') + fig('') + fig('2') + fig('3');
+
+  // where the tape still is (white), and the holes the peeled tape leaves in the paint (black)
+  let tapeLeft, holes;
+  if (S.role === 'mask') {
+    tapeLeft = p => geom({ stroke: '#fff', dash: p ? restDash : null });
+    holes = () => white + geom({ stroke: '#000', dash: peeledDash });
+  } else {   // gaps: the tape covers the shape, the lines are cut out of it
+    tapeLeft = p => geom({ region: '#fff', stroke: '#000', cells: p ? ci => !cellPeeled(ci) : null });
+    holes = () => white + geom({ region: '#000', stroke: '#fff', cells: cellPeeled });
+  }
+
+  let body = base;
+  if (stage === 'gradient') { /* base only */ }
+  else if (S.role === 'fill') {
+    const ink = S.inkMode === 'gradient' ? `url(#${pre}g)` : S.inkCol;
+    if (stage === 'tape') body += geom({ stroke: TAPE });   // where the lines will go
+    else if (stage === 'paint') body = base + paint;
+    else body = base + paint + geom({ stroke: ink, dash: peeledDash });
+  } else if (stage === 'tape') {
+    defs += mask('t', tapeLeft(false));
+    body += `<rect width="${W}" height="${H}" fill="${TAPE}" mask="url(#${pre}t)"/>`;
+  } else if (stage === 'paint') {
+    defs += mask('t', tapeLeft(false));
+    body += paint + `<rect width="${W}" height="${H}" fill="#fff" opacity=".16" mask="url(#${pre}t)"/>`;
+  } else {   // peel
+    defs += mask('h', holes()) + mask('t', tapeLeft(true));
+    body += `<g mask="url(#${pre}h)">${paint}</g>`;
+    if (peel < 1) body += `<rect width="${W}" height="${H}" fill="#fff" opacity=".16" mask="url(#${pre}t)"/>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs>${defs}</defs>${body}</svg>`;
+}
+
+// ── state, presets ──
+const BASE = {
+  format: '1:1', seed: 7,
+  gtype: 'linear', gangle: 90, gx: 50, gy: 50, gr: 70, stops: 2, c1: '#3d6db3', c2: '#f0c419', c3: '#f4efe4',
+  spray: 0, sprayScale: 9, sprayCol: '#1f3f9a',
+  region: 'element', shape: 'blob', grid: 3, rule: 'turn', gap: 0, rsize: 82, rx: 42, ry: 46,
+  family: 'parallel', spacing: 11, width: 45, amp: 0, wave: 300, drift: 0, angle: 80, wobble: 3, ox: 50, oy: 100, order: 'lines',
+  role: 'mask', inkMode: 'colour', inkCol: '#141414',
+  ground: true, groundCol: '#8f8b84', figure: true, fshape: 'circle', fx: 64, fy: 62, fw: 46, fh: 50, frot: 0, figCol: '#f2c919',
+  figure2: true, fshape2: 'circle', fx2: 86, fy2: 14, fw2: 62, fh2: 58, frot2: 0, figCol2: '#2f9a45',
+  figure3: false, fshape3: 'triangle', fx3: 30, fy3: 75, fw3: 40, fh3: 40, frot3: 0, figCol3: '#c4462f',
+};
+const PRESETS = {
+  Mural: {},
+  Cyanotype: {
+    format: '4:5', gtype: 'radial', gx: 35, gy: 40, gr: 75, stops: 3, c1: '#1c3a9e', c2: '#6fa4dc', c3: '#f1ebdf', spray: 45, sprayScale: 7, sprayCol: '#183593',
+    region: 'element', shape: 'arch', rsize: 84, rx: 50, ry: 46, family: 'arcs', spacing: 7, width: 42, amp: 0, ox: 50, oy: 100, wobble: 0, angle: 0,
+    role: 'fill', inkCol: '#151515', ground: false, figure: false, figure2: false,
+  },
+  'Wave quarters': {
+    gtype: 'linear', gangle: 35, stops: 3, c1: '#e0457b', c2: '#f6a04d', c3: '#3a52c9',
+    region: 'component', shape: 'quarter', grid: 3, rule: 'pinwheel', gap: 0, rsize: 84, rx: 50, ry: 50,
+    family: 'parallel', spacing: 12, width: 50, amp: 9, wave: 140, drift: 6, angle: 45, wobble: 0, order: 'cells',
+    role: 'mask', ground: true, groundCol: '#f2ede3', figure: true, fshape: 'leaf', fx: 50, fy: 50, fw: 60, fh: 60, figCol: '#20242b', figure2: false,
+  },
+  'Gaps · layers': {
+    format: '4:5', gtype: 'linear', gangle: 120, stops: 3, c1: '#ff5a36', c2: '#ffd23f', c3: '#2bb3a3',
+    region: 'component', shape: 'arch', grid: 2, rule: 'turn', gap: 0, rsize: 82, rx: 50, ry: 50,
+    family: 'parallel', spacing: 14, width: 40, angle: 0, amp: 6, wave: 220, drift: 5, wobble: 0, order: 'lines',
+    role: 'gaps', ground: true, groundCol: '#ece6da',
+    figure: true, fshape: 'circle', fx: 30, fy: 30, fw: 34, fh: 34, frot: 0, figCol: '#1d3557',
+    figure2: true, fshape2: 'triangle', fx2: 70, fy2: 70, fw2: 42, fh2: 36, frot2: 15, figCol2: '#e63946',
+    figure3: true, fshape3: 'leaf', fx3: 50, fy3: 50, fw3: 20, fh3: 40, frot3: 30, figCol3: '#2b2b2b',
+  },
+  'Filler · layers': {
+    gtype: 'radial', gx: 40, gy: 40, gr: 80, stops: 3, c1: '#0b3d91', c2: '#4fa3e0', c3: '#f2efe6', spray: 25, sprayScale: 8, sprayCol: '#0b3d91',
+    region: 'element', shape: 'circle', rsize: 74, rx: 47, ry: 47,
+    family: 'rays', spacing: 10, width: 35, angle: 0, amp: 0, wave: 300, drift: 0, wobble: 1, ox: 50, oy: 50, order: 'lines',
+    role: 'fill', inkMode: 'colour', inkCol: '#121212', ground: false,
+    figure: true, fshape: 'blob', fx: 60, fy: 58, fw: 62, fh: 56, frot: 0, figCol: '#f2c919',
+    figure2: true, fshape2: 'circle', fx2: 30, fy2: 70, fw2: 36, fh2: 36, frot2: 0, figCol2: '#d94f30',
+    figure3: true, fshape3: 'quarter', fx3: 74, fy3: 26, fw3: 42, fh3: 42, frot3: 90, figCol3: '#2f9a45',
+  },
+  'Contour gaps': {
+    gtype: 'radial', gx: 50, gy: 50, gr: 55, stops: 3, c1: '#f7e27a', c2: '#e8603c', c3: '#5a1e5e',
+    region: 'component', shape: 'circle', grid: 2, rule: 'same', gap: 24, rsize: 80, rx: 50, ry: 50,
+    family: 'contour', spacing: 16, width: 30, amp: 0, wobble: 0,
+    role: 'gaps', ground: true, groundCol: '#1b1d22', figure: false, figure2: false,
+  },
+};
+let S = { ...BASE };
+
+// ── controls ──
+const SPEC = [
+  ['Preset', [['presets']]],
+  ['Canvas · gradient', [
+    ['seg', 'format', 'Format', [['1:1', '1:1'], ['4:5', '4:5'], ['3:2', '3:2']]],
+    ['seg', 'gtype', 'Gradient', [['linear', 'Linear'], ['radial', 'Radial']]],
+    ['r', 'gangle', 'Angle', 0, 359, 1, 'gtype=linear'],
+    ['r', 'gx', 'Centre x', 0, 100, 1, 'gtype=radial'], ['r', 'gy', 'Centre y', 0, 100, 1, 'gtype=radial'], ['r', 'gr', 'Radius', 10, 150, 1, 'gtype=radial'],
+    ['seg', 'stops', 'Colours', [[2, '2'], [3, '3']]],
+    ['c', 'c1', 'Colour 1'], ['c', 'c2', 'Colour 2'], ['c', 'c3', 'Colour 3', 'stops=3'],
+    ['r', 'spray', 'Spray', 0, 100, 1], ['r', 'sprayScale', 'Spray size', 2, 30, 1, 'spray>0'], ['c', 'sprayCol', 'Spray colour', 'spray>0'],
+  ]],
+  ['Tape · where', [
+    ['seg', 'region', 'Fill', [['element', 'Element'], ['component', 'Component']]],
+    ['seg', 'shape', 'Shape', SHAPES],
+    ['r', 'grid', 'Grid', 2, 6, 1, 'region=component'],
+    ['seg', 'rule', 'Rule', [['same', 'Same'], ['turn', 'Turn'], ['checker', 'Checker'], ['pinwheel', 'Pinwheel'], ['random', 'Random']], 'region=component'],
+    ['r', 'gap', 'Gap', 0, 80, 1, 'region=component'],
+    ['r', 'rsize', 'Size', 15, 100, 1], ['r', 'rx', 'Position x', 0, 100, 1], ['r', 'ry', 'Position y', 0, 100, 1],
+  ]],
+  ['Tape · lines', [
+    ['seg', 'family', 'Lines', [['parallel', 'Parallel'], ['arcs', 'Arcs'], ['rays', 'Rays'], ['contour', 'Contour']]],
+    ['r', 'spacing', 'Spacing', 4, 60, 1], ['r', 'width', 'Tape width', 5, 95, 1],
+    ['r', 'angle', 'Angle', 0, 359, 1, 'family!=contour'],
+    ['r', 'amp', 'Wave height', 0, 60, 1, 'family!=contour'], ['r', 'wave', 'Wavelength', 20, 800, 1, 'family!=contour'],
+    ['r', 'drift', 'Drift', -50, 50, 1, 'family!=contour'], ['r', 'wobble', 'Wobble', 0, 20, .5, 'family!=contour'],
+    ['r', 'ox', 'Origin x', -50, 150, 1, 'family=arcs|rays'], ['r', 'oy', 'Origin y', -50, 150, 1, 'family=arcs|rays'],
+    ['r', 'seed', 'Seed', 0, 99, 1],
+  ]],
+  ['Lines as', [
+    ['seg', 'role', 'Role', [['mask', 'Mask'], ['gaps', 'Gaps'], ['fill', 'Filler']]],
+    ['what', 'role'],
+    ['seg', 'inkMode', 'Ink', [['colour', 'Colour'], ['gradient', 'Gradient']], 'role=fill'],
+    ['c', 'inkCol', 'Ink colour', 'role=fill'],
+    ['seg', 'order', 'Peel order', [['lines', 'Line by line'], ['cells', 'Cell by cell'], ['random', 'Random']], 'role!=gaps'],
+  ]],
+  ['Paint · figure', [
+    ['chk', 'ground', 'Ground'], ['c', 'groundCol', 'Ground colour', 'ground=true'],
+    ['chk', 'figure', 'Figure'],
+    ['seg', 'fshape', 'Shape', SHAPES, 'figure=true'],
+    ['r', 'fx', 'Position x', -20, 120, 1, 'figure=true'], ['r', 'fy', 'Position y', -20, 120, 1, 'figure=true'],
+    ['r', 'fw', 'Width', 5, 150, 1, 'figure=true'], ['r', 'fh', 'Height', 5, 150, 1, 'figure=true'],
+    ['r', 'frot', 'Rotation', 0, 359, 1, 'figure=true'], ['c', 'figCol', 'Colour', 'figure=true'],
+  ]],
+  ['Paint · figure 2', [
+    ['chk', 'figure2', 'Figure 2'],
+    ['what', 'figure2'],
+    ['seg', 'fshape2', 'Shape', SHAPES, 'figure2=true'],
+    ['r', 'fx2', 'Position x', -20, 120, 1, 'figure2=true'], ['r', 'fy2', 'Position y', -20, 120, 1, 'figure2=true'],
+    ['r', 'fw2', 'Width', 5, 150, 1, 'figure2=true'], ['r', 'fh2', 'Height', 5, 150, 1, 'figure2=true'],
+    ['r', 'frot2', 'Rotation', 0, 359, 1, 'figure2=true'], ['c', 'figCol2', 'Colour', 'figure2=true'],
+  ]],
+  ['Paint · figure 3', [
+    ['chk', 'figure3', 'Figure 3'],
+    ['seg', 'fshape3', 'Shape', SHAPES, 'figure3=true'],
+    ['r', 'fx3', 'Position x', -20, 120, 1, 'figure3=true'], ['r', 'fy3', 'Position y', -20, 120, 1, 'figure3=true'],
+    ['r', 'fw3', 'Width', 5, 150, 1, 'figure3=true'], ['r', 'fh3', 'Height', 5, 150, 1, 'figure3=true'],
+    ['r', 'frot3', 'Rotation', 0, 359, 1, 'figure3=true'], ['c', 'figCol3', 'Colour', 'figure3=true'],
+  ]],
+];
+const ROLE_WHAT = {
+  mask: 'The lines are tape: peeled, they show the gradient through the paint.',
+  gaps: 'The tape covers the shape and the lines are cut out of it: peeled, the shape shows the gradient, the lines keep the paint.',
+  fill: 'The lines are painted on top of the figure — no tape, nothing peeled (Peel draws them).',
+};
+
+function buildControls() {
+  let h = '';
+  SPEC.forEach(([title, rows], si) => {
+    h += `<details${si < 4 || si === SPEC.length - 1 ? ' open' : ''}><summary>${title}</summary><div class="rows">`;
+    for (const r of rows) {
+      const show = r[0] === 'seg' ? r[4] : r[0] === 'r' ? r[6] : r[0] === 'c' ? r[3] : null;
+      const sh = show ? ` data-show="${show}"` : '';
+      if (r[0] === 'presets') h += `<div class="seg" id="seg-presets">${Object.keys(PRESETS).map(n => `<button type="button" data-preset="${n}">${n}</button>`).join('')}</div>`;
+      else if (r[0] === 'seg') h += `<div${sh}><span class="row-label">${r[2]}</span><div class="seg" data-k="${r[1]}">${r[3].map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('')}</div></div>`;
+      else if (r[0] === 'r') h += `<label class="r"${sh}>${r[2]}<input type="range" data-k="${r[1]}" min="${r[3]}" max="${r[4]}" step="${r[5]}"><output></output></label>`;
+      else if (r[0] === 'c') h += `<label class="c"${sh}>${r[2]}<input type="color" data-k="${r[1]}"></label>`;
+      else if (r[0] === 'chk') h += `<label class="c"><span>${r[2]}</span><input type="checkbox" data-k="${r[1]}"></label>`;
+      else if (r[0] === 'what') h += `<p class="what" id="what-${r[1]}"></p>`;
+    }
+    h += '</div></details>';
+  });
+  $('ctl').innerHTML = h;
+}
+function syncControls() {
+  document.querySelectorAll('#ctl [data-k]').forEach(el => {
+    const k = el.dataset.k, v = S[k];
+    if (el.classList.contains('seg')) el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
+    else if (el.type === 'checkbox') el.checked = !!v;
+    else { el.value = v; if (el.nextElementSibling) el.nextElementSibling.textContent = v; }
+  });
+  document.querySelectorAll('#ctl [data-show]').forEach(el => {
+    const ok = el.dataset.show.split('&').every(c => {
+      const m = c.match(/^(\w+)(!=|=|>)(.+)$/); if (!m) return true;
+      const [, k, op, val] = m, cur = String(S[k]);
+      if (op === '>') return +S[k] > +val;
+      const hit = val.split('|').includes(cur);
+      return op === '=' ? hit : !hit;
+    });
+    el.hidden = !ok;
+  });
+  $('what-role').textContent = ROLE_WHAT[S.role];
+  $('what-figure2').textContent = 'Each figure is painted over the one before, all before the peel: where a figure covers the tape, the peel opens it too.';
+}
+const NUM = new Set(['stops', 'grid']);
+$('ctl').addEventListener('click', e => {
+  const p = e.target.closest('[data-preset]');
+  if (p) { S = { ...BASE, ...PRESETS[p.dataset.preset] }; syncControls(); schedule(true); return; }
+  const b = e.target.closest('.seg[data-k] button'); if (!b) return;
+  const k = b.parentElement.dataset.k; S[k] = NUM.has(k) ? +b.dataset.v : b.dataset.v; syncControls(); schedule(true);
+});
+$('ctl').addEventListener('input', e => {
+  const el = e.target, k = el.dataset.k; if (!k) return;
+  S[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value;
+  syncControls(); schedule(true);
+});
+
+// ── stages, render ──
+const STAGES = [['gradient', '1 Gradient'], ['tape', '2 Tape'], ['paint', '3 Paint'], ['peel', '4 Peel']];
+let stage = 'peel', model = null, raf = 0, stripDirty = true;
+$('seg-stage').innerHTML = STAGES.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('');
+$('strip').innerHTML = STAGES.map(([v, l]) => `<button type="button" data-v="${v}"><span class="host"></span><span>${l}</span></button>`).join('');
+const pickStage = v => { stage = v; if (v === 'peel' && +$('r-peel').value === 0) $('r-peel').value = 1000; schedule(false); };
+$('seg-stage').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pickStage(b.dataset.v); });
+$('strip').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pickStage(b.dataset.v); });
+$('r-peel').addEventListener('input', () => { stage = 'peel'; schedule(false); });
+
+function schedule(modelChanged) {
+  if (modelChanged) { model = null; stripDirty = true; }
+  if (!raf) raf = requestAnimationFrame(draw);
+}
+function draw() {
+  raf = 0;
+  const t0 = performance.now();
+  if (!model) model = buildModel(S);
+  const peel = +$('r-peel').value / 1000;
+  $('view').innerHTML = svgFor(S, model, stage, peel, 'v');
+  const ms = performance.now() - t0;
+  if (stripDirty) {
+    stripDirty = false;
+    document.querySelectorAll('#strip button').forEach((b, i) => { b.querySelector('.host').innerHTML = svgFor(S, model, STAGES[i][0], 1, 's' + i); });
+  }
+  document.querySelectorAll('#seg-stage button, #strip button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === stage)));
+  const paths = model.cells.reduce((a, c) => a + c.lines.length, 0);
+  $('meter').textContent = `${paths} tape lines · ${model.cells.length} cell${model.cells.length > 1 ? 's' : ''} · ${Math.round(ms)} ms`;
+}
+
+// ── peel animation, export ──
+let playing = 0;
+$('btn-play').addEventListener('click', () => {
+  cancelAnimationFrame(playing);
+  stage = 'peel';
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { $('r-peel').value = 1000; schedule(false); return; }
+  const t0 = performance.now(), D = 2600;
+  const tick = now => {
+    const t = clamp01((now - t0) / D), e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    $('r-peel').value = Math.round(e * 1000); draw();
+    if (t < 1) playing = requestAnimationFrame(tick);
+  };
+  playing = requestAnimationFrame(tick);
+});
+
+// ── tape template: the strips as real outlines, cut to the true shape (paper.js booleans), 1:1 in mm ──
+let paperReady = null;
+function loadPaper() {
+  if (window.paper) return Promise.resolve();
+  return paperReady ||= new Promise((ok, no) => {
+    const sc = document.createElement('script'); sc.src = '../../shared/vendor/paper-full.min.js';
+    sc.onload = ok; sc.onerror = no; document.head.appendChild(sc);
+  });
+}
+function stripOutline(L, hw) {   // a stroke of half-width hw, as an area (paper item)
+  const P = paper;
+  if (L.inset != null) return null;   // contour rings are built from the shape (below)
+  const pts = L.pts, n = pts.length, A = [], B = [];
+  for (let i = 0; i < n; i++) {
+    const a = L.closed ? pts[(i - 1 + n) % n] : pts[Math.max(0, i - 1)], b = L.closed ? pts[(i + 1) % n] : pts[Math.min(n - 1, i + 1)];
+    const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len * hw, ny = dx / len * hw;
+    A.push([pts[i][0] + nx, pts[i][1] + ny]); B.push([pts[i][0] - nx, pts[i][1] - ny]);
+  }
+  if (L.closed) {   // a full ring: the bigger loop minus the smaller
+    const a = new P.Path({ segments: A, closed: true, insert: false }), b = new P.Path({ segments: B, closed: true, insert: false });
+    return Math.abs(a.area) > Math.abs(b.area) ? a.subtract(b, { insert: false }) : b.subtract(a, { insert: false });
+  }
+  let p = new P.Path({ segments: A.concat(B.reverse()), closed: true, insert: false });
+  try { p = p.unite(p, { insert: false }); } catch (e) { /* keep the raw outline */ }   // resolves the loops a tight wave makes
+  return p;
+}
+async function tapeTemplate() {
+  await loadPaper();
+  const P = paper; P.setup(new P.Size(10, 10));
+  const M = model || buildModel(S), { W, H } = M, cm = Math.max(1, +$('in-cm').value || 50);
+  const mmPerU = cm * 10 / W, hw = S.spacing * S.width / 100 / 2, shapeFn = shapeOf(S.shape, S.seed);
+  const hair = f1(0.25 / mmPerU * 10) / 10;   // 0.25 mm line
+  const strips = [], outlines = [];
+  M.cells.forEach(c => {
+    const region = P.PathItem.create(c.region); region.remove();
+    const centre = new P.Point(c.box.x + c.box.w / 2, c.box.y + c.box.h / 2);
+    const items = [];
+    for (const L of c.lines) {
+      let it;
+      if (L.inset != null) {   // contour: the ring between two insets of the shape
+        const b = c.box, o = L.inset - hw, i = L.inset + hw;
+        const outer = P.PathItem.create(shapeFn(b.x + o, b.y + o, b.w - 2 * o, b.h - 2 * o)); outer.remove();
+        if (i * 2 < Math.min(b.w, b.h)) { const inner = P.PathItem.create(shapeFn(b.x + i, b.y + i, b.w - 2 * i, b.h - 2 * i)); inner.remove(); it = outer.subtract(inner, { insert: false }); }
+        else it = outer;
+        it = it.intersect(region, { insert: false });
+      } else it = stripOutline(L, hw).intersect(region, { insert: false });
+      if (it && !it.isEmpty()) items.push({ it, k: L.k });
+    }
+    let out = items;
+    if (S.role === 'gaps') {   // the tape is the shape with the lines cut out of it: one piece per cell
+      let t = region;
+      for (const { it } of items) t = t.subtract(it, { insert: false });
+      out = [{ it: t, k: -1 }];
+    }
+    for (const { it, k } of out) {
+      if (c.turn) it.rotate(c.turn * 90, centre);
+      strips.push({ d: it.pathData, k });
+    }
+    if (c.turn) region.rotate(c.turn * 90, centre);
+    outlines.push(region.pathData);
+  });
+  P.project.clear();
+  // the order of the strips follows the peel order, so a plotter cuts (and you lay) them in the same sequence
+  strips.sort((a, b) => (M.order[a.k] ?? 0) - (M.order[b.k] ?? 0));
+  const what = { mask: 'Tape strips (Mask): lay these, paint over, peel', gaps: 'Tape (Gaps): cover the shape, the lines are cut out', fill: 'Lines to paint (Filler)' }[S.role];
+  const fs = f1(3.2 / mmPerU), tw = f1(hw * 2 * mmPerU), spc = f1(S.spacing * mmPerU);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${f1(cm * 10)}mm" height="${f1(H * mmPerU)}mm" viewBox="0 0 ${W} ${H}">
+<title>Masking tape template</title>
+<g id="canvas" fill="none" stroke="#000" stroke-width="${hair}"><rect width="${W}" height="${H}"/></g>
+<g id="outline" fill="none" stroke="#d0021b" stroke-width="${hair * 2}" stroke-dasharray="${f1(4 / mmPerU)} ${f1(2 / mmPerU)}">${outlines.map(d => `<path d="${d}"/>`).join('')}</g>
+<g id="tape" fill="${TAPE}" stroke="#000" stroke-width="${hair}" fill-rule="evenodd">${strips.map(s => `<path d="${s.d}"/>`).join('\n')}</g>
+<g id="legend" font-family="sans-serif" font-size="${fs}" fill="#000"><text x="${fs}" y="${f1(fs * 1.6)}">${what} · ${strips.length} piece${strips.length === 1 ? '' : 's'} · tape ${tw} mm every ${spc} mm · ${cm} × ${f1(H * mmPerU / 10)} cm, print at 100%</text>
+<path d="M${fs} ${f1(H - fs * 1.5)}h${f1(100 / mmPerU)}" stroke="#000" stroke-width="${hair * 2}"/><text x="${fs}" y="${f1(H - fs * 2.2)}">10 cm</text></g>
+</svg>`;
+  return { svg, n: strips.length };
+}
+$('btn-template').addEventListener('click', async () => {
+  const b = $('btn-template'), label = b.textContent;
+  b.textContent = 'Building…'; b.disabled = true;
+  try {
+    const { svg } = await tapeTemplate();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    a.download = `tape-template-${S.role}-${S.family}-${$('in-cm').value}cm.svg`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  } finally { b.textContent = label; b.disabled = false; }
+});
+
+$('btn-svg').addEventListener('click', () => {
+  const svg = svgFor(S, model || buildModel(S), 'peel', 1, 'x');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  a.download = `masking-tape-${S.role}-${S.family}.svg`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+buildControls(); syncControls(); schedule(true);
+</script>
+</body>
+</html>
