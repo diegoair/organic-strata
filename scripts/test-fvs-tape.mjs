@@ -60,6 +60,14 @@ const rows = await P.ev(`const F = window.__fvs, rows = [], check = (n, ok, got)
     const px = cv.getContext('2d').getImageData(0, 0, 200, 200).data; let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 0) n++;
     check('canvas twin: the Component draws (Cut out and Own pattern on canvas)', n > 1000, n);
   }
+  // Paper gradient (Phase 2, O-136): stops from the Palette inks, hex stop-colors so Plates map them
+  const gl = F.paperGradientSVG({ patType: 'gradient', gradType: 'linear', gradAngle: 0, stops: [0, 1] }, 200, 100);
+  const pal = F.state.colors;
+  check('Paper gradient (linear): a userSpace linearGradient from Ink 1 to Ink 2 across the Paper', gl.includes('<linearGradient') && gl.includes('x1="0.00"') && gl.includes('x2="200.00"') && gl.includes('stop-color="' + pal[0] + '"') && gl.includes('stop-color="' + pal[1 % pal.length] + '"'), gl.slice(0, 160));
+  const gr = F.paperGradientSVG({ patType: 'gradient', gradType: 'radial', gradRadius: 50, patOx: 25, patOy: 75, stops: [0, 1, 0] }, 200, 100);
+  check('Paper gradient (radial): centre in % of the Paper, radius in % of its long side, 3 stops', gr.includes('cx="50.00"') && gr.includes('cy="75.00"') && gr.includes('r="100.00"') && (gr.match(/<stop/g) || []).length === 3, gr.slice(0, 160));
+  const inks = Organica.plateExport && Organica.plateExport.inksOf ? Organica.plateExport.inksOf('<svg>' + gl + '</svg>') : null;
+  check('Plates: the gradient\\'s stops are inks', !inks || (inks.map(String).join(' ').toLowerCase().includes(pal[0].toLowerCase())), JSON.stringify(inks));
   return rows;`);
 const fails = rows.filter(x => x.startsWith('✗'));
 for (const x of rows) console.log('  ' + x);

@@ -814,6 +814,8 @@ ctrl('chk-element-ownpat').addEventListener('change', e => {
 });
 ctrl('sel-ground-pattern').addEventListener('change', () => { syncGroundBlock(); syncGroundTileNote(); onAppearanceChange(); });
 ctrl('sel-ground-ink').addEventListener('change', onAppearanceChange);
+['sel-ground-gradtype', 'sel-ground-gradstops', 'sel-ground-stop1', 'sel-ground-stop2', 'sel-ground-stop3'].forEach(id => ctrl(id).addEventListener('change', () => { syncGroundBlock(); onAppearanceChange(); }));   // the Paper gradient
+['gradangle', 'gradradius'].forEach(k => ctrl('rg-ground-' + k).addEventListener('input', e => { ctrl('v-ground-' + k).textContent = e.target.value; onAppearanceChange(); }));
 ['sel-ground-tile', 'sel-ground-layout', 'sel-ground-turn'].forEach(id => ctrl(id).addEventListener('change', () => { syncGroundTileNote(); onAppearanceChange(); }));
 ctrl('rg-ground-patsize').addEventListener('input', e => { ctrl('v-ground-patsize').textContent = e.target.value; onAppearanceChange(); });
 ['patspacing', 'patweight', 'patangle'].forEach(k => ctrl('rg-ground-' + k).addEventListener('input', e => { ctrl('v-ground-' + k).textContent = e.target.value; syncGroundTileNote(); onAppearanceChange(); }));

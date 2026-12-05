@@ -1936,7 +1936,37 @@
             <option value="contour">Contour</option>
             <option value="element">Element (tile)</option>
             <option value="photo">Photo</option>
+            <option value="gradient">Gradient</option>
           </select>
+        </div>
+        <!-- Pattern = Gradient (masking tape Phase 2, Dec 5, 2026 — O-136: the shade editor's words, stops from the Palette
+             inks): the Paper as a gradient, so the holes a Pattern layer cuts show it. Centre x / y are the tape rows below. -->
+        <div id="ground-gradient-block" hidden>
+          <div class="ctrl-row"><div class="ctrl-label">Type</div>
+            <select class="panel-select" id="sel-ground-gradtype" aria-label="Gradient type">
+              <option value="linear" selected>Linear</option>
+              <option value="radial">Radial</option>
+            </select>
+          </div>
+          <div class="ctrl-row" id="ground-gradangle-row">
+            <div class="ctrl-label" title="The direction of the gradient, from the first stop to the last.">Angle</div>
+            <input type="range" id="rg-ground-gradangle" min="0" max="359" step="1" value="90">
+            <span class="ctrl-val" id="v-ground-gradangle">90</span>
+          </div>
+          <div class="ctrl-row" id="ground-gradradius-row" hidden>
+            <div class="ctrl-label" title="How far the gradient reaches from its centre, in % of the Paper’s long side.">Radius</div>
+            <input type="range" id="rg-ground-gradradius" min="10" max="150" step="1" value="70">
+            <span class="ctrl-val" id="v-ground-gradradius">70</span>
+          </div>
+          <div class="ctrl-row"><div class="ctrl-label" title="How many colours the gradient passes through.">Stops</div>
+            <select class="panel-select" id="sel-ground-gradstops" aria-label="Gradient stops">
+              <option value="2" selected>2</option>
+              <option value="3">3</option>
+            </select>
+          </div>
+          <div class="ctrl-row"><div class="ctrl-label">Stop 1</div><select class="panel-select" id="sel-ground-stop1" aria-label="Gradient stop 1"></select></div>
+          <div class="ctrl-row"><div class="ctrl-label">Stop 2</div><select class="panel-select" id="sel-ground-stop2" aria-label="Gradient stop 2"></select></div>
+          <div class="ctrl-row" id="ground-stop3-row" hidden><div class="ctrl-label">Stop 3</div><select class="panel-select" id="sel-ground-stop3" aria-label="Gradient stop 3"></select></div>
         </div>
         <!-- Pattern = Element: a shape repeated as the texture, one ink. -->
         <div id="ground-tile-block" hidden>
@@ -2009,12 +2039,12 @@
           <span class="ctrl-val" id="v-ground-patseed">0</span>
         </div>
         <div class="ctrl-row" id="ground-patcx-row" hidden>
-          <div class="ctrl-label" title="Where the rings and rays start, across. 50 is the middle of the Paper.">Centre x</div>
+          <div class="ctrl-label" title="The centre of the rings, the rays or a radial gradient, across. 50 is the middle of the Paper.">Centre x</div>
           <input type="range" id="rg-ground-patcx" min="-50" max="150" step="1" value="50">
           <span class="ctrl-val" id="v-ground-patcx">50</span>
         </div>
         <div class="ctrl-row" id="ground-patcy-row" hidden>
-          <div class="ctrl-label" title="Where the rings and rays start, down. 50 is the middle of the Paper.">Centre y</div>
+          <div class="ctrl-label" title="The centre of the rings, the rays or a radial gradient, down. 50 is the middle of the Paper.">Centre y</div>
           <input type="range" id="rg-ground-patcy" min="-50" max="150" step="1" value="50">
           <span class="ctrl-val" id="v-ground-patcy">50</span>
         </div>

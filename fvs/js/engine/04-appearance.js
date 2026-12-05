@@ -727,6 +727,11 @@ export function readGroundControls() {
   const g = { patType: pv('sel-ground-pattern'), patSpacing: val('rg-ground-patspacing'), patWeight: val('rg-ground-patweight'), patAngle: val('rg-ground-patangle'), ink: +pv('sel-ground-ink') || 0, ...readTapeControls('ground') };
   if (g.patType === 'element') Object.assign(g, { src: pv('sel-ground-tile') || 'element', layout: pv('sel-ground-layout'), turn: pv('sel-ground-turn'), patSize: val('rg-ground-patsize') });
   if (g.patType === 'photo') Object.assign(g, readPhotoControls('ground'), pc('chk-ground-photocells') ? { photoCells: true } : {});   // Paper = a photo (Oct 24, 2026)
+  if (g.patType === 'gradient') {   // Paper = a gradient of the Palette inks (masking tape Phase 2, O-136)
+    const n = +pv('sel-ground-gradstops') === 3 ? 3 : 2;
+    Object.assign(g, { gradType: pv('sel-ground-gradtype'), gradAngle: val('rg-ground-gradangle'), gradRadius: val('rg-ground-gradradius'),
+      stops: [1, 2, 3].slice(0, n).map(i => +pv('sel-ground-stop' + i) || 0) });
+  }
   return g;
 }
 export function liveElementTile() {
@@ -847,6 +852,26 @@ export function savedElementThumb(e) {
   const at = e.thumb.indexOf('<g transform=');
   return at < 0 ? e.thumb : e.thumb.slice(0, at) + pat + e.thumb.slice(at);
 }
+// The Paper gradient (masking tape Phase 2, Dec 5, 2026 — O-136): stops = Palette inks (the live or the saved palette,
+// as the pattern's ink), centre = Centre x / y in % of the Paper, radius in % of its long side. Hex stop-colors, so
+// Plates map each stop to its ink. Returns the gradient's attributes in the Paper's own w × h space.
+export function paperGradient(g, w, h) {
+  const pal = live.inkPaletteOverride || state.colors, ink = i => pal[((+i % pal.length) + pal.length) % pal.length];
+  const stops = (g.stops && g.stops.length ? g.stops : [0, 1]).map(ink);
+  if (g.gradType === 'radial') {
+    const cx = w * (g.patOx != null ? +g.patOx : 50) / 100, cy = h * (g.patOy != null ? +g.patOy : 50) / 100, r = Math.max(w, h) * (+g.gradRadius || 70) / 100;
+    return { radial: true, cx, cy, r, stops };
+  }
+  const a = (g.gradAngle != null ? +g.gradAngle : 90) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), L = (Math.abs(w * c) + Math.abs(h * s)) / 2;
+  return { radial: false, x1: w / 2 - c * L, y1: h / 2 - s * L, x2: w / 2 + c * L, y2: h / 2 + s * L, stops };
+}
+export function paperGradientSVG(g, w, h) {
+  const G = paperGradient(g, w, h), id = 'gnd' + hooks.nextDrawId(), f = v => (+v).toFixed(2);
+  const st = G.stops.map((c, i) => `<stop offset="${f(i / (G.stops.length - 1))}" stop-color="${c}"/>`).join('');
+  const def = G.radial ? `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${f(G.cx)}" cy="${f(G.cy)}" r="${f(G.r)}">${st}</radialGradient>`
+    : `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(G.x1)}" y1="${f(G.y1)}" x2="${f(G.x2)}" y2="${f(G.y2)}">${st}</linearGradient>`;
+  return `<defs>${def}</defs><rect width="${w}" height="${h}" fill="url(#${id})"/>`;
+}
 export const groundInk = g => {
   const pal = live.inkPaletteOverride || state.colors, i = g.ink === 'cell' || g.ink == null ? 0 : +g.ink;
   return pal[((i % pal.length) + pal.length) % pal.length];
@@ -857,6 +882,7 @@ export function paperPatternSVG(w, h, nested) {
   const g = getElementAppearance().ground;
   if (!g || !(w > 0) || !(h > 0)) return '';
   if (g.patType === 'element') return elementTileSVG(g, w, h, 'gnd' + hooks.nextDrawId());
+  if (g.patType === 'gradient') return paperGradientSVG(g, w, h);
   if (g.patType === 'photo') {
     if (nested && !g.photoCells) return '';
     const plan = photoPlan(g, w / h);
@@ -871,6 +897,12 @@ export function paintPaperPatternCanvas(ctx, w, h, nested) {
   const g = getElementAppearance().ground;
   if (!g || !(w > 0) || !(h > 0)) return;
   if (g.patType === 'element') { paintElementTileCanvas(ctx, g, w, h); return; }
+  if (g.patType === 'gradient') {
+    const G = paperGradient(g, w, h), gr = G.radial ? ctx.createRadialGradient(G.cx, G.cy, 0, G.cx, G.cy, G.r) : ctx.createLinearGradient(G.x1, G.y1, G.x2, G.y2);
+    G.stops.forEach((c, i) => gr.addColorStop(i / (G.stops.length - 1), c));
+    ctx.save(); ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h); ctx.restore();
+    return;
+  }
   if (g.patType === 'photo') {
     if (nested && !g.photoCells) return;
     const plan = photoPlan(g, w / h);
