@@ -14,7 +14,7 @@ import {
   gridOf
 } from './03-rules.js';
 import {
-  appearanceSnapshot
+  appearanceSnapshot, readPatternPanel
 } from './04-appearance.js';
 import {
   buildComponentSVG
@@ -139,7 +139,8 @@ export function syncActiveLayer() {
   l.look = readLookControls();
 }
 export function readLookControls() {
-  return { fillMode: pv('sel-element-fillmode'), strokeW: val('rg-element-strokew'), rounded: pc('ck-element-rounded'), w: val('rg-element-w'), l: val('rg-element-l') };
+  return { fillMode: pv('sel-element-fillmode'), strokeW: val('rg-element-strokew'), rounded: pc('ck-element-rounded'), w: val('rg-element-w'), l: val('rg-element-l'),
+    ...(state.layers && pc('chk-element-ownpat') ? { ownPattern: true, ...readPatternPanel() } : {}) };   // Own pattern (O-135)
 }
 export const layerName = l => l.part || l.partName ? (l.partName || l.part) : (SEED_ICONS[l.seed.type] || {}).name || (SEED_TYPES[l.seed.type] || {}).label || l.seed.type;
 // Figure recipes rewrite the shared Element seed-type control and replace

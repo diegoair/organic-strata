@@ -32,6 +32,34 @@ const rows = await P.ev(`const F = window.__fvs, rows = [], check = (n, ok, got)
   check('Contour: follows the shape\\'s transform (a half-size circle has fewer rings)', (half.match(/M/g) || []).length < 5 && half.length > 0, (half.match(/M/g) || []).length);
   check('Contour without a shape: square rings', (G({ patType: 'contour', patSpacing: 10 }).d.match(/H/g) || []).length > 0, 'none');
   check('matrixOfTransform: translate · rotate · scale', (() => { const m = F.matrixOfTransform('translate(10,20) rotate(90) scale(2)'); return Math.abs(m.e - 10) < 1e-9 && Math.abs(m.f - 20) < 1e-9 && Math.abs(m.b - 2) < 1e-9; })(), 'wrong');
+  // Own pattern (O-135): only the flag lets a layer's pattern keys win
+  const A = { fillMode: 'fill', strokeW: 4, rounded: true, ...F.PATTERN_DEFAULTS, patType: 'lines' };
+  check('layerLook: a layer without Own pattern takes the Element\\'s pattern (stray keys ignored)', F.layerLook({ look: { patType: 'rays' } }, A).patType === 'lines', F.layerLook({ look: { patType: 'rays' } }, A).patType);
+  check('layerLook: Own pattern keeps the layer\\'s', F.layerLook({ look: { ownPattern: true, patType: 'rays', patAmp: 2 } }, A).patType === 'rays' && F.layerLook({ look: { ownPattern: true, patType: 'rays', patAmp: 2 } }, A).patAmp === 2, 'lost');
+  // Cut out (O-134) on a Pattern layer: the shape black, the lines white in the mask
+  const q = id => document.getElementById(id), w = ms => new Promise(r => setTimeout(r, ms));
+  const set = (id, v) => { const e = q(id); e.value = v; e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); };
+  F.setTier('element'); await w(400); set('sel-seed-type', 'circle'); await w(300); set('sel-element-fillmode', 'fill'); await w(200);
+  q('btn-layer-add').click(); await w(400);
+  const L = F.state.layers, top = L.items[L.active]; top.role = 'pattern'; F.layersChanged(); F.showLayerStyle(top); await w(300);
+  check('a Pattern layer shows Cut out and Own pattern', !q('element-patcut-row').hidden && !q('element-ownpat-row').hidden, 'hidden');
+  const plainSvg = F.buildSeedPreviewSVG(F.getSeed(), 0, false, false, 200);
+  q('chk-element-patcut').checked = true; q('chk-element-patcut').dispatchEvent(new Event('change')); await w(300);
+  const cutSvg = F.buildSeedPreviewSVG(F.getSeed(), 0, false, false, 200);
+  check('Cut out: the mask holds the shape in black and the lines in white', cutSvg.includes('fill="black"') && cutSvg.includes('stroke="white"') && !/stroke="white"/.test(plainSvg), 'no');
+  q('chk-element-ownpat').checked = true; q('chk-element-ownpat').dispatchEvent(new Event('change')); await w(200);
+  set('sel-element-pattern', 'rays'); await w(300);
+  check('Own pattern: the layer draws Rays, the Element keeps its own type', top.look.ownPattern && top.look.patType === 'rays' && F.getElementAppearance().patType !== 'rays', JSON.stringify([top.look.patType, F.getElementAppearance().patType]));
+  F.selectLayer(0); await w(300);
+  check('another layer brings the Element\\'s pattern back into the block', q('sel-element-pattern').value !== 'rays' && !F.live.patStash, q('sel-element-pattern').value);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 200;
+  const comp = F.state.components[0];
+  if (comp) {
+    const items = F.buildComponentItems(comp, F.getGrid());
+    F.drawComponentCanvas(cv.getContext('2d'), items, F.getSeed(), { w: 200, h: 200 });
+    const px = cv.getContext('2d').getImageData(0, 0, 200, 200).data; let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 0) n++;
+    check('canvas twin: the Component draws (Cut out and Own pattern on canvas)', n > 1000, n);
+  }
   return rows;`);
 const fails = rows.filter(x => x.startsWith('✗'));
 for (const x of rows) console.log('  ' + x);

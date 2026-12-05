@@ -18,7 +18,7 @@ import {
   GALLERY_ZOOM_MAX, getGrid
 } from './engine/03-rules.js';
 import {
-  DEFAULT_APPEARANCE, PATTERN_DEFAULTS, getElementAppearance
+  DEFAULT_APPEARANCE, PATTERN_DEFAULTS, getElementAppearance, readPatternPanel
 } from './engine/04-appearance.js';
 import {
   layerPlace
@@ -804,11 +804,20 @@ export let fhResizeT = 0;
 window.addEventListener('resize', () => { clearTimeout(fhResizeT); fhResizeT = setTimeout(syncFreehandEditor, 120); });
 ctrl('ck-element-rounded').addEventListener('change', onAppearanceChange);
 ctrl('sel-element-pattern').addEventListener('change', onAppearanceChange);
+ctrl('chk-element-patcut').addEventListener('change', onAppearanceChange);
+// Own pattern (O-135): on — the Element's pattern waits in live.patStash and the block edits this layer's (a copy to
+// start from); off — the layer uses the Element's again.
+ctrl('chk-element-ownpat').addEventListener('change', e => {
+  if (e.target.checked) live.patStash = readPatternPanel();
+  else if (live.patStash) { const s = live.patStash; live.patStash = null; showPatternControls(s); }
+  onAppearanceChange();
+});
 ctrl('sel-ground-pattern').addEventListener('change', () => { syncGroundBlock(); syncGroundTileNote(); onAppearanceChange(); });
 ctrl('sel-ground-ink').addEventListener('change', onAppearanceChange);
 ['sel-ground-tile', 'sel-ground-layout', 'sel-ground-turn'].forEach(id => ctrl(id).addEventListener('change', () => { syncGroundTileNote(); onAppearanceChange(); }));
 ctrl('rg-ground-patsize').addEventListener('input', e => { ctrl('v-ground-patsize').textContent = e.target.value; onAppearanceChange(); });
 ['patspacing', 'patweight', 'patangle'].forEach(k => ctrl('rg-ground-' + k).addEventListener('input', e => { ctrl('v-ground-' + k).textContent = e.target.value; syncGroundTileNote(); onAppearanceChange(); }));
+['patamp', 'patperiod', 'patphase', 'patirreg', 'patseed', 'patcx', 'patcy'].forEach(k => ctrl('rg-ground-' + k).addEventListener('input', e => { ctrl('v-ground-' + k).textContent = e.target.value; syncGroundBlock(); onAppearanceChange(); }));   // the masking tape on the Paper
 syncGroundInkOptions();
 // Cut out is a Seed parameter (getPanelSeed → every renderer, each layer its own), shown here beside Width / Length.
 // Irregularity rows: Mode / Waves / Seed hide at 0; Mode hides when the shape has no corners (Outline is then the
@@ -827,7 +836,7 @@ export function syncIrregularRows() {
 }));
 ctrl('sel-element-irrmode').addEventListener('change', () => { syncIrregularRows(); renderGallery(); renderSeedPreview(); });
 ctrl('rg-element-cutout').addEventListener('input', e => { ctrl('v-element-cutout').textContent = e.target.value; syncCopiesRows(); renderGallery(); renderSeedPreview(); });
-['strokew', 'w', 'l', 'scale', 'mx', 'my', 'rotate', 'patspacing', 'patweight', 'patangle'].forEach(k => {
+['strokew', 'w', 'l', 'scale', 'mx', 'my', 'rotate', 'patspacing', 'patweight', 'patangle', 'patamp', 'patperiod', 'patphase', 'patirreg', 'patseed', 'patcx', 'patcy'].forEach(k => {
   ctrl('rg-element-' + k).addEventListener('input', e => { ctrl('v-element-' + k).textContent = e.target.value; onAppearanceChange(); });
 });
 

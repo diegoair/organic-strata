@@ -355,7 +355,7 @@ export const placedExt = (mx, my, scale, w, l) => ({ cx: 50 + (mx || 0), cy: 50 
 // A Pattern layer covers the whole Element box (in its own placed frame).
 export const patternLayerFrame = pl => `translate(${(50 + pl.mx).toFixed(3)},${(50 + pl.my).toFixed(3)}) rotate(${pl.rotate}) scale(${pl.scale}) translate(-50,-50)`;
 export const patternLayerExt = pl => ({ cx: 50, cy: 50, r: 100 / Math.max(0.1, pl.scale) });
-export let _stackAcc = null;
+export let _stackAcc = null, _cutAcc = null;
 // Canvas twin of stackPathMarkup. Pure-fill stacks paint straight onto ctx;
 // a container/mask needs an offscreen layer (destination-in / destination-out).
 export function paintStackCanvas(ctx, geo, color) {
@@ -381,6 +381,26 @@ export function paintStackCanvas(ctx, geo, color) {
     const g = l.geo, role = l.role || 'fill', pl = layerPlace(l);
     const lk = layerLook(l, a);
     castLayer(l, 'own');
+    if (role === 'pattern' && lk.patCut) {
+      // Cut out (O-134): the shape minus the lines, erased from everything below — drawn on a scratch canvas first
+      const pg = patternGeometry(lk, patternLayerExt(pl)), cv = tc.canvas;
+      if (!_cutAcc) _cutAcc = document.createElement('canvas');
+      if (_cutAcc.width !== cv.width || _cutAcc.height !== cv.height) { _cutAcc.width = cv.width; _cutAcc.height = cv.height; }
+      const cc = _cutAcc.getContext('2d');
+      cc.setTransform(1, 0, 0, 1, 0, 0); cc.globalCompositeOperation = 'source-over'; cc.clearRect(0, 0, cv.width, cv.height);   // the last cell left it on destination-out
+      const base = tc.getTransform();
+      cc.setTransform(base); cc.fillStyle = '#000';
+      if (g.d) {
+        cc.translate(50 + pl.mx, 50 + pl.my); cc.rotate(pl.rotate * Math.PI / 180); cc.scale(pl.scale, pl.scale); cc.scale(lk.w, lk.l); cc.translate(-50, -50);
+        cc.translate(g.normTx * g.normScale, g.normTy * g.normScale); cc.scale(g.normScale, g.normScale);
+        cc.fill(new Path2D(g.d), g.fillRule || 'nonzero');
+      } else cc.fillRect(-100, -100, 300, 300);
+      cc.setTransform(base); cc.globalCompositeOperation = 'destination-out';
+      cc.translate(50 + pl.mx, 50 + pl.my); cc.rotate(pl.rotate * Math.PI / 180); cc.scale(pl.scale, pl.scale); cc.translate(-50, -50);
+      paintPatternCanvas(cc, pg, '#000');
+      tc.save(); tc.setTransform(1, 0, 0, 1, 0, 0); tc.globalCompositeOperation = 'destination-out'; tc.drawImage(_cutAcc, 0, 0); tc.restore();
+      continue;
+    }
     if (role === 'pattern') {
       // the pattern cut out of everything below (the SVG's <mask>)
       const pg = patternGeometry(lk, patternLayerExt(pl));
@@ -486,8 +506,11 @@ export const SEED_PREVIEW_STATES_SQUARE = [
 export const seedPreviewStates = () => cellShapeStates(state.cellShape);
 // The pattern's settings are Element-wide (Appearance), never a layer's own: a look
 // saved with pattern keys (Oct 3 test build) is overridden by the Element's.
+// Own pattern (Dec 5, 2026 — O-135, Diego: both): a layer whose look says ownPattern keeps its own pattern keys; only
+// that flag lets them win, so the stray keys of the Oct 3 test looks stay overridden.
 export function layerLook(l, a) {
-  return { fillMode: a.fillMode, strokeW: a.strokeW, rounded: a.rounded, w: 1, l: 1, ...(l.look || {}), ...patternOf(a), ...photoOf(a), ...(live.variantAppearance || {}) };
+  const own = l.look && l.look.ownPattern;
+  return { fillMode: a.fillMode, strokeW: a.strokeW, rounded: a.rounded, w: 1, l: 1, ...(l.look || {}), ...patternOf(own ? l.look : a), ...photoOf(a), ...(live.variantAppearance || {}) };
 }
 // place → norm-fit, as ONE transform string (a <clipPath>/<mask> child must be a bare <path>, no <g>).
 export function layerTransformAttr(l, g) {
@@ -596,8 +619,16 @@ export function stackPathMarkup(geo, color, forceFill) {
     if (role === 'pattern') {
       // a mask made of the pattern: its lines / dots are cut out of every layer below
       if (forceFill) return;   // a boundary silhouette is the shapes below, unchanged
-      const pl = layerPlace(l), pg = patternGeometry(layerLook(l, a), patternLayerExt(pl));
+      const lk = layerLook(l, a), pl = layerPlace(l), pg = patternGeometry(lk, patternLayerExt(pl));
       if (!pg.d) return;
+      if (lk.patCut) {
+        // Cut out (O-134): the tape covers the layer's own shape and the lines are cut out of it — the shape is the
+        // hole, the lines keep what is below. No shape of its own: the whole box.
+        const shape = g.d ? `<path d="${g.d}" transform="${t}"${g.fillRule ? ` fill-rule="${g.fillRule}"` : ''}` : `<rect x="-100" y="-100" width="300" height="300"`;
+        out = `<clipPath id="${id}c">${shape}/></clipPath><mask id="${id}" maskUnits="userSpaceOnUse" x="-100" y="-100" width="300" height="300"><rect x="-100" y="-100" width="300" height="300" fill="white"/>`
+          + `${shape} fill="black"/><g clip-path="url(#${id}c)"><g transform="${patternLayerFrame(pl)}"><path d="${pg.d}" ${patternAttrs(pg, 'white')}/></g></g></mask><g mask="url(#${id})">${out}</g>`;
+        return;
+      }
       out = `<mask id="${id}" maskUnits="userSpaceOnUse" x="-100" y="-100" width="300" height="300"><rect x="-100" y="-100" width="300" height="300" fill="white"/>`
         + `<g transform="${patternLayerFrame(pl)}"><path d="${pg.d}" ${patternAttrs(pg, 'black')}/></g></mask><g mask="url(#${id})">${out}</g>`;
       return;

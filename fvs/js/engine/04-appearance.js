@@ -698,8 +698,23 @@ export function componentBoundaryClipContent(items, geo, half) {
     return `<path transform="${tf}" d="${geo.d}"/>`;
   }).join('');
 }
+// The tape keys read from a block's rows (prefix element / ground): only those away from their default, so an appearance
+// that uses no tape is the object it was before the tape (saved entries, version keys and hashes unchanged).
+export const TAPE_ROWS = { patAmp: 'patamp', patPeriod: 'patperiod', patPhase: 'patphase', patIrreg: 'patirreg', patSeed: 'patseed', patOx: 'patcx', patOy: 'patcy' };
+export function readTapeControls(prefix) {
+  const o = {};
+  Object.entries(TAPE_ROWS).forEach(([k, id]) => { const v = val(`rg-${prefix}-${id}`); if (v !== TAPE_DEFAULTS[k]) o[k] = v; });
+  return o;
+}
+// The Pattern block's values as they are on the panel.
+export function readPatternPanel() {
+  return { patType: pv('sel-element-pattern'), patSpacing: val('rg-element-patspacing'), patWeight: val('rg-element-patweight'), patAngle: val('rg-element-patangle'), ...readTapeControls('element'),
+    ...(pc('chk-element-patcut') ? { patCut: true } : {}) };
+}
+// The Element's pattern. While a layer with its own pattern is active (Own pattern, O-135), the block shows that
+// layer's, and the Element's waits in live.patStash — the layer's goes into its look (readLookControls).
 export function readPatternControls() {
-  return { patType: pv('sel-element-pattern'), patSpacing: val('rg-element-patspacing'), patWeight: val('rg-element-patweight'), patAngle: val('rg-element-patangle') };
+  return live.patStash || readPatternPanel();
 }
 // Paper pattern (the "Ground"): a pattern laid over the Paper, always covering the
 // whole canvas, under everything else — in every step (Element preview, Component,
@@ -709,7 +724,7 @@ export function readPatternControls() {
 // so the same settings look alike on the Element preview, a Component and a Symbol.
 export function readGroundControls() {
   if (!live.paperPatternOn) return null;
-  const g = { patType: pv('sel-ground-pattern'), patSpacing: val('rg-ground-patspacing'), patWeight: val('rg-ground-patweight'), patAngle: val('rg-ground-patangle'), ink: +pv('sel-ground-ink') || 0 };
+  const g = { patType: pv('sel-ground-pattern'), patSpacing: val('rg-ground-patspacing'), patWeight: val('rg-ground-patweight'), patAngle: val('rg-ground-patangle'), ink: +pv('sel-ground-ink') || 0, ...readTapeControls('ground') };
   if (g.patType === 'element') Object.assign(g, { src: pv('sel-ground-tile') || 'element', layout: pv('sel-ground-layout'), turn: pv('sel-ground-turn'), patSize: val('rg-ground-patsize') });
   if (g.patType === 'photo') Object.assign(g, readPhotoControls('ground'), pc('chk-ground-photocells') ? { photoCells: true } : {});   // Paper = a photo (Oct 24, 2026)
   return g;

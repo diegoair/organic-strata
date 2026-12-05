@@ -15,7 +15,7 @@ import {
   fitThumbBox, ruleLabel
 } from './engine/03-rules.js';
 import {
-  buildComponentItems, withAppearance
+  buildComponentItems, readPatternPanel, withAppearance
 } from './engine/04-appearance.js';
 import {
   LAYER_ROLES, layerInkColor, layerPlace, withEntryInks
@@ -46,7 +46,7 @@ import {
   setComponentGrid, syncComponentGridUI
 } from './03-rules.js';
 import {
-  applyAppearanceToUI, syncLookBlocks
+  applyAppearanceToUI, showPatternControls, syncLookBlocks
 } from './04-appearance.js';
 import {
   renderGallery, renderSeedPreview
@@ -356,7 +356,16 @@ export function showLayerStyle(l) {
   ctrl('ck-element-rounded').checked = lk.rounded;
   ctrl('rg-element-w').value = lk.w; ctrl('v-element-w').textContent = lk.w;
   ctrl('rg-element-l').value = lk.l; ctrl('v-element-l').textContent = lk.l;
+  showOwnPattern(l);
   syncLookBlocks();
+}
+// Own pattern (O-135): an own-pattern layer shows its pattern in the block and the Element's waits in live.patStash;
+// any other layer brings the Element's back.
+export function showOwnPattern(l) {
+  const own = !!(l && l.look && l.look.ownPattern);
+  if (own) { if (!live.patStash) live.patStash = readPatternPanel(); showPatternControls(l.look); }
+  else if (live.patStash) { const s = live.patStash; live.patStash = null; showPatternControls(s); }
+  ctrl('chk-element-ownpat').checked = own;
 }
 export function layersChanged() { renderLayersUI(); renderGallery(); renderSeedPreview(); }
 export function selectLayer(i) {

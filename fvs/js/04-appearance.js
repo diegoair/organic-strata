@@ -3,15 +3,16 @@
 // Architecture + file map: docs/FVS.md §11.
 import { rt } from './rt.js';
 import {
-  TILE_PICK_REG, live, pv, state, inkShadesSnapshot
+  TILE_PICK_REG, live, pv, state, inkShadesSnapshot, val
 } from './engine/00-core.js';
+import { TAPE_DEFAULTS } from './engine/03-tape.js';
 import {
   seedForSnapshot
 } from './engine/02-seed-ui.js';
 import {
   DEFAULT_APPEARANCE, ELEMENT_LIB, TILE_CAP, defaultElementName, elementTileLayout, elementVariantSVG,
   genesisTileForms, getElementAppearance, libraryNamesAll, liveElementTile, orientedElementTile, patternOf,
-  PHOTO_DEFAULTS, photoOf, photoSelfContained, primePhoto, readGroundControls, resolveTile, savedElementBySig, tileIconSVG, tileSig
+  PHOTO_DEFAULTS, photoOf, photoSelfContained, primePhoto, readGroundControls, resolveTile, savedElementBySig, tileIconSVG, tileSig, TAPE_ROWS
 } from './engine/04-appearance.js';
 import {
   seedPreviewStates
@@ -181,8 +182,24 @@ ctrl('chk-ground-photocells').addEventListener('change', () => hooks.onAppearanc
 rt.shapeLooks = {}; rt.lastShapeType = null;
 export function showPatternControls(lk) {
   const p = patternOf(lk);
+  ctrl('chk-element-patcut').checked = !!p.patCut;
   ctrl('sel-element-pattern').value = p.patType;
   [['patspacing', p.patSpacing], ['patweight', p.patWeight], ['patangle', p.patAngle]].forEach(([k, v]) => { ctrl('rg-element-' + k).value = v; ctrl('v-element-' + k).textContent = v; });
+  showTapeControls('element', p);
+}
+// The masking tape's rows (O-131…O-138): values in, and which rows show for a type — the same table for the Element's
+// Pattern block and the Paper's.
+export function showTapeControls(prefix, p) {
+  Object.entries(TAPE_ROWS).forEach(([k, id]) => { const v = p[k] != null ? p[k] : TAPE_DEFAULTS[k]; ctrl(`rg-${prefix}-${id}`).value = v; ctrl(`v-${prefix}-${id}`).textContent = v; });
+}
+const TAPE_WAVE_TYPES = ['lines', 'crosshatch', 'concentric', 'rays'];
+export function syncPatternRows(prefix, type) {
+  const wave = TAPE_WAVE_TYPES.includes(type), amp = val(`rg-${prefix}-patamp`) > 0, irr = val(`rg-${prefix}-patirreg`) > 0, centred = type === 'concentric' || type === 'rays';
+  ctrl(`${prefix}-patamp-row`).hidden = !wave;
+  ['patperiod', 'patphase'].forEach(id => { ctrl(`${prefix}-${id}-row`).hidden = !(wave && amp); });   // a period and a phase only with a wave
+  ctrl(`${prefix}-patirreg-row`).hidden = !wave;
+  ctrl(`${prefix}-patseed-row`).hidden = !(wave && irr);   // as the outline's Irregularity: Seed hides at 0
+  ['patcx', 'patcy'].forEach(id => { ctrl(`${prefix}-${id}-row`).hidden = !centred; });
 }
 // Which look blocks show: Stroke W for Stroke; the pattern block for Style = Pattern
 // or a Pattern layer (whose Style means nothing — it has no shape of its own).
@@ -193,7 +210,11 @@ export function syncLookBlocks() {
   ctrl('element-stroke-block').hidden = !(!patRole && fm === 'stroke');
   const usesPattern = L ? L.items.some((l, i) => (l.role || 'fill') === 'pattern' || (i === L.active ? fm : (l.look && l.look.fillMode)) === 'pattern') : fm === 'pattern';
   ctrl('element-pattern-block').hidden = !usesPattern;
-  ctrl('element-patangle-row').hidden = !!(pv('sel-element-pattern') === 'concentric');
+  ctrl('element-patangle-row').hidden = !!(pv('sel-element-pattern') === 'concentric' || pv('sel-element-pattern') === 'contour');
+  syncPatternRows('element', pv('sel-element-pattern'));
+  const act = L && L.items[L.active], actPat = !!(act && (patRole || fm === 'pattern'));
+  ctrl('element-ownpat-row').hidden = !actPat;   // Own pattern: a layer that draws a pattern (O-135)
+  ctrl('element-patcut-row').hidden = !patRole;   // Cut out: a Pattern layer only (O-134)
   const usesPhoto = L ? L.items.some((l, i) => (l.role || 'fill') === 'fill' && (i === L.active ? fm : (l.look && l.look.fillMode)) === 'photo') : fm === 'photo';
   ctrl('element-photo-block').hidden = !usesPhoto || patRole;
   if (usesPhoto) syncPhotoBlock();
@@ -208,6 +229,7 @@ export function showGroundControls(g) {
   if (g) {
     ctrl('sel-ground-pattern').value = g.patType;
     [['patspacing', g.patSpacing], ['patweight', g.patWeight], ['patangle', g.patAngle], ['patsize', g.patSize == null ? 70 : g.patSize]].forEach(([k, v]) => { ctrl('rg-ground-' + k).value = v; ctrl('v-ground-' + k).textContent = v; });
+    showTapeControls('ground', g);
     ctrl('sel-ground-layout').value = g.layout || 'grid';
     ctrl('sel-ground-turn').value = g.turn || 'none';
     syncGroundTileOptions(g.src);
@@ -219,11 +241,12 @@ export function showGroundControls(g) {
 }
 export function syncGroundBlock() {
   const type = pv('sel-ground-pattern'), tile = type === 'element', photo = type === 'photo';
-  ctrl('ground-patangle-row').hidden = !!(type === 'concentric' || photo);
+  ctrl('ground-patangle-row').hidden = !!(type === 'concentric' || type === 'contour' || photo);
   ctrl('ground-tile-block').hidden = !tile;
   ctrl('ground-patweight-row').hidden = !!(tile || photo);   // a tile's weight is the Element's own (Fill, or its Stroke W)
   ['ground-ink-row', 'ground-patspacing-row'].forEach(id => { ctrl(id).hidden = !!(photo); });   // a photo has no ink, no spacing
   ctrl('ground-photo-block').hidden = !photo;
+  syncPatternRows('ground', tile || photo ? '' : type);   // a tile or a photo has no tape
   if (photo) syncPhotoBlock('ground');
   if (tile) syncGroundTileOptions();
 }
@@ -347,6 +370,8 @@ export function useAsPaperTile(src) {
 }
 export function applyAppearanceToUI(app) {
   rt.shapeLooks = {};   // a loaded look replaces whatever the shapes remembered
+  live.patStash = null;   // the Element's own pattern is the loaded one (Own pattern, O-135)
+  ctrl('chk-element-ownpat').checked = false;
   const a = { ...DEFAULT_APPEARANCE, ...(app || {}) };
   ctrl('sel-element-fillmode').value = a.fillMode;
   ctrl('rg-element-strokew').value = a.strokeW; ctrl('v-element-strokew').textContent = a.strokeW;

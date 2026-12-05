@@ -1403,6 +1403,10 @@
       </div>
       <!-- The Element's pattern (Style = Pattern on any layer, and every Pattern-role layer): ONE set of settings for the whole Element, here in Appearance even with layers — a layer only picks its Style. -->
       <div id="element-pattern-block" hidden>
+        <!-- Own pattern (O-135): this layer keeps its own pattern settings; off, it uses the Element's. -->
+        <label class="check-row org-switch" id="element-ownpat-row" hidden title="This layer keeps its own pattern settings. Off, it uses the Element’s."><input type="checkbox" id="chk-element-ownpat"><span>Own pattern</span></label>
+        <!-- Cut out (O-134), on a Pattern layer: the tape covers the layer's shape and the lines are cut out of it. -->
+        <label class="check-row org-switch" id="element-patcut-row" hidden title="The tape covers the shape; the lines are cut out of it."><input type="checkbox" id="chk-element-patcut"><span>Cut out</span></label>
         <div class="ctrl-row">
           <div class="ctrl-label">Type</div>
           <select class="panel-select" id="sel-element-pattern" aria-label="Pattern type">
@@ -1410,6 +1414,8 @@
             <option value="crosshatch">Crosshatch</option>
             <option value="dots">Dots</option>
             <option value="concentric">Concentric</option>
+            <option value="rays">Rays</option>
+            <option value="contour">Contour</option>
           </select>
         </div>
         <div class="ctrl-row">
@@ -1426,6 +1432,43 @@
           <div class="ctrl-label" title="Direction of the lines, or rotation of the dot grid.">Angle</div>
           <input type="range" id="rg-element-patangle" min="-90" max="90" step="1" value="45">
           <span class="ctrl-val" id="v-element-patangle">45</span>
+        </div>
+        <!-- The masking tape (Dec 5, 2026 — engine/03-tape.js, O-131…O-138): a wave, its phase line by line, a hand-laid
+             irregularity, the centre of Concentric / Rays. Each row shows only for the types and values it acts on (syncPatternRows). -->
+        <div class="ctrl-row" id="element-patamp-row" hidden>
+          <div class="ctrl-label" title="How far each line waves to either side. 0 is straight lines.">Amplitude</div>
+          <input type="range" id="rg-element-patamp" min="0" max="20" step="0.5" value="0">
+          <span class="ctrl-val" id="v-element-patamp">0</span>
+        </div>
+        <div class="ctrl-row" id="element-patperiod-row" hidden>
+          <div class="ctrl-label" title="The length of one wave.">Period</div>
+          <input type="range" id="rg-element-patperiod" min="4" max="100" step="1" value="30">
+          <span class="ctrl-val" id="v-element-patperiod">30</span>
+        </div>
+        <div class="ctrl-row" id="element-patphase-row" hidden>
+          <div class="ctrl-label" title="How much the wave moves on from one line to the next.">Phase</div>
+          <input type="range" id="rg-element-patphase" min="-50" max="50" step="1" value="0">
+          <span class="ctrl-val" id="v-element-patphase">0</span>
+        </div>
+        <div class="ctrl-row" id="element-patirreg-row" hidden>
+          <div class="ctrl-label" title="A hand-laid tremor along each line. 0 is clean lines.">Irregularity</div>
+          <input type="range" id="rg-element-patirreg" min="0" max="10" step="0.25" value="0">
+          <span class="ctrl-val" id="v-element-patirreg">0</span>
+        </div>
+        <div class="ctrl-row" id="element-patseed-row" hidden>
+          <div class="ctrl-label" title="Same seed, same irregularity.">Seed</div>
+          <input type="range" id="rg-element-patseed" min="0" max="99" step="1" value="0">
+          <span class="ctrl-val" id="v-element-patseed">0</span>
+        </div>
+        <div class="ctrl-row" id="element-patcx-row" hidden>
+          <div class="ctrl-label" title="Where the rings and rays start, across. 50 is the shape’s centre.">Centre x</div>
+          <input type="range" id="rg-element-patcx" min="-50" max="150" step="1" value="50">
+          <span class="ctrl-val" id="v-element-patcx">50</span>
+        </div>
+        <div class="ctrl-row" id="element-patcy-row" hidden>
+          <div class="ctrl-label" title="Where the rings and rays start, down. 50 is the shape’s centre.">Centre y</div>
+          <input type="range" id="rg-element-patcy" min="-50" max="150" step="1" value="50">
+          <span class="ctrl-val" id="v-element-patcy">50</span>
         </div>
       </div>
       <!-- The Element's photo (Style = Photo on any layer — Tropism T2, Oct 23, 2026; design-system CONSULT the same day):
@@ -1889,6 +1932,8 @@
             <option value="crosshatch">Crosshatch</option>
             <option value="dots">Dots</option>
             <option value="concentric">Concentric</option>
+            <option value="rays">Rays</option>
+            <option value="contour">Contour</option>
             <option value="element">Element (tile)</option>
             <option value="photo">Photo</option>
           </select>
@@ -1937,6 +1982,41 @@
           <div class="ctrl-label">Angle</div>
           <input type="range" id="rg-ground-patangle" min="-90" max="90" step="1" value="-45">
           <span class="ctrl-val" id="v-ground-patangle">-45</span>
+        </div>
+        <div class="ctrl-row" id="ground-patamp-row" hidden>
+          <div class="ctrl-label" title="How far each line waves to either side. 0 is straight lines.">Amplitude</div>
+          <input type="range" id="rg-ground-patamp" min="0" max="20" step="0.5" value="0">
+          <span class="ctrl-val" id="v-ground-patamp">0</span>
+        </div>
+        <div class="ctrl-row" id="ground-patperiod-row" hidden>
+          <div class="ctrl-label" title="The length of one wave.">Period</div>
+          <input type="range" id="rg-ground-patperiod" min="4" max="100" step="1" value="30">
+          <span class="ctrl-val" id="v-ground-patperiod">30</span>
+        </div>
+        <div class="ctrl-row" id="ground-patphase-row" hidden>
+          <div class="ctrl-label" title="How much the wave moves on from one line to the next.">Phase</div>
+          <input type="range" id="rg-ground-patphase" min="-50" max="50" step="1" value="0">
+          <span class="ctrl-val" id="v-ground-patphase">0</span>
+        </div>
+        <div class="ctrl-row" id="ground-patirreg-row" hidden>
+          <div class="ctrl-label" title="A hand-laid tremor along each line. 0 is clean lines.">Irregularity</div>
+          <input type="range" id="rg-ground-patirreg" min="0" max="10" step="0.25" value="0">
+          <span class="ctrl-val" id="v-ground-patirreg">0</span>
+        </div>
+        <div class="ctrl-row" id="ground-patseed-row" hidden>
+          <div class="ctrl-label" title="Same seed, same irregularity.">Seed</div>
+          <input type="range" id="rg-ground-patseed" min="0" max="99" step="1" value="0">
+          <span class="ctrl-val" id="v-ground-patseed">0</span>
+        </div>
+        <div class="ctrl-row" id="ground-patcx-row" hidden>
+          <div class="ctrl-label" title="Where the rings and rays start, across. 50 is the middle of the Paper.">Centre x</div>
+          <input type="range" id="rg-ground-patcx" min="-50" max="150" step="1" value="50">
+          <span class="ctrl-val" id="v-ground-patcx">50</span>
+        </div>
+        <div class="ctrl-row" id="ground-patcy-row" hidden>
+          <div class="ctrl-label" title="Where the rings and rays start, down. 50 is the middle of the Paper.">Centre y</div>
+          <input type="range" id="rg-ground-patcy" min="-50" max="150" step="1" value="50">
+          <span class="ctrl-val" id="v-ground-patcy">50</span>
         </div>
         <!-- Pattern = Photo (Oct 24, 2026 — Diego; design-system CONSULT the same day): a photo or SVG covers the whole canvas,
              the same controls as the Element's Style = Photo. A saved Component's Paper photo shows in Symbol cells only with the switch. -->
