@@ -70,7 +70,8 @@ const JOBS = {
   'brush':              node('test-fvs-brush.mjs'),       // Symbol Brush: take a rail tile, paint, turn / flip on a click again, Esc (Oct 28, 2026)
   'symmetry':           node('test-fvs-symmetry.mjs'),   // Zones › Symmetry: 12 wallpaper groups + rosettes, invariance (Oct 27, 2026)
   'continuity':         node('test-fvs-continuity.mjs'),   // Zones › Continuity: edge matching along a walk (Oct 27, 2026)
-  'drive':              node('test-fvs-drive.mjs'),   // Zones › Field and Rhythm: signals, walks (Oct 27, 2026)
+  'drive':              node('test-fvs-drive.mjs'),
+  'tape':               node('test-fvs-tape.mjs'),   // Pattern · masking tape: the tape keys, the Pattern of before unchanged, Rays, Contour (Dec 5, 2026)   // Zones › Field and Rhythm: signals, walks (Oct 27, 2026)
   'generated':          node('test-fvs-generated.mjs'),   // Suggest › Use generated components: in memory, badge, confirm + save (Oct 27, 2026)
   'paper-tile':         node('test-fvs-paper-tile.mjs'),   // Paper › Element as one <pattern>: same tiles, few nodes (Oct 26, 2026)
   'palette-shading':    node('test-fvs-palette-shading.mjs'),   // a TuneSutra palette taken whole: shading drawn, edited, saved as new (Nov 20, 2026)

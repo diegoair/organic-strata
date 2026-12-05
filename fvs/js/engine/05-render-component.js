@@ -16,6 +16,7 @@ import {
   paintPhotoCanvas, photoFrameAttr, photoFrameMatrix, photoImageTag, photoOf, photoPlan,
   stretchOpts, tileAt, withAppearance
 } from './04-appearance.js';
+import { tapeActive, tapeArcs, tapeLines, tapeRays } from './03-tape.js';
 import { hooks, provide } from '../hooks.js';
 // Names earlier files reach at run time (hooks.*) — live getters.
 provide({
@@ -254,12 +255,29 @@ export const _stackFlatCache = new Map();
 // patterns of stacked layers line up; `ext` = the circle {cx,cy,r} to cover.
 // Returns {d, mode: 'stroke'|'fill', w}.
 export const _patCache = new Map();
-export function patternGeometry(pat, ext) {
+// `shape` ({d, t}: the shape's path and its transform into the box) is only read by Contour.
+export function patternGeometry(pat, ext, shape) {
   const p = patternOf(pat), s = Math.max(1, +p.patSpacing), w = Math.max(0.1, +p.patWeight);
   const r = ext.r + s, cx = ext.cx, cy = ext.cy, f = v => v.toFixed(2);
-  const key = [p.patType, s, w, p.patAngle, f(cx), f(cy), f(r)].join('|');
+  const tape = tapeActive(p) || p.patType === 'contour';
+  const key = [p.patType, s, w, p.patAngle, f(cx), f(cy), f(r)].join('|')
+    + (tape ? '|' + [p.patAmp, p.patPeriod, p.patPhase, p.patIrreg, p.patOx, p.patOy, p.patSeed, p.patType === 'contour' && shape ? shape.d.length + ':' + shape.d.slice(0, 40) + (shape.t || '') : ''].join('|') : '');
   if (_patCache.has(key)) return _patCache.get(key);
   let d = '', mode = 'stroke';
+  if (tape) {   // the masking tape (engine/03-tape.js); with no tape key set, the code below is the Pattern of before
+    if (p.patType === 'contour') d = contourGeometry(s, ext, shape);
+    else if (p.patType === 'rays') d = tapeRays(p, ext, s);
+    else if (p.patType === 'concentric') d = tapeArcs(p, ext, s);
+    else if (p.patType === 'crosshatch') d = tapeLines(p, ext, s, +p.patAngle) + tapeLines(p, ext, s, +p.patAngle + 90);
+    else if (p.patType === 'dots') { /* dots have no tape: fall through to the plain dots below */ }
+    else d = tapeLines(p, ext, s, +p.patAngle);
+    if (d || p.patType !== 'dots') {
+      const out = { d, mode, w };
+      if (_patCache.size > 200) _patCache.clear();
+      _patCache.set(key, out);
+      return out;
+    }
+  }
   const lines = deg => {
     const a = deg * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;
     const dx = cx - 50, dy = cy - 50, cn = dx * nx + dy * ny, cu = dx * ux + dy * uy;
@@ -294,6 +312,43 @@ export function paintPatternCanvas(ctx, pg, color) {
   const path = new Path2D(pg.d);
   if (pg.mode === 'fill') { ctx.fillStyle = color; ctx.fill(path); }
   else { ctx.strokeStyle = color; ctx.lineWidth = pg.w; ctx.lineCap = 'butt'; ctx.stroke(path); }
+}
+// Contour (masking tape, Dec 5, 2026): the shape inset again and again, every Spacing — scaled copies of the shape about
+// its own centre, built in the box (paper.js), so the line width stays the same on every ring. Without a shape (the
+// Paper, a Pattern layer with no outline) the rings follow the box the pattern covers.
+const _tfRe = /(matrix|translate|rotate|scale)\(([^)]*)\)/g;
+export function matrixOfTransform(t) {   // our own transform strings → one DOMMatrix
+  let m = new DOMMatrix();
+  for (const [, op, args] of (t || '').matchAll(_tfRe)) {
+    const v = args.split(/[\s,]+/).filter(Boolean).map(Number);
+    if (op === 'translate') m = m.translate(v[0] || 0, v[1] || 0);
+    else if (op === 'scale') m = m.scale(v[0], v.length > 1 ? v[1] : v[0]);
+    else if (op === 'rotate') m = v.length > 2 ? m.translate(v[1], v[2]).rotate(v[0]).translate(-v[1], -v[2]) : m.rotate(v[0]);
+    else m = m.multiply(new DOMMatrix(v));
+  }
+  return m;
+}
+export function contourGeometry(s, ext, shape) {
+  const f = v => v.toFixed(2);
+  if (!shape || !shape.d) {   // square rings around the covered circle's centre
+    let d = '';
+    for (let k = 0; (k + 0.5) * s < ext.r; k++) { const h = ext.r - (k + 0.5) * s; d += `M${f(ext.cx - h)} ${f(ext.cy - h)}H${f(ext.cx + h)}V${f(ext.cy + h)}H${f(ext.cx - h)}Z`; }
+    return d;
+  }
+  const P = splitPaperScope();
+  let base = null;
+  try { base = P.PathItem.create(shape.d); } catch (e) { return ''; }
+  base.remove();
+  const m = matrixOfTransform(shape.t);
+  base.transform(new P.Matrix(m.a, m.b, m.c, m.d, m.e, m.f));
+  const b = base.bounds, half = Math.min(b.width, b.height) / 2, c = b.center;
+  let d = '';
+  for (let k = 0; (k + 0.5) * s < half; k++) {
+    const ring = base.clone({ insert: false });
+    ring.scale(1 - (k + 0.5) * s / half, c);
+    d += ring.pathData;
+  }
+  return d;
 }
 // The circle a placed shape can reach: its 0..100 box, moved/scaled/stretched, any rotation.
 export const placedExt = (mx, my, scale, w, l) => ({ cx: 50 + (mx || 0), cy: 50 + (my || 0), r: 50 * Math.SQRT2 * (scale == null ? 1 : scale) * Math.max(w || 1, l || 1) });
@@ -345,7 +400,7 @@ export function paintStackCanvas(ctx, geo, color) {
     if (role === 'fill' && lk.fillMode === 'pattern') {
       tc.clip(path, g.fillRule || 'nonzero');
       tc.setTransform(box);
-      paintPatternCanvas(tc, patternGeometry(lk, placedExt(pl.mx, pl.my, pl.scale, lk.w, lk.l)), layerInkColor(l, color));
+      paintPatternCanvas(tc, patternGeometry(lk, placedExt(pl.mx, pl.my, pl.scale, lk.w, lk.l), { d: g.d, t: layerTransformAttr(l, g) }), layerInkColor(l, color));
     } else if (role === 'fill' && lk.fillMode === 'photo' && lk.photoId) {   // nothing while the photo loads
       const plan = photoPlan(lk);
       if (plan) { tc.clip(path, g.fillRule || 'nonzero'); tc.setTransform(box.multiply(photoFrameMatrix(pl.mx, pl.my, pl.rotate, pl.scale, lk.w, lk.l))); paintPhotoCanvas(tc, plan); }
@@ -556,7 +611,7 @@ export function stackPathMarkup(geo, color, forceFill) {
     } else {
       const lk = layerLook(l, a), fm = forceFill ? 'fill' : lk.fillMode, ink = forceFill ? color : layerInkColor(l, color);
       if (fm === 'pattern') {
-        const pl = layerPlace(l), pg = patternGeometry(lk, placedExt(pl.mx, pl.my, pl.scale, lk.w, lk.l));
+        const pl = layerPlace(l), pg = patternGeometry(lk, placedExt(pl.mx, pl.my, pl.scale, lk.w, lk.l), { d: g.d, t });
         out += `<clipPath id="${id}p"><path d="${g.d}" transform="${t}"${g.fillRule ? ` clip-rule="${g.fillRule}"` : ''}/></clipPath><g clip-path="url(#${id}p)"${live.tagParts && l.part ? ` data-part="${l.id}"` : ''}><path d="${pg.d}" ${patternAttrs(pg, ink)}/></g>`;
         return;
       }
@@ -596,7 +651,9 @@ export function paintGeoCanvas(ctx, geo, path, color) {
     let box = ctx.getTransform().multiply(new DOMMatrix().translate(geo.normTx * geo.normScale, geo.normTy * geo.normScale).scale(geo.normScale).inverse());
     if (!appearanceIsIdentity(a)) box = box.multiply(appearanceMatrix(a).inverse());
     ctx.setTransform(box);
-    paintPatternCanvas(ctx, patternGeometry(a, placedExt(a.mx, a.my, a.scale, a.w, a.l)), color);
+    const normT = `translate(${(geo.normTx * geo.normScale).toFixed(4)},${(geo.normTy * geo.normScale).toFixed(4)}) scale(${geo.normScale.toFixed(4)})`;
+    const shapeT = appearanceIsIdentity(a) ? normT : `${Organica.shapeAppearance.stretchTransformAttr(a.w, a.l, 50, stretchOpts(a))} ${normT}`;
+    paintPatternCanvas(ctx, patternGeometry(a, placedExt(a.mx, a.my, a.scale, a.w, a.l), { d: geo.d, t: shapeT }), color);
     ctx.restore();
     return;
   }
@@ -636,7 +693,7 @@ export function elementPathMarkup(geo, color, forceFill) {
     // clip = the shape through stretch + norm; the pattern itself sits in the plain box
     const normT = `translate(${(geo.normTx * geo.normScale).toFixed(4)},${(geo.normTy * geo.normScale).toFixed(4)}) scale(${geo.normScale.toFixed(4)})`;
     const t = appearanceIsIdentity(a) ? normT : `${Organica.shapeAppearance.stretchTransformAttr(a.w, a.l, 50, stretchOpts(a))} ${normT}`;
-    const id = 'pat' + nextDrawId(), pg = patternGeometry(a, placedExt(a.mx, a.my, a.scale, a.w, a.l));
+    const id = 'pat' + nextDrawId(), pg = patternGeometry(a, placedExt(a.mx, a.my, a.scale, a.w, a.l), { d: geo.d, t });
     return `<clipPath id="${id}"><path d="${geo.d}" transform="${t}"${geo.fillRule ? ` clip-rule="${geo.fillRule}"` : ''}/></clipPath><g clip-path="url(#${id})"><path d="${pg.d}" ${patternAttrs(pg, color)}/></g>`;
   }
   if (a.fillMode === 'photo' && a.photoId && !forceFill) {   // the photo through the shape (its own frame, never stretched); nothing while it loads

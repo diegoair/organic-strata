@@ -14,6 +14,7 @@ import {
 import {
   mod360
 } from './03-rules.js';
+import { TAPE_DEFAULTS } from './03-tape.js';
 import { hooks, provide } from '../hooks.js';
 // Names earlier files reach at run time (hooks.*) — live getters.
 provide({
@@ -281,7 +282,8 @@ export function appearanceMatrix(a) {
 export const DEFAULT_APPEARANCE = { fillMode: 'fill', strokeW: 4, rounded: true, w: 1, l: 1, scale: 1, mx: 0, my: 0, rotate: 0 };
 // Pattern fill (Style = Pattern, or a Pattern layer): its own keys, so entries
 // saved before it existed read the defaults.
-export const PATTERN_DEFAULTS = { patType: 'lines', patSpacing: 8, patWeight: 2, patAngle: 45 };
+// + the masking-tape keys (Dec 5, 2026 — engine/03-tape.js): all at their defaults = the Pattern of before.
+export const PATTERN_DEFAULTS = { patType: 'lines', patSpacing: 8, patWeight: 2, patAngle: 45, ...TAPE_DEFAULTS };
 export const PATTERN_KEYS = Object.keys(PATTERN_DEFAULTS);
 export const patternOf = lk => { const o = {}; PATTERN_KEYS.forEach(k => { o[k] = lk && lk[k] != null ? lk[k] : PATTERN_DEFAULTS[k]; }); return o; };
 // ── Photo (Style = Photo, Oct 23, 2026 — Tropism T2, docs/FVS-TROPISM.md) ──
