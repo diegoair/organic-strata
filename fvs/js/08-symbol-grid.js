@@ -460,6 +460,8 @@ export const guardOff = b => b.addEventListener('click', e => { if (b.getAttribu
 export function syncFitAnchorUI() {
   { const b = ctrl('btn-symbol-add-photo'), off = !state.symbolGrid;   // Add photo or SVG… (§3 step 3): needs a sheet to go on
     setOff(b, off, true); b.setAttribute('aria-label', 'Add photo or SVG…' + (off ? ' — no grid yet' : '')); }
+  { const b = ctrl('btn-symbol-add-tape'), off = !state.symbolGrid;   // Add tape (masking tape, Phase 3): needs a sheet too
+    setOff(b, off, true); b.setAttribute('aria-label', 'Add tape' + (off ? ' — no grid yet' : '')); }
   { const b = ctrl('btn-symbol-save'), off = !state.symbolGrid;   // Save to library (Dec 3, 2026 — 18-step-boards.js): needs a grid
     setOff(b, off, true); b.setAttribute('aria-label', 'Save to library' + (off ? ' — no grid yet' : '')); }
   const n = state.symbolSelection.size, who = `${n} selected cell${n === 1 ? '' : 's'}`;

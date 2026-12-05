@@ -12,7 +12,7 @@ import {
   live, pv, state
 } from './engine/00-core.js';
 import {
-  ELEMENT_LIB, applyCellOrder, cellOrderState, planCellOrder, savedElementThumb
+  ELEMENT_LIB, PATTERN_DEFAULTS, applyCellOrder, cellOrderState, planCellOrder, savedElementThumb
 } from './engine/04-appearance.js';
 import {
   savedElementEntrySVG
@@ -30,7 +30,7 @@ import {
   SYMBOL_ARRANGE, componentThumbSVG, symbolCellContext
 } from './engine/10-suggest.js';
 import {
-  ASSET_LIBRARY, SYMBOL_LIBRARY, SYMBOL_RULES, addPhotoLayer, assetPastePlan, attachFree, buildAssetEntry, contentKey, detachCells, freeBounds, symbolLetterKeys, symbolPastePlan
+  ASSET_LIBRARY, SYMBOL_LIBRARY, SYMBOL_RULES, addPhotoLayer, addTapeLayer, assetPastePlan, attachFree, buildAssetEntry, contentKey, detachCells, freeBounds, symbolLetterKeys, symbolPastePlan
 } from './engine/11-symbol-ui.js';
 import {
   SEL_ARRANGE, SEL_SEQS, SEL_WALKS, ZONE_FOLLOW, applyZones, arrangeLetters, contentOfCell, contentPatch, whenFromCells, zoneCells, zoneContexts,
@@ -45,7 +45,7 @@ import {
 import {
   applyToSelection, elementPoses, elementPosePatch, openCellContentOverlay, renderCellPropertiesPanel, renderSymbol, renderSymbolCanvasOnly, syncSymbolRuleUI
 } from './11-symbol-ui.js';
-import { usePhotoFile } from './04-appearance.js';
+import { showTapeControls, syncPatternRows, usePhotoFile } from './04-appearance.js';
 import { hooks, provide } from './hooks.js';
 // Names earlier files reach at run time (hooks.*) — live getters.
 provide({
@@ -594,6 +594,7 @@ const GRID_HINT = {
   locked: 'Locked cells stay on the grid.',
   noRoom: 'No empty cell to go back to: clear a cell first.',
   photo: 'A photo or an SVG stays a free layer: it has no cell to go back to.',
+  tape: 'Tape stays a free layer: it has no cell to go back to.',
 };
 const FREE_HIDES = ['row-cellprop-rotation', 'row-cellprop-fit', 'row-cellprop-scale', 'row-cellprop-fixedsize', 'row-cellprop-overflow', 'row-cellprop-span', 'note-cellprop-span-cut', 'note-cellprop-turn', 'cellprop-pad', 'row-cellprop-move-x', 'row-cellprop-move-y', 'note-cellprop-repeat', 'row-cellprop-coveraxis'];
 const selCells = () => [...state.symbolSelection].map(i => [i, state.symbolCells[i]]).filter(([, c]) => c);
@@ -602,13 +603,13 @@ function syncSelFree() {
   const detachable = grid.filter(([, c]) => c.source !== 'empty' && !c.locked);
   const emptyCells = gridPart(state.symbolCells).some(c => c && c.source === 'empty');
   const dHint = detachable.length || !grid.length ? '' : grid.length && grid.every(([, c]) => c.source === 'empty') ? GRID_HINT.empty : grid.length ? GRID_HINT.locked : '';
-  const back = free.filter(([, c]) => c.source !== 'photo');   // a photo stays a free layer
-  const aHint = free.length && !back.length ? GRID_HINT.photo : back.length && !emptyCells ? GRID_HINT.noRoom : '';
+  const back = free.filter(([, c]) => c.source !== 'photo' && c.source !== 'tape');   // a photo and a tape stay free layers
+  const aHint = free.length && !back.length ? (free.every(([, c]) => c.source === 'tape') ? GRID_HINT.tape : GRID_HINT.photo) : back.length && !emptyCells ? GRID_HINT.noRoom : '';
   ctrl('btn-sel-detach').disabled = !detachable.length;
   ctrl('btn-sel-attach').disabled = !back.length || !emptyCells;
   ctrl('btn-sel-detach').hidden = !grid.length;   // nothing of that kind selected: hidden; there but unable (locked, empty): off with the hint
   ctrl('btn-sel-attach').hidden = !free.length;
-  const hint = aHint === GRID_HINT.photo ? aHint : !detachable.length && dHint ? dHint : !free.length ? '' : aHint;   // a photo: why it cannot go back says more
+  const hint = aHint === GRID_HINT.photo || aHint === GRID_HINT.tape ? aHint : !detachable.length && dHint ? dHint : !free.length ? '' : aHint;   // a photo: why it cannot go back says more
   ctrl('sel-grid-hint').textContent = hint; ctrl('sel-grid-hint').hidden = !hint;
   const only = free.length > 0 && !grid.length;
   ctrl('sel-free-place').hidden = !only;
@@ -626,6 +627,20 @@ function syncSelFree() {
     const locked = free.every(([, c]) => c.locked);   // a locked layer is not edited: the controls say so by being off
     ctrl('sel-free-photo').querySelectorAll('button, select, input').forEach(el => { el.disabled = locked; });
     ['row-cellprop-color', 'row-cellprop-color-override', 'cellprop-color-hint', 'row-cellprop-seedparams'].forEach(id => { const el = ctrl(id); if (el) el.hidden = true; });   // its colours are the file's, or the Palette's through Look
+  }
+  const tapes = only && free.every(([, c]) => c.source === 'tape');
+  ctrl('sel-free-tape').hidden = !tapes;
+  if (tapes) {
+    const t = { ...PATTERN_DEFAULTS, ...(free[0][1].tape || {}) };
+    ctrl('sel-sel-tape-pattern').value = t.patType;
+    [['patspacing', 'patSpacing'], ['patweight', 'patWeight'], ['patangle', 'patAngle']].forEach(([id, k]) => { ctrl('rg-sel-tape-' + id).value = t[k]; ctrl('v-sel-tape-' + id).textContent = t[k]; });
+    showTapeControls('sel-tape', t);
+    ctrl('chk-sel-tape-patcut').checked = !!t.patCut;
+    syncPatternRows('sel-tape', t.patType);
+    ctrl('sel-tape-patangle-row').hidden = t.patType === 'concentric' || t.patType === 'contour';   // as the Element's block
+    const locked = free.every(([, c]) => c.locked);
+    ctrl('sel-free-tape').querySelectorAll('select, input').forEach(el => { el.disabled = locked; });
+    ['row-cellprop-color', 'row-cellprop-color-override', 'cellprop-color-hint', 'row-cellprop-seedparams'].forEach(id => { const el = ctrl(id); if (el) el.hidden = true; });   // a tape has no ink: it cuts
   }
   if (only) {
     FREE_HIDES.forEach(id => { const el = ctrl(id); if (el) el.hidden = true; });
@@ -672,6 +687,24 @@ const photoSet = patch => { photoLayers().forEach(([, c]) => { if (!c.locked) Ob
 ctrl('seg-sel-photolook').addEventListener('click', e => { const b = e.target.closest('[data-look]'); if (b) photoSet({ photoLook: b.dataset.look }); });
 ctrl('sel-sel-photoalg').addEventListener('change', e => photoSet({ photoAlg: e.target.value }));
 [['rg-sel-photodot', 'photoDot'], ['rg-sel-photocontrast', 'photoContrast']].forEach(([id, k]) => ctrl(id).addEventListener('input', e => { ctrl('v' + id.slice(2)).textContent = e.target.value; photoSet({ [k]: +e.target.value }); }));
+// Add tape (masking tape, Phase 3 — Dec 5, 2026) and its Tape group: the Element's Pattern rows, written on the selected
+// Tape layers (the first one read, as the photo group does).
+const tapeLayers = () => selCells().filter(([, c]) => c.free && c.source === 'tape');
+const tapeSet = patch => { tapeLayers().forEach(([, c]) => { if (!c.locked) c.tape = { ...(c.tape || {}), ...patch }; }); renderSymbolCanvasOnly(); syncSelFree(); };
+ctrl('btn-symbol-add-tape').addEventListener('click', e => {
+  if (!state.symbolGrid) { e.preventDefault(); return; }
+  const i = addTapeLayer();
+  if (i < 0) return;
+  state.symbolSelection = new Set([i]); state.selOpen = true; selectionTouched(i);
+  Organica.notice('Added on top of the Symbol.', { kind: 'info' });
+  renderSymbol(); renderCellPropertiesPanel(); renderSelectionPanel();
+});
+ctrl('sel-sel-tape-pattern').addEventListener('change', e => tapeSet({ patType: e.target.value }));
+ctrl('chk-sel-tape-patcut').addEventListener('change', e => tapeSet({ patCut: e.target.checked }));
+[['patspacing', 'patSpacing'], ['patweight', 'patWeight'], ['patangle', 'patAngle'], ['patamp', 'patAmp'], ['patperiod', 'patPeriod'], ['patphase', 'patPhase'],
+  ['patirreg', 'patIrreg'], ['patseed', 'patSeed'], ['patcx', 'patOx'], ['patcy', 'patOy']].forEach(([id, k]) => ctrl('rg-sel-tape-' + id).addEventListener('input', e => {
+  ctrl('v-sel-tape-' + id).textContent = e.target.value; tapeSet({ [k]: +e.target.value });
+}));
 ctrl('btn-sel-detach').addEventListener('click', () => {
   const made = detachCells([...state.symbolSelection]);
   if (!made.length) return;

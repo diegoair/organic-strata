@@ -345,6 +345,24 @@ cambiare palette o metterlo sopra la griglia"*). A full-sheet SVG background is 
 - **Q5 — Words**: Detach · Back to the grid · Add photo or SVG… · Free layer (the glossary term) — for the DS agent and you.
 - **Q6 — Order**: Element / Component first, Photo / SVG third (as above), or the SVG first?
 
+### A Tape layer (masking tape, Phase 3 — Dec 5, 2026)
+
+A free layer of its own kind, beside the photo: `source: 'tape'`, `free: {x, y, w, h}` (the whole sheet when added),
+`z` on top, and `tape` = the Pattern keys with the masking-tape keys (`patType · patSpacing · patWeight · patAngle ·
+patAmp · patPeriod · patPhase · patIrreg · patSeed · patOx · patOy · patCut`, engine/03-tape.js). It draws no ink: it cuts
+its lines out of everything drawn before it (lower `z` — the cells, the free layers, their Papers and casts) down to the
+Symbol's Paper, so a Paper › Gradient shows through. **Cut out** turns it round: the box is the hole and the lines keep
+what is under them. Brought in front of it, a cell or a layer is drawn whole.
+- **Engine**: `buildSymbolItems` → `{type: 'tape', …}`; `symbolSVGFromItems` wraps what is drawn so far in one
+  `<g mask>` (`tapeMaskSVG`), a later cell's Paper goes on top of it; layer-by-layer passes across the Symbol are off
+  while a Tape layer is there (cell by cell, so the tape knows what is below it). `tapeFrame`: 100 = the box's shorter
+  side, one scale, so the strips never stretch on a wide box. No canvas twin: `drawSymbolCanvas` skips it and the PNG (and
+  the Print PNG) is drawn from the SVG when `symbolHasTape()`, as Interlace's.
+- **UI**: floatbar **Add tape** (icon `role-pattern`, after Add photo or SVG…) → *Added on top of the Symbol.*; the
+  Selection's **Tape** group (`#sel-free-tape`, prefix `sel-tape`, the Element's Pattern rows and words + Cut out); it
+  stays a free layer (*Tape stays a free layer: it has no cell to go back to.*).
+- **Test**: `scripts/test-fvs-tape.mjs` (the Symbol checks at its end).
+
 ## 4. Colours in context — the Palette of what a cell holds (O-117)
 
 *Built Dec 2, 2026 — `docs/FVS.md` §6e "Colours in context".*

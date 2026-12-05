@@ -466,7 +466,7 @@ export function attachFree(idxs) {
   const empty = new Set(state.symbolCells.slice(0, n).map((c, i) => (c && c.source === 'empty' ? i : -1)).filter(i => i >= 0));
   const placed = [], gone = [];
   let left = 0;
-  [...idxs].filter(i => state.symbolCells[i] && state.symbolCells[i].free && state.symbolCells[i].source !== 'photo').sort((a, b) => a - b).forEach(i => {   // a photo stays a free layer
+  [...idxs].filter(i => state.symbolCells[i] && state.symbolCells[i].free && state.symbolCells[i].source !== 'photo' && state.symbolCells[i].source !== 'tape').sort((a, b) => a - b).forEach(i => {   // a photo stays a free layer
     const cell = state.symbolCells[i], f = cell.free, x = f.x * F.w, y = f.y * F.h;
     let t = empty.has(f.from) ? f.from : -1, best = Infinity;
     if (t < 0) empty.forEach(k => { const c = centres[k], d = Math.hypot(F.bx + c.cx - x, F.by + c.cy - y); if (d < best) { best = d; t = k; } });
@@ -488,6 +488,15 @@ export function addPhotoLayer(photoId, aspect) {
   const w = a >= 1 ? L : L * a, h = a >= 1 ? L / a : L;
   const z = Math.max(0, ...state.symbolCells.map(c => (c && c.z) || 0)) + 1;
   return state.symbolCells.push({ ...emptySymbolCell(), source: 'photo', photoId, photoLook: 'normal', photoAlg: 'fs', photoDot: 1, photoContrast: 0, z, free: { x: 0.5, y: 0.5, w: w / F.w, h: h / F.h } }) - 1;
+}
+// Add tape (masking tape, Phase 3 — Dec 5, 2026): a Tape layer on top, over the whole sheet; it cuts its lines out of
+// everything below it, down to the Paper. The look is the masking tape's Mural: a wave of wide strips. → its index.
+export const TAPE_LAYER_DEFAULTS = { patType: 'lines', patSpacing: 12, patWeight: 6, patAngle: 30, patAmp: 4, patPeriod: 60 };
+export function addTapeLayer() {
+  const grid = getSymbolGrid();
+  if (!grid) return -1;
+  const z = Math.max(0, ...state.symbolCells.map(c => (c && c.z) || 0)) + 1;
+  return state.symbolCells.push({ ...emptySymbolCell(), source: 'tape', tape: { ...TAPE_LAYER_DEFAULTS }, z, free: { x: 0.5, y: 0.5, w: 1, h: 1 } }) - 1;
 }
 // A free layer emptied (Delete) has nothing left to hold: it goes. The selection keeps what is still there.
 export function pruneEmptyFree() {

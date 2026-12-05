@@ -30,7 +30,7 @@ import {
   STORY_SAFE, cellClips, getSymbolGrid, isStoryCanvas, polyOrient, snapPose, symbolCanvasOf, symbolFrame, symbolHasContent, withPlacementDefaults
 } from './engine/08-symbol-grid.js';
 import {
-  buildSymbolSVG, cellOverflowInfo, cellSpanMode, currentSpanLayout, drawSymbolCanvas, symbolLattice
+  buildSymbolSVG, cellOverflowInfo, cellSpanMode, currentSpanLayout, drawSymbolCanvas, symbolHasTape, symbolLattice
 } from './engine/09-symbol-render.js';
 import {
   RULE_CONTROL_IDS, SYMBOL_LIBRARY, SYMBOL_RULES, TRACK_MIN_FRAC, buildCoverCropPreviewSVG,
@@ -738,6 +738,8 @@ export function syncCellProps(pre, t) {
     label = 'Empty';
   } else if (first.source === 'photo') {
     label = 'Photo or SVG';
+  } else if (first.source === 'tape') {
+    label = 'Tape';
   } else if (first.seedType && SEED_TYPES[first.seedType]) {
     label = SEED_TYPES[first.seedType].label;
   }
@@ -1144,7 +1146,7 @@ export function exportSymbol(format) {
   }
   const scale = parseInt(pv('sel-export-scale'), 10);
   const woven = buildSymbolSVG();
-  if (svgWeaves(woven)) { downloadSVGAsPNG(woven, Math.round(F.w * scale), Math.round(F.h * scale), Organica.stamp('fvs-symbol', 'png')); return; }   // Interlace: from the SVG
+  if (svgWeaves(woven) || symbolHasTape()) { downloadSVGAsPNG(woven, Math.round(F.w * scale), Math.round(F.h * scale), Organica.stamp('fvs-symbol', 'png')); return; }   // Interlace: from the SVG
   const off = document.createElement('canvas');
   off.width = Math.round(F.w * scale); off.height = Math.round(F.h * scale);
   const ctx = off.getContext('2d');
@@ -1165,11 +1167,21 @@ export function exportSymbolPrint(format, F, cv) {
   off.width = d.trimWpx + 2 * d.bleedPx; off.height = d.trimHpx + 2 * d.bleedPx;
   const ctx = off.getContext('2d');
   fillPaper(ctx, state.paperColor, 0, 0, off.width, off.height);
+  if (symbolHasTape()) {   // a Tape layer has no canvas twin: the sheet drawn from its SVG (as Interlace's PNG)
+    const url = URL.createObjectURL(new Blob([exportablePhotoSVG(buildSymbolSVG())], { type: 'image/svg+xml' })), img = new Image();
+    img.onload = () => { ctx.drawImage(img, d.bleedPx, d.bleedPx, d.trimWpx, d.trimHpx); URL.revokeObjectURL(url); finishSymbolPrintPNG(off, ctx, d); };
+    img.onerror = () => { URL.revokeObjectURL(url); Organica.notice('The PNG could not be made.', { kind: 'error' }); };
+    img.src = url;
+    return;
+  }
   ctx.save();
   ctx.translate(d.bleedPx, d.bleedPx);
   ctx.scale(d.trimWpx / F.w, d.trimHpx / F.h);
   drawSymbolCanvas(ctx);
   ctx.restore();
+  finishSymbolPrintPNG(off, ctx, d);
+}
+function finishSymbolPrintPNG(off, ctx, d) {
   if (d.bleedPx > 0) {
     ctx.save(); ctx.translate(d.bleedPx, d.bleedPx);
     Organica.printSize.drawCropMarksCanvas(ctx, d.trimWpx, d.trimHpx, {}, '#000');

@@ -16,10 +16,10 @@ import {
 } from './03-rules.js';
 import {
   DEFAULT_APPEARANCE, buildComponentItems, drawOrder, weaveCovers, paintPaperPatternCanvas, paperPatternSVG, resolveItemGeo,
-  getElementAppearance, paintPhotoCanvas, photoImageTag, photoPlan, withAppearance
+  getElementAppearance, paintPhotoCanvas, patternOf, photoImageTag, photoPlan, withAppearance
 } from './04-appearance.js';
 import {
-  applyElementStretchCanvas, clipToCellShapes, elementPathMarkup, latticeShapePath, nextDrawId,
+  applyElementStretchCanvas, clipToCellShapes, elementPathMarkup, latticeShapePath, nextDrawId, patternAttrs, patternGeometry,
   paintGeoCanvas, withEntryInks, cellClipShape, clipCellCanvas, layerPasses, registerEntryShades, shadesFollow, castKindsAll
 } from './05-render-component.js';
 import {
@@ -436,6 +436,11 @@ export function buildSymbolItems() {
       return { type: 'photo', index: i, free: fb, cx: fb.cx, cy: fb.cy, rotation: cell.rotation || 0, w: fb.w, h: fb.h,
         scaleX: cell.flipH ? -1 : 1, scaleY: cell.flipV ? -1 : 1, photo: cell, dotK: Math.min(F.w, F.h) / Math.max(1e-6, Math.min(fb.w, fb.h)) };
     }
+    if (cell.source === 'tape') {   // a Tape layer (masking tape, Phase 3): a free layer only; it cuts what is below it
+      if (!fb) return null;
+      return { type: 'tape', index: i, free: fb, cx: fb.cx, cy: fb.cy, rotation: cell.rotation || 0, w: fb.w, h: fb.h,
+        scaleX: cell.flipH ? -1 : 1, scaleY: cell.flipV ? -1 : 1, tape: patternOf(cell.tape) };
+    }
     if (cell.source === 'empty') return null;   // a deliberate hole — nothing is drawn, the cell stays selectable
     if (cell.source === 'component') {
       const entry = library[cell.componentName];
@@ -513,7 +518,26 @@ function freePhotoPlan(it) {
     photoDot: (c.photoDot || 1) * it.dotK, photoSize: 100, photoMx: 0, photoMy: 0 }, it.w / Math.max(1e-6, it.h));
 }
 const freePhotoTf = it => `translate(${it.cx.toFixed(2)},${it.cy.toFixed(2)}) rotate(${it.rotation}) scale(${it.scaleX},${it.scaleY}) translate(${(-it.w / 2).toFixed(2)},${(-it.h / 2).toFixed(2)})`;
+// A Tape layer (masking tape, Phase 3 — Dec 5, 2026): its Pattern laid in the layer's box and cut out of everything
+// drawn before it (lower z), down to the Symbol's Paper — a gradient Paper shows through the lines. Cut out: the box is
+// the hole and the lines keep what is below. Its frame keeps 100 = the box's shorter side (one scale, so the tape's
+// width never stretches); the box spans 50 ± W/2, 50 ± H/2 in it.
+export function tapeFrame(it) {
+  const k = Math.max(1e-6, Math.min(it.w, it.h)) / 100, W = it.w / k, H = it.h / k;
+  const tf = `translate(${it.cx.toFixed(2)},${it.cy.toFixed(2)}) rotate(${it.rotation}) scale(${(it.scaleX * k).toFixed(5)},${(it.scaleY * k).toFixed(5)}) translate(-50,-50)`;
+  const x = 50 - W / 2, y = 50 - H / 2;
+  return { tf, W, H, x, y, ext: { cx: 50, cy: 50, r: Math.hypot(W, H) / 2 },
+    shape: { d: `M${x.toFixed(2)} ${y.toFixed(2)}H${(x + W).toFixed(2)}V${(y + H).toFixed(2)}H${x.toFixed(2)}Z`, t: '' } };
+}
+export function tapeMaskSVG(it, id, F) {
+  const T = tapeFrame(it), pg = patternGeometry(it.tape, T.ext, T.shape);
+  const all = `x="${(-F.w).toFixed(2)}" y="${(-F.h).toFixed(2)}" width="${(3 * F.w).toFixed(2)}" height="${(3 * F.h).toFixed(2)}"`;
+  const box = `<path d="${T.shape.d}"`, lines = pg.d ? `<g clip-path="url(#${id}c)"><path d="${pg.d}" ${patternAttrs(pg, it.tape.patCut ? 'white' : 'black')}/></g>` : '';
+  return `<mask id="${id}" maskUnits="userSpaceOnUse" ${all}><rect ${all} fill="white"/><g transform="${T.tf}"><clipPath id="${id}c">${box}/></clipPath>`
+    + (it.tape.patCut ? `${box} fill="black"/>` : '') + lines + `</g></mask>`;
+}
 // A free layer's box on the sheet (§3), in the drawing's units: centre, size, turn (the cell's own Rotation).
+export const symbolHasTape = () => state.symbolCells.some(c => c && c.free && c.source === 'tape');
 export function freeBox(cell, F) { const f = cell.free; return { cx: f.x * F.w, cy: f.y * F.h, w: f.w * F.w, h: f.h * F.h, rotation: cell.rotation || 0 }; }
 // …and the content's frame (fw × fh) stretched onto it; flips and the turn are the cell's, as in a grid cell.
 function freePlace(fb, fw, fh) { return { offsetX: 0, offsetY: 0, scaleX: fb.w / Math.max(1e-6, fw), scaleY: fb.h / Math.max(1e-6, fh) }; }
@@ -588,6 +612,8 @@ export function buildSymbolSVG() {
 }
 export function symbolSVGFromItems(items) {
   const drawId = nextDrawId(), ownOrder = items.some(it => it && it.z);   // Front / back: cell by cell
+  const hasTape = items.some(it => it && it.type === 'tape');   // a Tape layer: everything cell by cell, so it knows what is below it
+  let afterTape = false;
   const grid = getSymbolGrid();
   if (!grid) return '';
   const F = symbolFrame(grid);
@@ -633,19 +659,36 @@ export function symbolSVGFromItems(items) {
   };
   const nestedTf = it => `translate(${it.cx.toFixed(2)},${it.cy.toFixed(2)}) rotate(${it.rotation}) scale(${it.scaleX.toFixed(4)},${it.scaleY.toFixed(4)}) translate(${(-it.nestedW / 2).toFixed(2)},${(-it.nestedH / 2).toFixed(2)})`;
   let casts = '';
+  const castList = items.map(() => '');   // the casts on the Paper, item by item (a Tape cuts only the ones below it)
+  let castsAll = '';   // …and in the order of before (kind by kind), for a Symbol with no Tape
   try {
   if (kinds) {
-    for (const k of kinds.filter(q => q.fall === 'paper')) for (const it of items) {
-      if (it.type === 'seed') casts += castSeed(it, k);
+    for (const k of kinds.filter(q => q.fall === 'paper')) items.forEach((it, p) => {
+      const before = castList[p];
+      if (it.type === 'seed') castList[p] += castSeed(it, k);
       else if (it.type === 'component') {
         const geo = SEED_TYPES[it.nestedSeed.type].geometry(it.nestedSeed), nb = nestedBleed(it, bleedOf(it));
         const m = it.nestedItems.filter(ni => !ni.empty).map(ni => castNested(it, ni, k, geo, null, nb)).join('');
-        if (m) casts += `<g transform="${nestedTf(it)}">${m}</g>`;
+        if (m) castList[p] += `<g transform="${nestedTf(it)}">${m}</g>`;
       }
-    }
+      castsAll += castList[p].slice(before.length);
+    });
     live.castPass = 'none';
   }
-  for (const it of items) {
+  const tapeAt = items.map((it, p) => (it.type === 'tape' ? p : -1)).filter(p => p >= 0);
+  casts = tapeAt.length ? castList.slice(0, tapeAt[0]).join('') : castsAll;
+  items.forEach((it, pos) => {
+    if (it.type === 'tape') {   // cut what is drawn so far (Papers, casts, ink); the Symbol's Paper is outside, so it shows
+      const id = 'tape-' + it.index + '-' + drawId, b = it.free, next = tapeAt.find(p => p > pos);
+      // the first Tape lays a copy of the Symbol's Paper under what it cuts: a mask isolates its group, and a cell's
+      // Blend › Multiply must still multiply with the Paper, not with nothing; the holes show the same Paper
+      const under = afterTape ? '' : `<rect width="${F.w}" height="${F.h}" fill="${state.paperColor}"/>` + paperPatternSVG(F.w, F.h);
+      body = tapeMaskSVG(it, id, F) + `<g mask="url(#${id})">${under}${papers}${casts}${body}</g>`
+        + `<g data-cell-index="${it.index}"><rect x="${(-b.w / 2).toFixed(2)}" y="${(-b.h / 2).toFixed(2)}" width="${b.w.toFixed(2)}" height="${b.h.toFixed(2)}" fill="transparent" transform="translate(${b.cx.toFixed(2)},${b.cy.toFixed(2)}) rotate(${b.rotation})"/></g>`
+        + castList.slice(pos + 1, next == null ? items.length : next).join('');   // the casts of the items above it, uncut (the next Tape cuts its own)
+      papers = ''; casts = ''; afterTape = true;
+      return;
+    }
     const lk = lookOf(it);
     let cellMarkup, paperMarkup = '', groundMarkup = '', later = null;   // groundMarkup: a Component's Paper texture alone (kept under Multiply)
     if (it.type === 'missing') {
@@ -672,7 +715,7 @@ export function symbolSVGFromItems(items) {
       // across the whole Symbol (pass j of every cell before pass j+1) — and its own Clip to cell cutting each of its cells
       // within the Component: always (it looks as on its own step); across the Symbol's cells only with no Overlap look —
       // interleave (each Component's Paper right under its own ink) / Multiply keep the cell-by-cell order (Oct 13, 2026)
-      const passes = layerPasses(geo, it.nestedItems), across = passes && !lk && !ownOrder;   // an own order: cell by cell (D2)
+      const passes = layerPasses(geo, it.nestedItems), across = passes && !lk && !ownOrder && !hasTape;   // an own order: cell by cell (D2)
       // Interlace (Oct 27, 2026 — Diego: "fai funzionare Interlace dentro il Symbol"; gallery tiles 32–33): as on the
       // Component step, each cell cut by a mask of the neighbours over it, in the nested Component's own units
       const weave = !passes && it.nestedItems.length && it.nestedItems[0].ov && it.nestedItems[0].ov.top === 'weave';
@@ -773,10 +816,10 @@ export function symbolSVGFromItems(items) {
     }
     if (own && lk.multiply) { paperMarkup = ''; cellMarkup = `<g style="mix-blend-mode:multiply">${groundMarkup}${cellMarkup}</g>`; }
     if (paperMarkup && own && lk.interleave) body += `<g${clipAttr}>${paperMarkup}</g>`;
-    else if (paperMarkup) papers += `<g${clipAttr}>${paperMarkup}</g>`;
+    else if (paperMarkup) { if (afterTape) body += `<g${clipAttr}>${paperMarkup}</g>`; else papers += `<g${clipAttr}>${paperMarkup}</g>`; }   // over a Tape: on top of what it cut
     body += `<g data-cell-index="${it.index}"${clipAttr}>${hit}${cellMarkup}</g>`;
     if (later) later.forEach((m, j) => { (upper[j] = upper[j] || []).push(`<g${clipAttr}>${m}</g>`); });
-  }
+  });
   body += upper.map(ms => ms.join('')).join('');   // the upper layers of every cell, pass by pass
   } finally { live.castPass = prevCast; }
   const meta = { tool: 'FVS-Symbol', cells: items.length, exportedAt: new Date().toISOString() };
@@ -806,7 +849,7 @@ function drawSymbolCanvasBody(ctx) {
   fillPaper(ctx, state.paperColor, 0, 0, F.w, F.h);
   paintPaperPatternCanvas(ctx, F.w, F.h);
   if (!grid) return;
-  const items = buildSymbolItems().filter(Boolean), ownOrder = items.some(it => it.z);   // Front / back: cell by cell
+  const items = buildSymbolItems().filter(it => it && it.type !== 'tape'), ownOrder = items.some(it => it.z);   // Front / back: cell by cell; a Tape layer has no canvas twin — a Symbol with one is drawn from its SVG (symbolHasTape)
   const B0 = symbolBleed(F), bleedOf = it => (cellClips(state.symbolCells[it.index]) ? B0 : 0), centers = resolveGridCells(grid);   // see symbolSVGFromItems
   const look = symbolLook(grid), lookOf = it => cellLook(state.symbolCells[it.index], look);   // a cell's own Blend (Dec 2, 2026)
   // "Clip to cell" mirror of buildSymbolSVG()'s <clipPath> (the same bled outline)
