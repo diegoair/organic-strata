@@ -235,6 +235,8 @@ is gone); the candidates sit on the board at 2×.
   layers, each layer picks its own Style, but the pattern's settings (Pattern / Spacing /
   Weight / Angle) are **one set for the whole Element**, always here in Look & place — never in
   the layer's card. They show whenever any layer uses Pattern (Style or role).
+  **Masking tape** (Dec 5, 2026, §6j): two more types, **Rays** and **Contour**, Concentric with a centre, and the tape
+  rows **Amplitude · Period · Phase · Irregularity · Seed · Centre x / y**; a layer can keep its **Own pattern**.
 - **Photo** (Style, Oct 23, 2026 — Tropism T2, `docs/FVS-TROPISM.md`; O-76) — the shape is a mask and an uploaded
   photo shows through it. **Open photo…** stores it **once** in its own store (`Organica.store('fvs-photo')`, a JPEG of at
   most 1024 px on its longer side, keyed `photo-…`) and sets Style = Photo; the appearance carries only **`photoId`** (+ the
@@ -440,6 +442,9 @@ Diego: *debug the Element's units — where a figure in the Element can meet or 
   size. Saved with the appearance: a saved Component keeps its own Paper + texture, also inside
   Symbol cells (in its saved inks). Not covered yet: the bleed strip of a Print export (plain
   Paper colour) and the Figure tab. The icon is the shared Palette's opt-in `opts.pattern`.
+  **Gradient** (Dec 5, 2026, masking tape Phase 2, §6j): Paper › Pattern › Gradient — *Linear · Radial*, **Angle**,
+  **Radius**, **Centre x / y**, 2–3 **Stops** from the Palette's inks (so Plates map them); SVG and canvas. The holes a
+  Pattern layer or a Tape layer cuts show it.
   **Pattern = Element (tile)**: a shape repeated as the texture in ONE ink — **Tile** (a thumbnail
   dropdown: the Current Element, a Saved Element, or a Genesis seed — the 13 Base Seeds plus this
   browser's Genesis library, each turned into one filled outline), **Layout** (Grid / Brick /
@@ -1495,7 +1500,10 @@ A layer's **role icon** (on its row) sets how it acts on the **layers below** it
   **cut out of every layer below** (real transparency — the Paper and its texture show through).
   It uses the Element's pattern settings (Look & place) and has no ink; its card hides Style, and
   its Seed is ignored. Its X / Y / Size / Rot move, scale and rotate the pattern. SVG: a `<mask>`
-  (white, pattern in black); canvas: `destination-out`.
+  (white, pattern in black); canvas: `destination-out`. **Cut out** (Dec 5, 2026, O-134): turned round — the layer's
+  shape is the hole and the lines keep what is below (no shape of its own: the whole box). **Own pattern** (O-135): this
+  layer keeps its own pattern settings instead of the Element's (`look.ownPattern`; without the flag stray keys are
+  ignored).
 
 It works in every step (Component, Symbol, Grid, export) because it is the layer stack itself.
 The old Element **Content** section (and before it, *Pick underlying component…*) was removed
@@ -1706,6 +1714,33 @@ Diego: the Selection section reads as a tool, not a form. Design-system CONSULT 
   (the selection a filled square, in front / behind), `detach` / `attach` (an empty / a filled cell, the arrow out / in),
   `fvs-asset-add`, `fvs-span-one` / `-fit` / `-all`; **replaced suite-wide**: `trash` (no inner lines), `mirror` /
   `mirror-vertical` (the shape and its filled mirror, no axis) — the dashes and close lines closed at 12–14 px.
+
+### 6j. Masking tape — the tape at every level (Dec 5–6, 2026)
+
+From the exploration `explorations/masking-tape/` (live in the explorations menu). Lay strips of tape, paint over, peel:
+where the tape was, the paint is gone and the ground shows. In FVS the tape **is the Pattern** (no new concept), with
+more line shapes, and it reaches every level. Decisions O-131 … O-138 (ledger §2, 2026-12-05); O-139 / O-140 open.
+
+- **The lines** (engine `03-tape.js`, through `patternGeometry`): Type **Lines · Crosshatch · Dots · Concentric · Rays ·
+  Contour** (Rays from the centre; Contour = the shape inset every Spacing, paper.js, constant width); **Spacing**,
+  **Weight** (the tape's width), **Angle**; the tape rows **Amplitude** / **Period** (a wave across the line), **Phase**,
+  **Irregularity** + **Seed** (a seeded wobble), **Centre x / y** (Concentric, Rays). Every tape key at its default draws
+  the Pattern of before, byte for byte (regression 619/619).
+- **Three ways to use them**: *lines to paint* = Style **Pattern** (the lines in the shape's ink); *tape strips* = a
+  **Pattern layer** (the lines cut out of every layer below, down to the Paper); *the tape over the shape* = a Pattern
+  layer with **Cut out** (the shape is the hole, the lines keep what is below).
+- **Per level**: Element (its Pattern block; a layer's **Own pattern**); Component (the pattern is drawn inside each
+  cell, so it turns with the rule); **Paper** (Paper › Pattern, the same types + **Gradient**, the ground the holes show);
+  **Symbol** — floatbar **Add tape**: a **Tape** free layer over the sheet that cuts through every cell and free layer
+  under it (front / back decides), Cut out too, its rows in the Selection's Tape group (FVS-SYMBOL-CONTROL.md §3).
+- **The template**: Export › **Tape template** › **SVG to cut** — every piece to cut at the Print size in mm, a legend and
+  a 10 cm bar (§8).
+- **Recipes**: *Mural* = figure layers + a Pattern layer (wavy Lines) on top + a Gradient Paper; *Cyanotype* = Style
+  Pattern (Concentric, centre at the bottom) on a Gradient Paper; *Wave quarters* = a Pattern layer in a Pinwheel
+  Component; *Gaps* = Cut out.
+- **Not yet**: the peel as Motion (FVS has no clock), a Tape node in the Figure graph, Spray on the gradient.
+- **Test**: `scripts/test-fvs-tape.mjs` (42 checks: geometry, Own pattern, Cut out, the Paper gradient, the Symbol Tape
+  layer, the template).
 
 ## 7. Libraries
 
