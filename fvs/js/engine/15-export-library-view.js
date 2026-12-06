@@ -5,7 +5,7 @@ import {
   live, pv, state
 } from './00-core.js';
 import {
-  frameDims
+  frameDims, splitPaperScope
 } from './01-geometry.js';
 import {
   getSeed
@@ -18,7 +18,7 @@ import {
   withAppearance
 } from './04-appearance.js';
 import {
-  buildComponentSVG, buildSeedPreviewSVG
+  buildComponentSVG, buildSeedPreviewSVG, matrixOfTransform
 } from './05-render-component.js';
 import {
   getSelectedComponent
@@ -201,4 +201,131 @@ export function libviewSVG(kind, name) {
   if (kind === 'asset') { const e = ASSET_LIBRARY.read()[name]; return e ? assetThumbSVG(e) : ''; }
   const f = genesisTileForms().find(x => x.id === name);
   return f ? String(f.svg).replace(/var\(--ink\)/g, '#000000') : '';
+}
+
+// ── Tape template (masking tape, Phase 4 — Dec 6, 2026) ─────────────────────────────────────────────────────────
+// The active step's SVG drawn with its tape lines tagged (live.tagTape: data-tape = 'mask' strips cut out of what is
+// below · 'cut' the shape minus the lines · 'fill' lines to paint), read back into pieces to cut: every line an outline
+// (the stroke as an area), clipped to where it shows. Pure geometry in the drawing's own units (its viewBox); the UI
+// sizes it in mm (Print size) and adds the legend. Strips keep the drawing's order — the order they are laid.
+export function tierSVGTagged() {
+  const was = live.tagTape;
+  live.tagTape = true;
+  try { return tierSVG(); } finally { live.tagTape = was; }
+}
+const GEO_TAGS = new Set(['path', 'rect', 'circle', 'ellipse']);
+export function tapeTemplatePieces(svg) {
+  if (!svg || svg.indexOf('data-tape=') < 0) return null;
+  const root = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+  if (!root || root.nodeName !== 'svg') return null;
+  const vb = (root.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+  const [x0, y0, W, H] = vb.length === 4 ? vb : [0, 0, parseFloat(root.getAttribute('width')) || 0, parseFloat(root.getAttribute('height')) || 0];
+  if (!(W > 0 && H > 0)) return null;
+  const P = splitPaperScope(), refBy = new Map(), tagged = [], urlId = v => { const m = v && /url\(#([^)]+)\)/.exec(v); return m ? m[1] : null; };
+  for (const e of root.getElementsByTagName('*')) {
+    for (const a of ['mask', 'clip-path']) { const id = urlId(e.getAttribute(a)); if (id && !refBy.has(id)) refBy.set(id, e); }
+    if (e.hasAttribute('data-tape')) tagged.push(e);
+  }
+  // an element's own coordinates → the drawing's: a mask's / clipPath's content is in the user space of what uses it
+  const mc = new Map();
+  const toRoot = el => {
+    if (!el || el === root || el.nodeType !== 1) return new DOMMatrix();
+    if (mc.has(el)) return mc.get(el);
+    const def = el.nodeName === 'mask' || el.nodeName === 'clipPath';
+    const m = (def ? toRoot(refBy.get(el.getAttribute('id'))) : toRoot(el.parentNode)).multiply(matrixOfTransform(el.getAttribute('transform')));
+    mc.set(el, m); return m;
+  };
+  const pm = m => new P.Matrix(m.a, m.b, m.c, m.d, m.e, m.f);
+  const shapeOf = el => {   // one geometry element as an area in the drawing's units
+    let it = null; const n = k => parseFloat(el.getAttribute(k)) || 0;
+    try {
+      if (el.nodeName === 'path') { const d = el.getAttribute('d'); if (!d) return null; it = P.PathItem.create(d); it.remove(); }
+      else if (el.nodeName === 'rect') { if (!(n('width') > 0 && n('height') > 0)) return null; it = new P.Path.Rectangle({ point: [n('x'), n('y')], size: [n('width'), n('height')], insert: false }); }
+      else if (el.nodeName === 'circle') it = new P.Path.Circle({ center: [n('cx'), n('cy')], radius: n('r'), insert: false });
+      else if (el.nodeName === 'ellipse') it = new P.Path.Ellipse({ center: [n('cx'), n('cy')], radius: [n('rx'), n('ry')], insert: false });
+    } catch (e) { return null; }
+    if (!it) return null;
+    if ((el.getAttribute('fill-rule') || el.getAttribute('clip-rule')) === 'evenodd') it.fillRule = 'evenodd';
+    it.transform(pm(toRoot(el)));
+    return it;
+  };
+  const unite = list => list.filter(Boolean).reduce((a, b) => a ? a.unite(b, { insert: false }) : b, null);
+  const inside = (el, stop) => { for (let p = el.parentNode; p && p !== stop; p = p.parentNode) if (/^(mask|clipPath|defs|pattern|symbol)$/.test(p.nodeName)) return true; return false; };
+  const contentOf = g => unite([...g.getElementsByTagName('*')].filter(e => GEO_TAGS.has(e.nodeName) && !e.hasAttribute('data-tape') && !inside(e, g)).map(shapeOf));
+  const clipOf = id => { const c = id && root.ownerDocument && [...root.getElementsByTagName('clipPath')].find(x => x.getAttribute('id') === id); return c ? unite([...c.children].filter(e => GEO_TAGS.has(e.nodeName)).map(shapeOf)) : null; };
+  const canvas = new P.Path.Rectangle({ point: [x0, y0], size: [W, H], insert: false });
+  const regionCache = new Map(), clipCache = new Map(), contentCache = new Map();
+  // where a tagged line shows: every clip on its way up (through the element that uses its mask), ∩ the canvas; a strip
+  // that cuts (mask) also ∩ what it cuts — the shapes below it
+  const regionFor = (el, role) => {
+    const ids = []; let masked = null;
+    for (let e = el; e && e !== root && e.nodeType === 1;) {
+      const c = urlId(e.getAttribute('clip-path')); if (c) ids.push(c);
+      if (e.nodeName === 'mask' || e.nodeName === 'clipPath') { const r = refBy.get(e.getAttribute('id')); if (e.nodeName === 'mask' && !masked) masked = r; e = r; continue; }
+      e = e.parentNode;
+    }
+    const key = role + '|' + ids.join(',') + '|' + (masked ? (masked.getAttribute('mask') || '') : '');
+    if (regionCache.has(key)) return regionCache.get(key);
+    let R = canvas;
+    for (const id of ids) {
+      if (!clipCache.has(id)) clipCache.set(id, clipOf(id));
+      const c = clipCache.get(id); if (c) R = R.intersect(c, { insert: false });
+    }
+    if (role === 'mask' && masked) {
+      if (!contentCache.has(masked)) contentCache.set(masked, contentOf(masked));
+      const c = contentCache.get(masked); if (c) R = R.intersect(c, { insert: false });
+    }
+    regionCache.set(key, R); return R;
+  };
+  // a line's stroke as an area (the exploration's stripOutline): open → the band; closed → the ring
+  const outlineOf = (pts, closed, hw) => {
+    const n = pts.length, A = [], B = [];
+    if (n < 2) return null;
+    for (let i = 0; i < n; i++) {
+      const a = closed ? pts[(i - 1 + n) % n] : pts[Math.max(0, i - 1)], b = closed ? pts[(i + 1) % n] : pts[Math.min(n - 1, i + 1)];
+      const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len * hw, ny = dx / len * hw;
+      A.push([pts[i][0] + nx, pts[i][1] + ny]); B.push([pts[i][0] - nx, pts[i][1] - ny]);
+    }
+    if (closed) {
+      const a = new P.Path({ segments: A, closed: true, insert: false }), b = new P.Path({ segments: B, closed: true, insert: false });
+      return Math.abs(a.area) > Math.abs(b.area) ? a.subtract(b, { insert: false }) : b.subtract(a, { insert: false });
+    }
+    let p = new P.Path({ segments: A.concat(B.reverse()), closed: true, insert: false });
+    try { p = p.unite(p, { insert: false }); } catch (e) { /* keep the raw outline */ }   // the loops a tight wave makes
+    return p;
+  };
+  const pieces = [], outlines = new Map(), widths = new Set(), spacings = new Set();
+  for (const el of tagged) {
+    const role = el.getAttribute('data-tape'), d = el.getAttribute('d');
+    if (!d) continue;
+    const M = toRoot(el), k = Math.sqrt(Math.abs(M.a * M.d - M.b * M.c)) || 1, R = regionFor(el, role);
+    if (!R || R.isEmpty()) continue;
+    const stroke = el.getAttribute('fill') === 'none', hw = (parseFloat(el.getAttribute('stroke-width')) || 0) / 2;
+    if (stroke && !(hw > 0)) continue;
+    let local; try { local = P.PathItem.create(d); local.remove(); } catch (e) { continue; }
+    const kids = local.children ? local.children.slice() : [local], strips = [];
+    for (const kid of kids) {
+      let it;
+      if (!stroke) it = kid.clone({ insert: false });   // dots: the dot is the piece
+      else {
+        const f = kid.clone({ insert: false }); f.flatten(Math.max(0.005, hw / 6));
+        const pts = f.segments.map(sg => [sg.point.x, sg.point.y]);
+        let closed = kid.closed;
+        if (!closed && pts.length > 2) { const a = pts[0], b = pts[pts.length - 1]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) < hw * 0.05) { closed = true; pts.pop(); } }
+        it = outlineOf(pts, closed, hw);
+      }
+      if (it) { it.transform(pm(M)); strips.push(it); }
+    }
+    if (stroke) widths.add(+(hw * 2 * k).toFixed(4));
+    const s = parseFloat(el.getAttribute('data-tape-s')); if (s > 0) spacings.add(+(s * k).toFixed(4));
+    if (role === 'cut') {   // one piece: the shape with the lines cut out
+      const piece = strips.reduce((a, b) => a.subtract(b, { insert: false }), R);
+      if (piece && !piece.isEmpty()) pieces.push({ role, d: piece.pathData });
+    } else for (const st of strips) {
+      const piece = st.intersect(R, { insert: false });
+      if (piece && !piece.isEmpty() && Math.abs(piece.area) > 1e-6 * W * H) pieces.push({ role, d: piece.pathData });
+    }
+    if (R !== canvas) outlines.set(R.pathData, 1);
+  }
+  return { x0, y0, w: W, h: H, pieces, outlines: [...outlines.keys()], widths: [...widths], spacings: [...spacings] };
 }

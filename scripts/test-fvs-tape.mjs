@@ -79,7 +79,7 @@ const rows = await P.ev(`const F = window.__fvs, rows = [], check = (n, ok, got)
   let C = F.state.symbolCells;
   for (let i = 0; i < 4; i++) F.patchCell(C[i], F.railPatch('element', nm));
   F.renderSymbol(); await w(200);
-  const noTape = F.buildSymbolSVG();
+  const noTape = F.buildSymbolSVG(), B0 = F.tapeTemplatePieces(F.tierSVGTagged()) || { pieces: [], widths: [] };
   check('no Tape layer: no tape mask, symbolHasTape false', !noTape.includes('id="tape-') && !F.symbolHasTape(), 'tape');
   const ti = F.addTapeLayer(); C = F.state.symbolCells; F.renderSymbol(); await w(200);
   const items = F.buildSymbolItems(), last = items[items.length - 1];
@@ -101,6 +101,19 @@ const rows = await P.ev(`const F = window.__fvs, rows = [], check = (n, ok, got)
   try { const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 100; F.drawSymbolCanvas(cv2.getContext('2d')); } catch (e) { threw = e.message; }
   check('the canvas draw skips a Tape layer without failing (its PNG comes from the SVG)', !threw, threw);
   check('Back to the grid leaves a Tape layer free', F.attachFree([ti]).placed.length === 0 && F.state.symbolCells[ti].source === 'tape', 'moved');
+  // Tape template (Phase 4): the lines tagged only for it, read back into pieces inside the sheet
+  check('Tape template: no tag in a normal drawing', !F.buildSymbolSVG().includes('data-tape') && !F.live.tagTape, 'tagged');
+  check('Tape template: nothing to cut in a drawing without tags', F.tapeTemplatePieces(noTape) === null, 'pieces');
+  const tagged = F.tierSVGTagged(), Tc = F.tapeTemplatePieces(tagged);
+  check('Cut out: one piece, the box with the lines cut out', tagged.includes('data-tape="cut"') && Tc && Tc.pieces.length === B0.pieces.length + 1 && Tc.pieces[Tc.pieces.length - 1].role === 'cut', Tc && [Tc.pieces.length, B0.pieces.length].join('/'));
+  C[ti].tape = { ...C[ti].tape, patCut: false }; F.renderSymbol(); await w(100);
+  const Tm = F.tapeTemplatePieces(F.tierSVGTagged()), SP = F.splitPaperScope();
+  const inSheet = Tm && Tm.pieces.every(pc => { const b = SP.PathItem.create(pc.d); b.remove(); const r = b.bounds; return r.left >= Tm.x0 - 0.01 && r.top >= Tm.y0 - 0.01 && r.right <= Tm.x0 + Tm.w + 0.01 && r.bottom <= Tm.y0 + Tm.h + 0.01 && Math.abs(b.area) > 0; });
+  check('Tape strips: one piece per strip, every piece inside the sheet', Tm && Tm.pieces.filter(pc => pc.role === 'mask').length - B0.pieces.filter(pc => pc.role === 'mask').length > 1 && inSheet, Tm && Tm.pieces.length);
+  check('Tape strips: the strip width read back in the sheet units', Tm && Tm.widths.length === B0.widths.length + 1 && Tm.widths.every(v => v > 0), Tm && JSON.stringify([Tm.widths, Tm.spacings]));
+  check('Tape template: no tag left in the next normal drawing (no cache keeps it)', !F.tierSVG().includes('data-tape'), 'leaked');
+  const doc = F.tapeTemplateSVG();
+  check('the template file: mm size, a group of strips, a legend and a 10 cm bar', doc && /^<svg[^>]* width="[0-9.]+mm"/.test(doc.svg) && doc.svg.includes('id="tape-mask"') && doc.svg.includes('>10 cm<') && doc.n === Tm.pieces.length, doc && doc.svg.slice(0, 120));
   return rows;`);
 const fails = rows.filter(x => x.startsWith('✗'));
 for (const x of rows) console.log('  ' + x);

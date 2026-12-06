@@ -1888,6 +1888,16 @@ Organica Figma plugin, like Spore/Pollen/Halide).
   SVG or PNG at ×1/×2/×4.
 - **Plates** — one black-on-transparent file per ink, with registration marks in
   Print mode (needs a bleed of at least 8 mm).
+- **Tape template** (masking tape Phase 4, Dec 6, 2026) — shown when the active step has tape (a Pattern layer, Style =
+  Pattern, a Paper pattern, the Symbol's Tape layer); **SVG to cut** saves the pieces to cut at the Print size in mm
+  (whatever the mode; crop / registration marks as Plates), always SVG: hairline outlines in laying order, one group per
+  kind (*Tape strips: lay them, paint over, peel* · *Tape: cover the shape; the lines are cut out* · *Lines to paint*),
+  the shapes dashed, a legend (pieces, tape width and spacing in mm, size in cm) and a 10 cm bar. How: the step's SVG is
+  drawn once with its tape lines tagged (`live.tagTape` → `data-tape` role + `data-tape-s` spacing, from
+  `patternAttrs`; never in a normal drawing), `tapeTemplatePieces` (engine/15) reads it back — every line's stroke as an
+  area (paper.js), mapped to the sheet through every transform and through the element that uses its mask, clipped by
+  every clip on its way up and the canvas; a strip that cuts is also kept to the shapes it cuts; Cut out = the shape
+  minus the lines, one piece. A Component's turned cells turn their pieces. Test: `scripts/test-fvs-tape.mjs`.
 - **Social** (Nov 25, 2026, `docs/SOCIAL-EXPORT.md` §6d) — the active step's SVG fitted whole in the four social
   sizes (4:5 · 9:16 · 1:1 · 16:9), a PNG + an SVG each, one ZIP; always screen pixels, Print settings don't apply.
 - **Recipe** — save/load everything needed to rebuild the work as one JSON file.

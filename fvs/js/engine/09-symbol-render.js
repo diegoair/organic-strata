@@ -532,7 +532,7 @@ export function tapeFrame(it) {
 export function tapeMaskSVG(it, id, F) {
   const T = tapeFrame(it), pg = patternGeometry(it.tape, T.ext, T.shape);
   const all = `x="${(-F.w).toFixed(2)}" y="${(-F.h).toFixed(2)}" width="${(3 * F.w).toFixed(2)}" height="${(3 * F.h).toFixed(2)}"`;
-  const box = `<path d="${T.shape.d}"`, lines = pg.d ? `<g clip-path="url(#${id}c)"><path d="${pg.d}" ${patternAttrs(pg, it.tape.patCut ? 'white' : 'black')}/></g>` : '';
+  const box = `<path d="${T.shape.d}"`, lines = pg.d ? `<g clip-path="url(#${id}c)"><path d="${pg.d}" ${patternAttrs(pg, it.tape.patCut ? 'white' : 'black', it.tape.patCut ? 'cut' : 'mask')}/></g>` : '';
   return `<mask id="${id}" maskUnits="userSpaceOnUse" ${all}><rect ${all} fill="white"/><g transform="${T.tf}"><clipPath id="${id}c">${box}/></clipPath>`
     + (it.tape.patCut ? `${box} fill="black"/>` : '') + lines + `</g></mask>`;
 }

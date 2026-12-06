@@ -272,7 +272,7 @@ export function patternGeometry(pat, ext, shape) {
     else if (p.patType === 'dots') { /* dots have no tape: fall through to the plain dots below */ }
     else d = tapeLines(p, ext, s, +p.patAngle);
     if (d || p.patType !== 'dots') {
-      const out = { d, mode, w };
+      const out = { d, mode, w, s };
       if (_patCache.size > 200) _patCache.clear();
       _patCache.set(key, out);
       return out;
@@ -302,12 +302,15 @@ export function patternGeometry(pat, ext, shape) {
   } else if (p.patType === 'concentric') {
     for (let k = 1; k * s <= r * 2; k++) { const R = k * s; d += `M${f(cx - R)} ${f(cy)}a${f(R)} ${f(R)} 0 1 0 ${f(2 * R)} 0a${f(R)} ${f(R)} 0 1 0 ${f(-2 * R)} 0`; }
   } else lines(p.patAngle);
-  const out = { d, mode, w };
+  const out = { d, mode, w, s };
   if (_patCache.size > 200) _patCache.clear();
   _patCache.set(key, out);
   return out;
 }
-export const patternAttrs = (pg, color) => pg.mode === 'fill' ? `fill="${color}"` : `fill="none" stroke="${color}" stroke-width="${pg.w}" stroke-linecap="butt"`;
+// `role` names what the lines do, for the Tape template (live.tagTape, export only): 'fill' lines to paint · 'mask' tape
+// strips cut out of what is below · 'cut' the tape is the shape minus these lines.
+export const patternAttrs = (pg, color, role) => (pg.mode === 'fill' ? `fill="${color}"` : `fill="none" stroke="${color}" stroke-width="${pg.w}" stroke-linecap="butt"`)
+  + (live.tagTape ? ` data-tape="${role || 'fill'}" data-tape-s="${pg.s || 0}"` : '');
 export function paintPatternCanvas(ctx, pg, color) {
   const path = new Path2D(pg.d);
   if (pg.mode === 'fill') { ctx.fillStyle = color; ctx.fill(path); }
@@ -626,11 +629,11 @@ export function stackPathMarkup(geo, color, forceFill) {
         // hole, the lines keep what is below. No shape of its own: the whole box.
         const shape = g.d ? `<path d="${g.d}" transform="${t}"${g.fillRule ? ` fill-rule="${g.fillRule}"` : ''}` : `<rect x="-100" y="-100" width="300" height="300"`;
         out = `<clipPath id="${id}c">${shape}/></clipPath><mask id="${id}" maskUnits="userSpaceOnUse" x="-100" y="-100" width="300" height="300"><rect x="-100" y="-100" width="300" height="300" fill="white"/>`
-          + `${shape} fill="black"/><g clip-path="url(#${id}c)"><g transform="${patternLayerFrame(pl)}"><path d="${pg.d}" ${patternAttrs(pg, 'white')}/></g></g></mask><g mask="url(#${id})">${out}</g>`;
+          + `${shape} fill="black"/><g clip-path="url(#${id}c)"><g transform="${patternLayerFrame(pl)}"><path d="${pg.d}" ${patternAttrs(pg, 'white', 'cut')}/></g></g></mask><g mask="url(#${id})">${out}</g>`;
         return;
       }
       out = `<mask id="${id}" maskUnits="userSpaceOnUse" x="-100" y="-100" width="300" height="300"><rect x="-100" y="-100" width="300" height="300" fill="white"/>`
-        + `<g transform="${patternLayerFrame(pl)}"><path d="${pg.d}" ${patternAttrs(pg, 'black')}/></g></mask><g mask="url(#${id})">${out}</g>`;
+        + `<g transform="${patternLayerFrame(pl)}"><path d="${pg.d}" ${patternAttrs(pg, 'black', 'mask')}/></g></mask><g mask="url(#${id})">${out}</g>`;
       return;
     }
     if (!g.d) return;

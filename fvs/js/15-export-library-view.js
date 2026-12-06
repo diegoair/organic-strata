@@ -38,7 +38,7 @@ import {
 import {
   DEFAULT_VARIANTS, KIND_WORD, LIBVIEW_KINDS, RAIL_DBL_MS, componentUsage, dupName, elementInLivePaper,
   fileSlug, libviewBlock, libviewItems, libviewSVG, libviewVerb, plateSVG, plateInks, railBlock, railPatch,
-  railTileVerb, renderVariant, svgBaseDims, svgInnerOf, tierSVG, exportsComponent
+  railTileVerb, renderVariant, svgBaseDims, svgInnerOf, tierSVG, exportsComponent, tapeTemplatePieces, tierSVGTagged
 } from './engine/15-export-library-view.js';
 import {
   buildPalette, ctrl, onColorRuleChange, printSizePanel, setStatus, syncColorRuleUI
@@ -201,6 +201,39 @@ ctrl('btn-plates-export').addEventListener('click', () => {
   });
 });
 
+// ── Tape template (masking tape Phase 4, Dec 6, 2026 — design-system CONSULT; words to confirm in the ledger) ──
+// The tape pieces of the active step (engine tapeTemplatePieces) as a cutting file at the Print size, in mm, whatever the
+// mode: hairline outlines (one group per kind, in laying order), the shapes dashed, a legend and a 10 cm bar. Always SVG.
+const TAPE_WORD = { mask: 'Tape strips: lay them, paint over, peel', cut: 'Tape: cover the shape; the lines are cut out', fill: 'Lines to paint' };
+const mm1 = v => +v.toFixed(1);
+export function tapeTemplateSVG() {
+  const T = tapeTemplatePieces(tierSVGTagged());
+  if (!T || !T.pieces.length) return null;
+  const p = printComponentDims(T.w, T.h), u = p.trimWmm / T.w;   // mm per drawing unit
+  const hair = r2(0.25 / u), fs = r2(3.2 / u), cm = v => mm1(v * u / 10), list = a => a.map(v => mm1(v * u)).join(' / ');
+  const byRole = {};
+  T.pieces.forEach(pc => (byRole[pc.role] = byRole[pc.role] || []).push(pc.d));
+  const roles = ['mask', 'cut', 'fill'].filter(r => byRole[r]);
+  const n = k => `${k} piece${k === 1 ? '' : 's'}`;
+  const lines = roles.map(r => `${TAPE_WORD[r]} · ${n(byRole[r].length)}`);
+  lines.push([T.widths.length ? `tape ${list(T.widths)} mm` + (T.spacings.length ? `, every ${list(T.spacings)} mm` : '') : '', `${cm(T.w)} × ${cm(T.h)} cm`, 'print at 100%'].filter(Boolean).join(' · '));
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${T.w} ${T.h}"><title>Tape template</title><g transform="translate(${-T.x0},${-T.y0})">`
+    + `<rect x="${T.x0}" y="${T.y0}" width="${T.w}" height="${T.h}" fill="none" stroke="#000" stroke-width="${hair}"/>`
+    + (T.outlines.length ? `<g id="shapes" fill="none" stroke="#000" stroke-width="${hair}" stroke-dasharray="${r2(4 / u)} ${r2(2 / u)}">${T.outlines.map(d => `<path d="${d}"/>`).join('')}</g>` : '')
+    + roles.map(r => `<g id="tape-${r}" fill="none" stroke="#000" stroke-width="${hair}" fill-rule="evenodd">${byRole[r].map(d => `<path d="${d}"/>`).join('\n')}</g>`).join('')
+    + `</g><g id="legend" font-family="sans-serif" font-size="${fs}" fill="#000">${lines.map((t, i) => `<text x="${fs}" y="${r2(fs * (1.6 + 1.3 * i))}">${t}</text>`).join('')}`
+    + `<path d="M${fs} ${r2(T.h - fs * 1.5)}h${r2(100 / u)}" stroke="#000" stroke-width="${r2(hair * 2)}"/><text x="${fs}" y="${r2(T.h - fs * 2.2)}">10 cm</text></g></svg>`;
+  return { svg: printWrapSVG(svg, 'none', true), n: T.pieces.length };
+}
+export function syncTapeBlock() { ctrl('tape-block').hidden = !tierSVGTagged().includes('data-tape='); }
+ctrl('btn-export').addEventListener('click', syncTapeBlock);
+ctrl('btn-tape-template').addEventListener('click', () => {
+  const t = tapeTemplateSVG();
+  if (!t) { Organica.notice('No tape on this step', { kind: 'info' }); return; }
+  Organica.download(new Blob([t.svg], { type: 'image/svg+xml' }), Organica.stamp('fvs-tape-template', 'svg'));
+  Organica.notice(`Tape template saved · ${t.n} piece${t.n === 1 ? '' : 's'}`, { kind: 'info' });
+});
+
 // ── Social (Nov 25, 2026 — docs/SOCIAL-EXPORT.md P4, design-system CONSULT; words provisional, ledger O-109) ──
 // Stills only (FVS has no clock until FVS Motion): the active step's SVG — the one the SVG button saves — fitted whole in
 // each social size with Paper around it (O-106 b), a PNG + an SVG per size, one ZIP (Organica.socialExport.bundle).
@@ -211,7 +244,7 @@ const SOCIAL_IDS = Object.keys(SOCIAL_SIZES).map(k => 'sz-' + k);
 const STEP_WORD = { element: 'Element', component: 'Component', symbol: 'Symbol', figure: 'Figure', grid: 'Grid' };
 let socialJob = null;
 // one export at a time: the sizes and the popover's other export buttons wait while Social runs
-const SOCIAL_LOCK = () => [...SOCIAL_IDS, 'btn-export-png', 'btn-export-svg', 'btn-variant-export', 'btn-plates-export'].map(ctrl).filter(Boolean);
+const SOCIAL_LOCK = () => [...SOCIAL_IDS, 'btn-export-png', 'btn-export-svg', 'btn-variant-export', 'btn-plates-export', 'btn-tape-template'].map(ctrl).filter(Boolean);
 const socialPicked = () => Object.keys(SOCIAL_SIZES).filter(k => ctrl('sz-' + k).checked);
 // the Component focus of the Element step (Dec 3, 2026, one step) is the Component step's case too
 const componentFocus = () => state.activeTier === 'component' || (state.activeTier === 'element' && live.stepFocus === 'component');
