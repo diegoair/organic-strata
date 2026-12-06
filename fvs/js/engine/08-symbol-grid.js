@@ -425,7 +425,9 @@ function carryGridCells(oldGrid, oldCells, newGrid) {
 // tooltip says why) when nothing is saved, or when the grid already has content (no Symbol undo — Clear first).
 export function symbolGenerateBlock() {
   if (!state.symbolGrid) return '';   // the grid is being built; the click handler's own guard covers it
-  if (symbolHasContent()) return 'Fill the grid — clear the Symbol first';
+  // the grid's own cells only: a free layer (a photo, a Tape) stays where it is when the grid fills (keepFree), so it does
+  // not block it — Diego, Dec 6, 2026: the tape laid first, then the grid filled under it
+  if (gridPart(state.symbolCells).some(c => c && c.source !== 'empty')) return 'Fill the grid — clear the Symbol first';
   if (!hooks.symbolSource().length) return 'Fill the grid — save an Element or a Component first';
   return '';
 }

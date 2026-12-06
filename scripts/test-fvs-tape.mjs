@@ -118,6 +118,13 @@ const rows = await P.ev(`const F = window.__fvs, rows = [], check = (n, ok, got)
   try { const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 100; F.drawSymbolCanvas(cv2.getContext('2d')); } catch (e) { threw = e.message; }
   check('the canvas draw skips a Tape layer without failing (its PNG comes from the SVG)', !threw, threw);
   check('Back to the grid leaves a Tape layer free', F.attachFree([ti]).placed.length === 0 && F.state.symbolCells[ti].source === 'tape', 'moved');
+  {   // a Tape laid on an empty grid does not block Fill the grid (Dec 6, 2026); the fill keeps it (keepFree)
+    const keep = F.state.symbolCells;
+    F.state.symbolCells = F.state.symbolCells.map(c => (c.source === 'tape' ? c : F.emptySymbolCell()));
+    const why = F.symbolGenerateBlock();
+    F.state.symbolCells = keep;
+    check('Fill the grid: a Tape layer on an empty grid does not block it', why === '' || /save an Element/.test(why), why);
+  }
   // Tape template (Phase 4): the lines tagged only for it, read back into pieces inside the sheet
   check('Tape template: no tag in a normal drawing', !F.buildSymbolSVG().includes('data-tape') && !F.live.tagTape, 'tagged');
   check('Tape template: nothing to cut in a drawing without tags', F.tapeTemplatePieces(noTape) === null, 'pieces');
