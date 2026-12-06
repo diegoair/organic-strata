@@ -220,8 +220,10 @@ export function syncLookBlocks() {
   ctrl('element-photo-block').hidden = !usesPhoto || patRole;
   if (usesPhoto) syncPhotoBlock();
 }
-export function syncGroundInkOptions(selected) {
-  const sel = ctrl('sel-ground-ink'), cur = selected != null ? String(selected) : sel.value;
+export function syncGroundInkOptions(selected) { syncInkOptions('sel-ground-ink', selected); }
+// a select of the Palette's inks (Ink 1 … n); with nothing picked, the last ink
+export function syncInkOptions(id, selected) {
+  const sel = ctrl(id), cur = selected != null ? String(selected) : sel.value;
   sel.innerHTML = state.colors.map((c, i) => `<option value="${i}">Ink ${i + 1}</option>`).join('');
   sel.value = [...sel.options].some(o => o.value === cur) ? cur : String(Math.max(0, state.colors.length - 1));
 }

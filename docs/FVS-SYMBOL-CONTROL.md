@@ -353,13 +353,20 @@ patAmp · patPeriod · patPhase · patIrreg · patSeed · patOx · patOy · patC
 its lines out of everything drawn before it (lower `z` — the cells, the free layers, their Papers and casts) down to the
 Symbol's Paper, so a Paper › Gradient shows through. **Cut out** turns it round: the box is the hole and the lines keep
 what is under them. Brought in front of it, a cell or a layer is drawn whole.
+- **Mode** (Dec 6, 2026 — O-147…O-150): `tape.mode` = `cut` (above, the default) · `cutout` (Cut out) · `ink` — the
+  lines drawn in a Palette ink over what is under it, no mask (`tapeInkSVG`, clipped to its box; the ink by index,
+  `tape.ink`, `tapeInk` → the last ink when unset, so a Palette edit, a colourway and Plates follow); a cell's Paper
+  drawn after an Ink tape goes over its lines. `tapeMode(t)` reads an old `patCut: true` as Cut out; a pick still writes
+  `patCut` for older readers. UI: the segment **Cut · Cut out · Ink** (`#seg-sel-tape-mode`, `.seg-ctrl--fit`) replaces the
+  Cut out switch, the **Ink** row (`#sel-sel-tape-ink`, `syncInkOptions`) shows in Ink mode only, the hint follows the
+  mode (`TAPE_HINT`). In the Tape template an Ink tape's lines are *Lines to paint* (`data-tape="fill"`). Multiply: later (O-150).
 - **Engine**: `buildSymbolItems` → `{type: 'tape', …}`; `symbolSVGFromItems` wraps what is drawn so far in one
   `<g mask>` (`tapeMaskSVG`), a later cell's Paper goes on top of it; layer-by-layer passes across the Symbol are off
   while a Tape layer is there (cell by cell, so the tape knows what is below it). `tapeFrame`: 100 = the box's shorter
   side, one scale, so the strips never stretch on a wide box. No canvas twin: `drawSymbolCanvas` skips it and the PNG (and
   the Print PNG) is drawn from the SVG when `symbolHasTape()`, as Interlace's.
 - **UI**: floatbar **Add tape** (icon `role-pattern`, after Add photo or SVG…) → *Added on top of the Symbol.*; the
-  Selection's **Tape** group (`#sel-free-tape`, prefix `sel-tape`, the Element's Pattern rows and words + Cut out); it
+  Selection's **Tape** group (`#sel-free-tape`, prefix `sel-tape`, the Element's Pattern rows and words + Mode / Ink); it
   stays a free layer (*Tape stays a free layer: it has no cell to go back to.*).
 - **Its controls open with it** (Dec 6, 2026): selecting a Tape (or any free layer) opens the Selection at once, scrolled into view, its pill named *Tape*; a click on a Tape already selected reopens it.
 - **Tape template** (Dec 6, 2026): Export › Tape template cuts its strips (or, Cut out, the box minus the lines) to the

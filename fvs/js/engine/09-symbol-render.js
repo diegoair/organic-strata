@@ -439,7 +439,8 @@ export function buildSymbolItems() {
     if (cell.source === 'tape') {   // a Tape layer (masking tape, Phase 3): a free layer only; it cuts what is below it
       if (!fb) return null;
       return { type: 'tape', index: i, free: fb, cx: fb.cx, cy: fb.cy, rotation: cell.rotation || 0, w: fb.w, h: fb.h,
-        scaleX: cell.flipH ? -1 : 1, scaleY: cell.flipV ? -1 : 1, tape: patternOf(cell.tape) };
+        scaleX: cell.flipH ? -1 : 1, scaleY: cell.flipV ? -1 : 1,
+        tape: { ...patternOf(cell.tape), mode: tapeMode(cell.tape), ink: cell.tape ? cell.tape.ink : undefined } };   // mode · ink: the Tape's own, not Pattern keys
     }
     if (cell.source === 'empty') return null;   // a deliberate hole — nothing is drawn, the cell stays selectable
     if (cell.source === 'component') {
@@ -532,9 +533,23 @@ export function tapeFrame(it) {
 export function tapeMaskSVG(it, id, F) {
   const T = tapeFrame(it), pg = patternGeometry(it.tape, T.ext, T.shape);
   const all = `x="${(-F.w).toFixed(2)}" y="${(-F.h).toFixed(2)}" width="${(3 * F.w).toFixed(2)}" height="${(3 * F.h).toFixed(2)}"`;
-  const box = `<path d="${T.shape.d}"`, lines = pg.d ? `<g clip-path="url(#${id}c)"><path d="${pg.d}" ${patternAttrs(pg, it.tape.patCut ? 'white' : 'black', it.tape.patCut ? 'cut' : 'mask')}/></g>` : '';
+  const out = tapeMode(it.tape) === 'cutout', box = `<path d="${T.shape.d}"`;
+  const lines = pg.d ? `<g clip-path="url(#${id}c)"><path d="${pg.d}" ${patternAttrs(pg, out ? 'white' : 'black', out ? 'cut' : 'mask')}/></g>` : '';
   return `<mask id="${id}" maskUnits="userSpaceOnUse" ${all}><rect ${all} fill="white"/><g transform="${T.tf}"><clipPath id="${id}c">${box}/></clipPath>`
-    + (it.tape.patCut ? `${box} fill="black"/>` : '') + lines + `</g></mask>`;
+    + (out ? `${box} fill="black"/>` : '') + lines + `</g></mask>`;
+}
+// A Tape in Ink mode (Dec 6, 2026 — O-147…O-149: the Tape as a filler): its Pattern lines in a Palette ink (by index, so a
+// Palette edit, a colourway and Plates follow; the last ink by default), clipped to its box, tagged as lines to paint
+// (the Tape template's `fill`).
+export const tapeMode = t => (t && (t.mode === 'ink' || t.mode === 'cutout' || t.mode === 'cut') ? t.mode : t && t.patCut ? 'cutout' : 'cut');
+export function tapeInk(t) {
+  const pal = live.inkPaletteOverride || state.colors, i = t && t.ink != null ? +t.ink : pal.length - 1;
+  return pal[((i % pal.length) + pal.length) % pal.length];
+}
+export function tapeInkSVG(it, id, F) {
+  const T = tapeFrame(it), pg = patternGeometry(it.tape, T.ext, T.shape);
+  if (!pg.d) return '';
+  return `<g transform="${T.tf}"><clipPath id="${id}c"><path d="${T.shape.d}"/></clipPath><g clip-path="url(#${id}c)"><path d="${pg.d}" ${patternAttrs(pg, tapeInk(it.tape), 'fill')}/></g></g>`;
 }
 // A free layer's box on the sheet (§3), in the drawing's units: centre, size, turn (the cell's own Rotation).
 export const symbolHasTape = () => state.symbolCells.some(c => c && c.free && c.source === 'tape');
@@ -613,7 +628,7 @@ export function buildSymbolSVG() {
 export function symbolSVGFromItems(items) {
   const drawId = nextDrawId(), ownOrder = items.some(it => it && it.z);   // Front / back: cell by cell
   const hasTape = items.some(it => it && it.type === 'tape');   // a Tape layer: everything cell by cell, so it knows what is below it
-  let afterTape = false;
+  let afterTape = false, papersInBody = false;   // papersInBody: past an Ink-mode Tape, a cell's Paper goes in order (over its lines)
   const grid = getSymbolGrid();
   if (!grid) return '';
   const F = symbolFrame(grid);
@@ -678,6 +693,14 @@ export function symbolSVGFromItems(items) {
   const tapeAt = items.map((it, p) => (it.type === 'tape' ? p : -1)).filter(p => p >= 0);
   casts = tapeAt.length ? castList.slice(0, tapeAt[0]).join('') : castsAll;
   items.forEach((it, pos) => {
+    if (it.type === 'tape' && tapeMode(it.tape) === 'ink') {   // Ink (O-147…O-149): its lines drawn in an ink over what is under it — no mask
+      const b = it.free, next = tapeAt.find(p => p > pos);
+      body += tapeInkSVG(it, 'tape-' + it.index + '-' + drawId, F)
+        + `<g data-cell-index="${it.index}"><rect x="${(-b.w / 2).toFixed(2)}" y="${(-b.h / 2).toFixed(2)}" width="${b.w.toFixed(2)}" height="${b.h.toFixed(2)}" fill="transparent" transform="translate(${b.cx.toFixed(2)},${b.cy.toFixed(2)}) rotate(${b.rotation})"/></g>`
+        + castList.slice(pos + 1, next == null ? items.length : next).join('');   // the casts of the items above it, over its lines
+      papersInBody = true;
+      return;
+    }
     if (it.type === 'tape') {   // cut what is drawn so far (Papers, casts, ink); the Symbol's Paper is outside, so it shows
       const id = 'tape-' + it.index + '-' + drawId, b = it.free, next = tapeAt.find(p => p > pos);
       // the first Tape lays a copy of the Symbol's Paper under what it cuts: a mask isolates its group, and a cell's
@@ -816,7 +839,7 @@ export function symbolSVGFromItems(items) {
     }
     if (own && lk.multiply) { paperMarkup = ''; cellMarkup = `<g style="mix-blend-mode:multiply">${groundMarkup}${cellMarkup}</g>`; }
     if (paperMarkup && own && lk.interleave) body += `<g${clipAttr}>${paperMarkup}</g>`;
-    else if (paperMarkup) { if (afterTape) body += `<g${clipAttr}>${paperMarkup}</g>`; else papers += `<g${clipAttr}>${paperMarkup}</g>`; }   // over a Tape: on top of what it cut
+    else if (paperMarkup) { if (afterTape || papersInBody) body += `<g${clipAttr}>${paperMarkup}</g>`; else papers += `<g${clipAttr}>${paperMarkup}</g>`; }   // over a Tape: on top of what it cut
     body += `<g data-cell-index="${it.index}"${clipAttr}>${hit}${cellMarkup}</g>`;
     if (later) later.forEach((m, j) => { (upper[j] = upper[j] || []).push(`<g${clipAttr}>${m}</g>`); });
   });

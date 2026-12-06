@@ -1740,7 +1740,11 @@ more line shapes, and it reaches every level. Decisions O-131 … O-138 (ledger 
 - **Per level**: Element (its Pattern block; a layer's **Own pattern**); Component (the pattern is drawn inside each
   cell, so it turns with the rule); **Paper** (Paper › Pattern, the same types; Paper › **Gradient**, its own layer under the Pattern, the ground the holes show);
   **Symbol** — floatbar **Add tape**: a **Tape** free layer over the sheet that cuts through every cell and free layer
-  under it (front / back decides), Cut out too, its rows in the Selection's Tape group (FVS-SYMBOL-CONTROL.md §3).
+  under it (front / back decides), its rows in the Selection's Tape group (FVS-SYMBOL-CONTROL.md §3). Its **Mode**
+  (Dec 6, 2026, O-147…O-150): **Cut** (its lines cut down to the Paper, the default) · **Cut out** (its box cuts, the lines
+  keep what is under them) · **Ink** (its lines drawn in a Palette ink, picked by index in its **Ink** row, the last ink by
+  default, over what is under it — the Tape as a filler; no mask; *Lines to paint* in the template). `tape.mode`; an old
+  `tape.patCut` reads Cut out. A Multiply blend for Ink is for later, on request (O-150).
 - **The template**: Export › **Tape template** › **SVG to cut** — every piece to cut at the Print size in mm, a legend and
   a 10 cm bar (§8).
 - **Recipes**: *Mural* = figure layers + a Pattern layer (wavy Lines) on top + a Gradient Paper; *Cyanotype* = Style

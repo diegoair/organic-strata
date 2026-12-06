@@ -141,6 +141,24 @@ const rows = await P.ev(`const F = window.__fvs, rows = [], check = (n, ok, got)
   check('Tape template: no tag left in the next normal drawing (no cache keeps it)', !F.tierSVG().includes('data-tape'), 'leaked');
   const doc = F.tapeTemplateSVG();
   check('the template file: mm size, a group of strips, a legend and a 10 cm bar', doc && /^<svg[^>]* width="[0-9.]+mm"/.test(doc.svg) && doc.svg.includes('id="tape-mask"') && doc.svg.includes('>10 cm<') && doc.n === Tm.pieces.length, doc && doc.svg.slice(0, 120));
+  // Ink mode (Dec 6, 2026 — O-147…O-149): the Tape as a filler, its lines in a Palette ink, no mask
+  check('Mode: an old patCut reads Cut out; no mode reads Cut', F.tapeMode({ patCut: true }) === 'cutout' && F.tapeMode({}) === 'cut' && F.tapeMode({ mode: 'ink', patCut: true }) === 'ink', [F.tapeMode({ patCut: true }), F.tapeMode({})].join(' '));
+  const tinks = F.state.colors;
+  C[ti].tape = { ...C[ti].tape, mode: 'ink', patCut: false }; delete C[ti].tape.ink; F.renderSymbol(); await w(100);
+  const ink = F.buildSymbolSVG();
+  check('Ink: no tape mask; the lines stroke the last ink by default', !/<mask id="tape-/.test(ink) && ink.includes('stroke="' + tinks[tinks.length - 1] + '"') && F.tapeInk(C[ti].tape) === tinks[tinks.length - 1], F.tapeInk(C[ti].tape));
+  check('Ink: the lines are drawn over the cells under it', ink.indexOf('clip-path="url(#tape-' + ti) > ink.indexOf('data-cell-index="0"'), 'under');
+  C[ti].tape = { ...C[ti].tape, ink: 0 }; F.renderSymbol(); await w(100);
+  check('Ink: follows the picked ink by index (Ink 1)', F.buildSymbolSVG().includes('stroke="' + tinks[0] + '"') && F.tapeInk(C[ti].tape) === tinks[0], F.tapeInk(C[ti].tape));
+  const Ti = F.tapeTemplatePieces(F.tierSVGTagged());
+  check('Ink: the template reads its lines as lines to paint (fill)', Ti && Ti.pieces.filter(pc => pc.role === 'fill').length > B0.pieces.filter(pc => pc.role === 'fill').length && Ti.pieces.filter(pc => pc.role === 'mask').length === B0.pieces.filter(pc => pc.role === 'mask').length, Ti && Ti.pieces.length);
+  F.state.symbolSelection = new Set([ti]); F.selectionTouched(ti); F.renderSymbolCanvasOnly(); await w(150);   // a click on it
+  const segOn = document.querySelector('#seg-sel-tape-mode [aria-pressed="true"]');
+  check('the Selection shows the Mode as Ink, and the Ink row on Ink 1', segOn && segOn.dataset.mode === 'ink' && !document.getElementById('sel-tape-ink-row').hidden && document.getElementById('sel-sel-tape-ink').value === '0', segOn && segOn.dataset.mode);
+  document.querySelector('#seg-sel-tape-mode [data-mode="cutout"]').click(); await w(100);
+  check('a click on Cut out sets the mode (and patCut, for older readers) and hides the Ink row', C[ti].tape.mode === 'cutout' && C[ti].tape.patCut === true && document.getElementById('sel-tape-ink-row').hidden, JSON.stringify([C[ti].tape.mode, C[ti].tape.patCut]));
+  C[ti].tape = { ...C[ti].tape, mode: 'cut', patCut: false }; delete C[ti].tape.ink;
+  F.state.symbolSelection.clear(); F.selectionTouched(null); F.renderSymbol();
   return rows;`);
 const fails = rows.filter(x => x.startsWith('✗'));
 for (const x of rows) console.log('  ' + x);

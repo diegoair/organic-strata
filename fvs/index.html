@@ -2205,7 +2205,18 @@
       <div id="sel-free-tape" hidden>
         <div class="sub-label">Tape</div>
         <p class="org-panel__hint" id="sel-tape-hint">Cuts its lines out of everything under it, down to the Paper.</p>
-        <label class="check-row org-switch" id="sel-tape-patcut-row" title="The whole box cuts through; the lines keep what is under them."><input type="checkbox" id="chk-sel-tape-patcut"><span>Cut out</span></label>
+        <!-- Mode (Dec 6, 2026 — O-147 / O-148): Cut (its lines cut down to the Paper) · Cut out (the box cuts, the lines keep)
+             · Ink (its lines drawn in an ink over what is under it: the Tape as a filler). tape.mode; an old tape.patCut reads Cut out -->
+        <div class="ctrl-row"><div class="ctrl-label" id="sel-tape-mode-label">Mode</div>
+          <div class="seg-ctrl seg-ctrl--fit" id="seg-sel-tape-mode" role="group" aria-labelledby="sel-tape-mode-label">
+            <button type="button" class="seg-btn active" data-mode="cut" aria-pressed="true">Cut</button>
+            <button type="button" class="seg-btn" data-mode="cutout" aria-pressed="false">Cut out</button>
+            <button type="button" class="seg-btn" data-mode="ink" aria-pressed="false">Ink</button>
+          </div>
+        </div>
+        <div class="ctrl-row" id="sel-tape-ink-row" hidden><div class="ctrl-label">Ink</div>
+          <select class="panel-select" id="sel-sel-tape-ink" aria-label="Tape ink"></select>
+        </div>
         <div class="ctrl-row">
           <div class="ctrl-label">Type</div>
           <select class="panel-select" id="sel-sel-tape-pattern" aria-label="Pattern type">

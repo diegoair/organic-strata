@@ -24,7 +24,7 @@ import {
   getSymbolGrid, gridPart, snapPose, symbolFrame, withPlacementDefaults
 } from './engine/08-symbol-grid.js';
 import {
-  currentSpanLayout, freeBox
+  currentSpanLayout, freeBox, tapeMode
 } from './engine/09-symbol-render.js';
 import {
   SYMBOL_ARRANGE, componentThumbSVG, symbolCellContext
@@ -45,7 +45,7 @@ import {
 import {
   applyToSelection, elementPoses, elementPosePatch, openCellContentOverlay, renderCellPropertiesPanel, renderSymbol, renderSymbolCanvasOnly, syncSymbolRuleUI
 } from './11-symbol-ui.js';
-import { showTapeControls, syncPatternRows, usePhotoFile } from './04-appearance.js';
+import { showTapeControls, syncInkOptions, syncPatternRows, usePhotoFile } from './04-appearance.js';
 import { hooks, provide } from './hooks.js';
 // Names earlier files reach at run time (hooks.*) — live getters.
 provide({
@@ -657,12 +657,17 @@ function syncSelFree() {
     ctrl('sel-sel-tape-pattern').value = t.patType;
     [['patspacing', 'patSpacing'], ['patweight', 'patWeight'], ['patangle', 'patAngle']].forEach(([id, k]) => { ctrl('rg-sel-tape-' + id).value = t[k]; ctrl('v-sel-tape-' + id).textContent = t[k]; });
     showTapeControls('sel-tape', t);
-    ctrl('chk-sel-tape-patcut').checked = !!t.patCut;
+    const mode = tapeMode(t);   // Cut · Cut out · Ink (O-148); an old patCut reads Cut out
+    ctrl('seg-sel-tape-mode').querySelectorAll('[data-mode]').forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+    ctrl('sel-tape-hint').textContent = TAPE_HINT[mode];
+    ctrl('sel-tape-ink-row').hidden = mode !== 'ink';
+    if (mode === 'ink') syncInkOptions('sel-sel-tape-ink', t.ink != null ? t.ink : -1);   // -1 = none picked yet: the last ink
     syncPatternRows('sel-tape', t.patType);
     ctrl('sel-tape-patangle-row').hidden = t.patType === 'concentric' || t.patType === 'contour';   // as the Element's block
     const locked = free.every(([, c]) => c.locked);
-    ctrl('sel-free-tape').querySelectorAll('select, input').forEach(el => { el.disabled = locked; });
-    ['row-cellprop-color', 'row-cellprop-color-override', 'cellprop-color-hint', 'row-cellprop-seedparams'].forEach(id => { const el = ctrl(id); if (el) el.hidden = true; });   // a tape has no ink: it cuts
+    ctrl('sel-free-tape').querySelectorAll('button, select, input').forEach(el => { el.disabled = locked; });
+    // its ink is the Tape's own Ink row (Ink mode), never the cell Colour rows
+    ['row-cellprop-color', 'row-cellprop-color-override', 'cellprop-color-hint', 'row-cellprop-seedparams'].forEach(id => { const el = ctrl(id); if (el) el.hidden = true; });
   }
   if (only) {
     FREE_HIDES.forEach(id => { const el = ctrl(id); if (el) el.hidden = true; });
@@ -712,6 +717,11 @@ ctrl('sel-sel-photoalg').addEventListener('change', e => photoSet({ photoAlg: e.
 // Add tape (masking tape, Phase 3 — Dec 5, 2026) and its Tape group: the Element's Pattern rows, written on the selected
 // Tape layers (the first one read, as the photo group does).
 const tapeLayers = () => selCells().filter(([, c]) => c.free && c.source === 'tape');
+const TAPE_HINT = {
+  cut: 'Cuts its lines out of everything under it, down to the Paper.',
+  cutout: 'Cuts its whole box out, down to the Paper; the lines keep what is under them.',
+  ink: 'Draws its lines in an ink over everything under it.',
+};
 const tapeSet = patch => { tapeLayers().forEach(([, c]) => { if (!c.locked) c.tape = { ...(c.tape || {}), ...patch }; }); renderSymbolCanvasOnly(); syncSelFree(); };
 ctrl('btn-symbol-add-tape').addEventListener('click', e => {
   if (!state.symbolGrid) { e.preventDefault(); return; }
@@ -722,7 +732,8 @@ ctrl('btn-symbol-add-tape').addEventListener('click', e => {
   renderSymbol(); renderCellPropertiesPanel(); renderSelectionPanel();
 });
 ctrl('sel-sel-tape-pattern').addEventListener('change', e => tapeSet({ patType: e.target.value }));
-ctrl('chk-sel-tape-patcut').addEventListener('change', e => tapeSet({ patCut: e.target.checked }));
+ctrl('seg-sel-tape-mode').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b && !b.disabled) tapeSet({ mode: b.dataset.mode, patCut: b.dataset.mode === 'cutout' }); });
+ctrl('sel-sel-tape-ink').addEventListener('change', e => tapeSet({ ink: +e.target.value }));
 [['patspacing', 'patSpacing'], ['patweight', 'patWeight'], ['patangle', 'patAngle'], ['patamp', 'patAmp'], ['patperiod', 'patPeriod'], ['patphase', 'patPhase'],
   ['patirreg', 'patIrreg'], ['patseed', 'patSeed'], ['patcx', 'patOx'], ['patcy', 'patOy']].forEach(([id, k]) => ctrl('rg-sel-tape-' + id).addEventListener('input', e => {
   ctrl('v-sel-tape-' + id).textContent = e.target.value; tapeSet({ [k]: +e.target.value });
