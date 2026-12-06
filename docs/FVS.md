@@ -1376,11 +1376,32 @@ value … selection will be made only by the users with click or drag"* — and 
   its **drop target**: rail drags onto it become items A, B, C…; a click opens the **Selection** section. Pills stack down
   the margin in the order of their cells and never overlap, drawn at screen size at any zoom. The selection on show is in
   the content colour; saved ones grey (`--mid`: a quieter border and name, the wire and end dot faded), a click opens them again.
-- **The section** (only while a dot is open): the header — "N cells" or the saved name — with **Lock** (the cells are
+  **Since Dec 6, 2026 only saved selections keep a pill** — the selection on show has the bar below, and its own
+  pill, wire and drop target are gone.
+- **The selection bar** (Dec 6, 2026 — Diego: the pill was hidden by other sheets and hard to read; mockup
+  `explorations/selection-bar/`, ledger O-151…O-157): one `.org-floatbar` (`#fvs-selbar`, `role="toolbar"` *Selection:
+  ‹word›*), a child of `<body>`, made once and updated in place (`syncSelBar`), placed at screen size right above the
+  selection's box on screen — below it when there is no room — clear of the Steps bar, the rail, the panel and the bottom
+  floatbar, hidden while the selection is out of view (`placeSelBar`, one frame; pan, zoom, the rail and `resize` call it).
+  Shown on the Symbol step only, not in Symbol edit, edit in context or the Library view. It reads: the kind (icon + word —
+  *‹n› cells* / the saved name · *Tape* · *Photo or SVG* · *Free layer* · *‹n› layers*) · that kind's actions · **More**.
+  Cells: **Content** (opens the Library rail — content comes from there) · **Arrange** (opens the section at its tiles;
+  waits for 2 items) · **Rotate** (one step clockwise) · **Lock**. A Tape: **Tape mode** Cut · Cut out · Ink · Bring
+  forward · Send backward. A photo: the order pair. A free Element / Component, or several free layers: the order pair ·
+  Back to the grid. Every button presses the panel's own control (one behaviour, two places) and reads its state from it.
+  No Rule (O-151). A selection that mixes grid cells and free layers counts as cells.
+- **Drop on the selection** (Dec 6, 2026, O-157): a rail Element / Component dropped on a **selected grid cell** of a
+  selection of 2+ grid cells goes to the whole selection — as the next item (A, B, C…), the label under the dragged tile
+  *Fill ‹n› cells · ⌥ this cell only*, or *Add as ‹B› · ‹n› cells · ⌥ this cell only* when it already has items; every
+  selected cell lights. **⌥** (pressed or let go mid-drag, no move needed) or a cell outside the selection: that cell only,
+  *Fill this cell*. A Symbol or an asset, a free layer, a single selected cell, Compose and Component Edit drop on the cell as
+  before. The bar lets a rail drag through (`body.is-rail-dragging`).
+- **The section** (only while open — from the bar's **More** since Dec 6, 2026, the dot before; since Dec 6 the **first block
+  of the Symbol panel**): the header — "N cells" or the saved name — with **Lock** (the cells are
   locked: rules and Suggest leave them) · **Save selection…** (bookmark) · **Clear** (eraser: the cells empty) · for a
   saved one **Rename** and **Delete** (armed; the cells keep what they hold). Then:
   - **Content** (shown once there are items): the items **A, B, C…** — Elements / Components dragged from the Library rail
-    onto the box; reorder (earlier) and remove. No Choose content button and no empty-state text here (Diego, Oct 28);
+    onto the selection (the box until Dec 6, 2026); reorder (earlier) and remove. No Choose content button and no empty-state text here (Diego, Oct 28);
     a double-click on a selected cell still opens Choose content for the whole selection.
   - **Arrange** (with 2 items or more): tiles, each the selection's own cells drawn small, in ink tints, lettered — click
     applies, hover shows the letters on the canvas. Checkerboard (over N: A B C / B C A) · Rows · Columns · Diagonal ·
@@ -1412,7 +1433,8 @@ value … selection will be made only by the users with click or drag"* — and 
   selection: Suggest works on the Symbol's own contents as before. **Use generated components** as on Oct 27.
 - **A saved Symbol** dragged from the rail onto a cell is pasted from it (its 4 central cells there, the rest cut at the
   edge — Compose's `symbolPastePlan`); a click on it still opens it.
-- **Tests**: `test-fvs-selection` (35: dot, drop target, Arrange letters and phase, Save + resize, Suggest holds, Lock,
+- **Tests**: `test-fvs-selection` (35; since Dec 6 the bar — no pill for the selection on show, its place, its name, the
+  section first — instead of the dot and its drop target; Arrange letters and phase, Save + resize, Suggest holds, Lock,
   Clear, Delete armed, paste, Esc, ⌘A, ⌘Z), `test-fvs-zones` (25, the engine), `test-fvs-symmetry`, `-continuity`,
   `-drive`, `-generated` — in `test-fvs.sh` and the pre-commit hook. Not yet in the rule atlas.
 

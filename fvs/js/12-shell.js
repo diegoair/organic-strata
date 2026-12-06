@@ -195,6 +195,7 @@ export function setTier(tier, opts = {}) {
   updateStepHint(tier);
   syncFvsZoomHud();
   if (hooks.boardTierShown) hooks.boardTierShown(tier);   // a step board's first visit: its saved view, or fit (16-board.js)
+  if (hooks.syncSelBar) hooks.syncSelBar();   // the selection bar lives on the Symbol step only
 }
 
 // ── Zoom. Element, Component and Symbol are boards (16-board.js, Oct 2026): the wheel zooms the board,

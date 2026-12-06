@@ -118,7 +118,7 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   check('…never in the export', !/fvs-sel-letter/.test(F.buildSymbolSVG()), 'in the SVG');
   // the Selection's items take the same letters
   F.state.symbolSelection = new Set([12, 13]); F.selectionTouched(13); F.renderSymbol(); await w(150);
-  document.querySelector('.fvs-sel-dot').click(); await w(150);
+  document.querySelector('#fvs-selbar [data-act="more"]').click(); await w(150);
   F.selectionDrop('component', A); await w(200);
   const itemL = (document.querySelector('.fvs-sel-item__letter') || {}).textContent;
   check('a Selection item has its content’s letter on the Symbol', itemL === letterAt(5), itemL + ' vs ' + letterAt(5));
@@ -128,7 +128,7 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   // Assets: the selected cells saved as a pattern — in the rail's Assets and the Library, placed from a cell
   Organica.prompt = async o => o.value;
   F.state.symbolSelection = new Set([5, 9]); F.selectionTouched(9); F.renderSymbol(); await w(150);
-  document.querySelector('.fvs-sel-dot').click(); await w(150);
+  document.querySelector('#fvs-selbar [data-act="more"]').click(); await w(150);
   q('btn-sel-asset').click(); await w(300);
   const at = tile('asset');
   check('Save as asset: a tile in the rail’s Assets', !!at && !q('rail-g-assets').hidden && at.dataset.railName === 'Asset 1', at && at.dataset.railName);

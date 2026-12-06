@@ -179,7 +179,7 @@ export function renderSymbolCanvasOnly() {
   if (hooks.symbolEditDecorate) hooks.symbolEditDecorate(frame);   // edit in context: the other cells dim (11-symbol-edit)
   if (hooks.boardSymbolDrawn) hooks.boardSymbolDrawn();   // the working Symbol kept (18-step-boards.js)
   renderTrackLabelsOverlay();
-  if (hooks.selectionOverlay) hooks.selectionOverlay();   // the selection's dot, wire, drop target (11-selection-ui)
+  if (hooks.selectionOverlay) hooks.selectionOverlay();   // the saved selections' pills and the selection bar (11-selection-ui)
   // …and once more when this step's layout has settled. A render can run while
   // the Suggest strip above is momentarily empty: the frame is then taller, the
   // labels are measured against that, and the strip is refilled before the
@@ -396,7 +396,7 @@ export function bindSymbolCanvasSelection() {
   const addKey = e => e.metaKey || e.ctrlKey || e.shiftKey;   // ⌘ (Ctrl on Windows) or Shift: add to / remove from the selection
 
   frame.addEventListener('mousedown', e => {
-    if (e.button !== 0 || (e.target.closest && e.target.closest('.fvs-sel-overlay'))) return;   // the selection's dots are not cells
+    if (e.button !== 0 || (e.target.closest && e.target.closest('.fvs-sel-overlay'))) return;   // a saved selection's pill is not a cell
     if (rt.symbolEdit && hooks.symbolEditPress(e)) return;   // edit in context (11-symbol-edit): picks its Component's cells, or ends; a selected Component (soft) lets the press go on   // edit in context (11-symbol-edit): picks its Component's cells, or ends; no marquee meanwhile
     const pt = svgPointFromEvent(e);
     if (!pt) return;

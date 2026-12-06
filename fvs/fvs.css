@@ -163,6 +163,8 @@
   body.fvs-brush-on #symbol-frame { cursor: crosshair; }
   .fvs-rail-ghost { position: fixed; left: 0; top: 0; z-index: 200; pointer-events: none; width: 3rem; height: 3rem; background: var(--paper); border: 1px solid var(--border-strong); }
   .fvs-rail-ghost svg { width: 100%; height: 100%; display: block; }
+  /* over the selection (Dec 6, 2026 — B): what the drop will do, under the tile */
+  .fvs-rail-ghost__label { position: absolute; left: 0; top: calc(100% + var(--space-2)); white-space: nowrap; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); background: var(--ink); color: var(--paper); font-family: var(--font-display); font-size: var(--fs-small); box-shadow: var(--pane-shadow); }
   body.is-rail-dragging { cursor: grabbing; user-select: none; }
   #symbol-frame g[data-cell-index].is-drop > :first-child, #component-edit-frame [data-cell-index].is-drop, #element-svg .fvs-part.is-drop > path { stroke: var(--ink); stroke-width: 4px; vector-effect: non-scaling-stroke; fill: color-mix(in srgb, var(--ink) 8%, transparent); }
   /* Library view (Oct 6, 2026): replaces the tier views in #canvas-wrap while open; the rail and the variations dock step aside */
@@ -900,6 +902,14 @@
 
   /* a selection's box (Diego, Oct 28 — after a reference of labelled pills wired to their targets): .nc-node--pill's
      geometry, local; the port dot on its right edge, where the wire starts */
+  /* The selection bar (Dec 6, 2026 — O-151…O-157): a floatbar placed in JS over what is picked (11-selection-ui.js
+     placeSelBar: inline left / top; .org-floatbar--top when it sits below, so its tooltips open downward). Themed
+     chrome — it lies on the board, not on the work sheet. */
+  .fvs-selbar { bottom: auto; top: 0; transition: opacity var(--dur-fast) var(--ease-out), translate var(--dur-fast) var(--ease-out); }
+  @starting-style { .fvs-selbar { opacity: 0; translate: 0 var(--space-1); } }
+  body.is-rail-dragging .fvs-selbar { pointer-events: none; }   /* a drag from the rail reaches the cells under it */
+  .fvs-selbar__who { display: inline-flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2); white-space: nowrap; font-family: var(--font-display); font-size: var(--t-control-size); color: var(--ink); }
+  .fvs-selbar__word { font-family: var(--font-display); font-size: var(--t-control-size); }   /* as .nc-graph-btn__label (O-155: to be shared) */
   .fvs-sel-pill {
     --pill-h: calc(var(--space-6) + 2 * var(--space-2));
     position: absolute; pointer-events: auto; translate: -100% 0; box-sizing: border-box;
@@ -910,10 +920,6 @@
     cursor: pointer; white-space: nowrap; transition: border-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);   /* no scale: it changes with every zoom step */
   }
   .fvs-sel-pill:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .fvs-sel-pill.is-compatible { box-shadow: 0 0 0 2px var(--ink); }   /* a rail drag over it: drop here */
-  .fvs-sel-pill.is-pop { animation: fvs-sel-pop var(--dur-slow) var(--ease-overshoot); }
-  @keyframes fvs-sel-pop { 0%, 100% { scale: calc(1 / var(--nc-zoom, 1)); } 40% { scale: calc(1.04 / var(--nc-zoom, 1)); } }   /* nc-pop's, at screen size */
-  .fvs-sel-pill.is-open { border-color: var(--port-content); }
   .fvs-sel-pill__glyph { display: inline-flex; align-items: center; flex: none; }
   .fvs-sel-pill__thumb { display: inline-flex; width: var(--space-6); height: var(--space-6); border-radius: var(--radius-sm); background: var(--paper); box-shadow: 0 0 0 1px var(--border); }
   .fvs-sel-pill__thumb + .fvs-sel-pill__thumb { margin-left: calc(var(--space-6) / -2); }

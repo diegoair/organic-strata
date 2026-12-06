@@ -114,6 +114,7 @@
     'select-row':    '<rect x="2.5" y="2.5" width="11" height="11" rx="1"/><rect x="2.5" y="6.5" width="11" height="3"' + F + '/>',
     'select-column': '<rect x="2.5" y="2.5" width="11" height="11" rx="1"/><rect x="6.5" y="2.5" width="3" height="11"' + F + '/>',
     'select-class':  '<rect x="2.5" y="2.5" width="11" height="11" rx="1"/><rect x="3.5" y="3.5" width="3.5" height="3.5"' + F + '/><rect x="9" y="9" width="3.5" height="3.5"' + F + '/>',
+    // a selection of cells (FVS selection bar)
     'select-range':  '<path d="M2.5 5V2.5H5M11 2.5h2.5V5M13.5 11v2.5H11M5 13.5H2.5V11"/><rect x="5.5" y="5.5" width="5" height="5"' + F + '/>',
     /* ── glyph editor (Apostate / Living Path) ───────── */
     'edit-points':   '<path d="M2.5 13.5 6 12l6.2-6.2a1.4 1.4 0 0 0 0-2L11.7 3.3a1.4 1.4 0 0 0-2 0L3.5 9.5l-1 4Z"/><circle cx="10.5" cy="4.8" r="1"/>',

@@ -1291,7 +1291,7 @@ function mountSymbolBoard() {
   const SW = 900, GAP = 240, VX = 980;   // board units: a Symbol's sheet, the room between Symbols, Variations to its right
   const liveSheet = ctrl('board-symbol'), liveLabel = liveSheet.querySelector('.fvs-board-sheet__label');
   liveSheet.classList.add('fvs-board-symbol-sheet');
-  B.onZoom = () => { cancelAnimationFrame(B.labelsRaf); B.labelsRaf = requestAnimationFrame(() => { if (state.activeTier === 'symbol') renderTrackLabelsOverlay(); }); };   // the % labels are measured on screen
+  B.onZoom = () => { cancelAnimationFrame(B.labelsRaf); B.labelsRaf = requestAnimationFrame(() => { if (state.activeTier === 'symbol') renderTrackLabelsOverlay(); }); if (hooks.placeSelBar) hooks.placeSelBar(); };   // the % labels are measured on screen
 
   // The Symbols are kept across reloads (Diego, Oct 11, 2026 — one working Symbol then): one row per Symbol
   // ({name, custom, work, n}) + 'board' ({active}), in the user's account (Organica.store, signed out = this browser's cache).

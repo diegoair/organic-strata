@@ -418,6 +418,7 @@ export function setRailOpen(open, opts) {
 export function syncRailSpace() {
   const wrap = ctrl('canvas-wrap'), dock = ctrl('fvs-rail-dock'), railPanel = ctrl('fvs-rail-panel');   // ctrl(): it can run during init, before the const
   const open = railPanel.dataset.open === 'true' && !railPanel.classList.contains('is-empty') && !dock.hidden;
+  if (hooks.placeSelBar) hooks.placeSelBar();   // the selection bar keeps clear of the rail
   if (!open) { wrap.style.removeProperty('--fvs-rail-reserve'); return; }
   const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--space-5')) || 0;
   const right = dock.offsetLeft + railPanel.offsetLeft + railPanel.offsetWidth - wrap.getBoundingClientRect().left;
@@ -547,16 +548,33 @@ export let railPress = null, railDrag = null;   // {kind,name,tile,x,y,id} / {gh
 // A drop target other than the Symbol step's cells: { apply(kind, name, idx), cellSel } — Compose (cellSel left out:
 // its .fg-cell) and Component Edit's cells (18-step-boards.js). null = the Symbol step's own.
 export function setRailTarget(t) { rt.railTarget = t || null; }
-// The Symbol step's selection drop target (Oct 28, 2026 — 11-selection-ui): the square dot beside a selection takes
-// Elements / Components as the selection's items A, B, C…; it answers before any cell.
+// The cell under the pointer (the selection's own drop is a drop on a selected cell — railCellIndex).
 export const railCellAt = e => {
   const el = document.elementFromPoint(e.clientX, e.clientY);
-  if (!rt.railTarget && el && el.closest('.fvs-sel-drop')) return el.closest('.fvs-sel-drop');
   return el && el.closest(rt.railTarget ? (rt.railTarget.cellSel || '#fg-compose-stage .fg-cell') : '#symbol-frame [data-cell-index]');
 };
-const railCellIndex = g => (g.classList.contains('fvs-sel-drop') ? 'drop' : +(g.dataset.cellIndex != null ? g.dataset.cellIndex : g.dataset.i));
+// A drop on a selected grid cell fills the whole selection (Dec 6, 2026 — the selection bar, B): as the old pill did,
+// the dragged Element / Component becomes one of the selection's items; ⌥ fills only the cell under the pointer.
+// One selected cell, a Symbol or an asset, a free layer or Compose / Component Edit: the cell's own drop, as before.
+const selectionFillsAt = (g, e, kind) => {
+  if (rt.railTarget || !e || e.altKey || kind === 'symbol' || kind === 'asset' || g.dataset.cellIndex == null) return false;
+  const i = +g.dataset.cellIndex, c = state.symbolCells[i];
+  return state.symbolSelection.has(i) && !!c && !c.free && selectionDropCount() > 1;   // grid cells only: a Tape or a photo takes no item
+};
+export const selectionDropCount = () => [...state.symbolSelection].filter(i => state.symbolCells[i] && !state.symbolCells[i].free).length;
+const railCellIndex = (g, e, kind) => (selectionFillsAt(g, e, kind) ? 'drop' : +(g.dataset.cellIndex != null ? g.dataset.cellIndex : g.dataset.i));
 export const clearRailDrop = () => document.querySelectorAll('#canvas-wrap .is-drop, #canvas-wrap .is-compatible, #canvas-wrap .is-incompatible').forEach(g => g.classList.remove('is-drop', 'is-compatible', 'is-incompatible'));
 
+// the label under the dragged tile while a selection is there: 'all' — Fill N cells (or Add as B, when the selection
+// already holds items: the drop adds the next one, O-157) · ⌥ this cell only; 'one' — Fill this cell; '' — none
+function railDragLabel(what) {
+  if (!railDrag) return;
+  let l = railDrag.ghost.querySelector('.fvs-rail-ghost__label');
+  if (!what) { if (l) l.remove(); return; }
+  if (!l) { l = document.createElement('span'); l.className = 'fvs-rail-ghost__label'; railDrag.ghost.appendChild(l); }
+  const n = selectionDropCount(), cells = n + (n === 1 ? ' cell' : ' cells'), k = hooks.selectionItemCount ? hooks.selectionItemCount() : 0;
+  l.textContent = what === 'one' ? 'Fill this cell' : (k ? `Add as ${String.fromCharCode(65 + k)} · ${cells}` : `Fill ${cells}`) + ' · ⌥ this cell only';
+}
 export function cancelRailDrag() {
   if (railDrag) railDrag.ghost.remove();
   if (railPress && railPress.tile) railPress.tile.classList.remove('is-dragging');
@@ -583,9 +601,26 @@ window.addEventListener('pointermove', e => {
   }
   e.preventDefault();
   railDrag.ghost.style.transform = `translate3d(${e.clientX - 24}px, ${e.clientY - 24}px, 0)`;
-  const g = railCellAt(e), idx = g ? railCellIndex(g) : null;
-  if (idx !== railDrag.idx) { clearRailDrop(); if (g) g.classList.add(idx === 'drop' ? (railPress.kind === 'symbol' || railPress.kind === 'asset' ? 'is-incompatible' : 'is-compatible') : 'is-drop'); railDrag.idx = idx; }
+  railHit(e);
 });
+// what is under the dragged tile: the whole selection (every selected cell lights) or one cell; ⌥ = one cell
+function railHit(e) {
+  railDrag.at = { clientX: e.clientX, clientY: e.clientY };
+  const g = railCellAt(e), idx = g ? railCellIndex(g, e, railPress.kind) : null;
+  const one = g && idx !== 'drop' && !rt.railTarget && g.dataset.cellIndex != null && selectionDropCount() > 1;   // a single cell while a selection is there
+  const key = idx + '|' + !!one;
+  if (key === railDrag.key) return;
+  railDrag.key = key; railDrag.idx = idx;
+  clearRailDrop();
+  if (idx === 'drop') document.querySelectorAll('#symbol-frame [data-cell-index]').forEach(c => { if (state.symbolSelection.has(+c.dataset.cellIndex) && !(state.symbolCells[+c.dataset.cellIndex] || {}).free) c.classList.add('is-drop'); });
+  else if (g) g.classList.add('is-drop');
+  railDragLabel(idx === 'drop' ? 'all' : one ? 'one' : '');
+}
+// ⌥ pressed or let go while the tile stays still: the target changes with it
+['keydown', 'keyup'].forEach(t => window.addEventListener(t, e => {
+  if (e.key !== 'Alt' || !railDrag || !railDrag.at) return;
+  railHit({ ...railDrag.at, altKey: t === 'keydown' });
+}));
 window.addEventListener('pointerup', e => {
   if (!railPress || e.pointerId !== railPress.id) return;
   const press = railPress, drag = railDrag;

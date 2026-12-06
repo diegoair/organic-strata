@@ -102,7 +102,7 @@ const rows = await P.ev(`const F = window.__fvs, rows = [], check = (n, ok, got)
   const items = F.buildSymbolItems(), last = items[items.length - 1];
   check('Add tape: a free Tape layer on top, over the whole sheet', ti >= 4 && C[ti].source === 'tape' && C[ti].free.w === 1 && last.type === 'tape' && last.index === ti && F.symbolHasTape(), JSON.stringify([ti, last && last.type]));
   F.state.symbolSelection = new Set([ti]); F.selectionTouched(ti); F.renderSymbolCanvasOnly(); await w(150);   // a click on it (11-symbol-ui)
-  check('A selected Tape: its controls open at once — the Selection with its Tape group, the pill named Tape (Dec 6, 2026)', !document.getElementById('sym-selection-section').hidden && !document.getElementById('sel-free-tape').hidden && (document.querySelector('.fvs-sel-dot .fvs-sel-pill__name') || {}).textContent === 'Tape', [document.getElementById('sym-selection-section').hidden, (document.querySelector('.fvs-sel-dot .fvs-sel-pill__name') || {}).textContent].join(' '));
+  check('A selected Tape: its controls open at once — the Selection with its Tape group, the bar named Tape (Dec 6, 2026)', !document.getElementById('sym-selection-section').hidden && !document.getElementById('sel-free-tape').hidden && document.getElementById('fvs-selbar').getAttribute('aria-label') === 'Selection: Tape', [document.getElementById('sym-selection-section').hidden, document.getElementById('fvs-selbar').getAttribute('aria-label')].join(' '));
   F.state.symbolSelection.clear(); F.selectionTouched(null); F.renderSymbolCanvasOnly();
   const tsvg = F.buildSymbolSVG(), mi = tsvg.indexOf('<mask id="tape-' + ti + '-'), gi = tsvg.indexOf('mask="url(#tape-' + ti + '-');
   check('the cells below it are inside the tape mask; the lines black in it', mi > 0 && gi > mi && tsvg.slice(gi).includes('data-cell-index="0"') && /<mask id="tape-[^>]*>[^]*stroke="black"/.test(tsvg), mi + '/' + gi);
@@ -155,6 +155,11 @@ const rows = await P.ev(`const F = window.__fvs, rows = [], check = (n, ok, got)
   F.state.symbolSelection = new Set([ti]); F.selectionTouched(ti); F.renderSymbolCanvasOnly(); await w(150);   // a click on it
   const segOn = document.querySelector('#seg-sel-tape-mode [aria-pressed="true"]');
   check('the Selection shows the Mode as Ink, and the Ink row on Ink 1', segOn && segOn.dataset.mode === 'ink' && !document.getElementById('sel-tape-ink-row').hidden && document.getElementById('sel-sel-tape-ink').value === '0', segOn && segOn.dataset.mode);
+  { const bar = document.getElementById('fvs-selbar'), on = () => (bar.querySelector('[data-act="mode"][aria-pressed="true"]') || {}).dataset;
+    check('the bar: Tape mode Cut · Cut out · Ink, Ink pressed; Bring forward / Send backward; no Rule', on() && on().mode === 'ink' && bar.querySelectorAll('[data-act="mode"]').length === 3 && bar.querySelector('[data-act="forward"]') && bar.querySelector('[data-act="backward"]') && !bar.querySelector('[data-act="rule"]'), JSON.stringify([on() && on().mode, [...bar.querySelectorAll('[data-act]')].map(b => b.dataset.act + ':' + b.getAttribute('aria-pressed') + ':' + b.getAttribute('aria-disabled')), C[ti].tape.mode, C[ti].locked]));
+    bar.querySelector('[data-act="mode"][data-mode="cut"]').click(); await w(100);
+    check('…a press on Cut in the bar sets the Tape (through the panel control) and the bar follows', C[ti].tape.mode === 'cut' && on() && on().mode === 'cut' && document.querySelector('#seg-sel-tape-mode [aria-pressed="true"]').dataset.mode === 'cut', C[ti].tape.mode);
+    bar.querySelector('[data-act="mode"][data-mode="ink"]').click(); await w(100); }
   document.querySelector('#seg-sel-tape-mode [data-mode="cutout"]').click(); await w(100);
   check('a click on Cut out sets the mode (and patCut, for older readers) and hides the Ink row', C[ti].tape.mode === 'cutout' && C[ti].tape.patCut === true && document.getElementById('sel-tape-ink-row').hidden, JSON.stringify([C[ti].tape.mode, C[ti].tape.patCut]));
   C[ti].tape = { ...C[ti].tape, mode: 'cut', patCut: false }; delete C[ti].tape.ink;

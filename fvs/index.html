@@ -1561,6 +1561,319 @@
     </div>
     </div>
 
+    <!-- The Selection first (Dec 6, 2026 — the selection bar, O-151…O-157): opened from the bar's More, it leads the
+         panel; its own block, so its DOM order is its place (focus order = what is seen). Hidden when closed. -->
+    <div class="tier-block" data-tier="symbol">
+    <!-- The selection is the interaction (Diego, Oct 28, 2026 — Zones removed): cells picked on the canvas get the selection
+         bar; its More opens this section (fvs/js/11-selection-ui.js). The old Fill select stays, hidden, as the
+         store of the panel's mode (the regression page and older saves set it); every block keeps its ids. -->
+    <div class="panel-section fvs-sel-section" id="sym-selection-section" hidden>
+      <!-- Selection as icons (Diego, Dec 1, 2026 — design-system CONSULT): the title, then one row of icon commands without a
+           frame (cell commands, the selection record, the destructive last); each icon's name is its aria-label, shown on hover -->
+      <div class="fvs-sel-head">
+        <div class="fvs-sel-head__name"><h3 id="sel-title">Selection</h3></div>
+        <div class="fvs-sel-actions" role="group" aria-label="Selection">
+          <button type="button" class="org-btn org-btn--icon org-btn--icon-toggle" data-icon-slot id="btn-sel-lock" aria-pressed="false" aria-label="Lock cells"></button>
+          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-detach" aria-label="Detach" aria-describedby="sel-grid-hint"></button>
+          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-attach" aria-label="Back to the grid" aria-describedby="sel-grid-hint"></button>
+          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-save" aria-label="Save selection…"></button>
+          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-rename" aria-label="Rename selection…" hidden></button>
+          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-asset" aria-label="Save as asset…"></button>
+          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-clear" aria-label="Clear cells"></button>
+          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-delete" data-armed="Delete?" aria-label="Delete saved selection" hidden></button>
+        </div>
+      </div>
+      <p class="org-panel__hint" id="sel-grid-hint" hidden></p>
+      <!-- Cells (span) on top, as icons: the moved row-cellprop-span holds them (11-selection-ui.js) -->
+      <div id="sel-span-top"></div>
+      <div id="sel-content-block" hidden><!-- only with items: they come from rail drops on a selected cell (Dec 6, 2026; was the selection's box) -->
+        <div class="sub-label">Content</div>
+        <div class="fg-list" role="list" id="sel-items"></div>
+      </div>
+      <div id="sel-arrange-block" hidden>
+        <div class="sub-label">Arrange</div>
+        <div class="fvs-arrange-grid" id="sel-arrange" role="group" aria-label="Arrange"></div>
+        <div class="ctrl-row" id="sel-seq-row" hidden><div class="ctrl-label" id="sel-seq-label">Sequence</div>
+          <div class="seg-ctrl" id="sel-seq" role="group" aria-labelledby="sel-seq-label"></div>
+        </div>
+      </div>
+      <!-- Transform as icons: Rotation · Flip · front / back on one wrapping line, then Scale (11-selection-ui.js) -->
+      <div class="fvs-sel-transform" id="sel-transform-icons"></div>
+      <div id="sel-transform"></div>
+      <!-- Front / back (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §1): the selected cells over (under) every other cell, as in
+           Component Edit; the arrows are Diego's (Q3). The hint says why a button does nothing (Multiply) or what stays under (Paper under). -->
+      <div class="fvs-sel-iconrow" id="row-sel-order" role="group" aria-label="Order">
+        <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-forward" aria-keyshortcuts="Alt+ArrowUp" aria-describedby="sel-order-hint" aria-label="Bring forward"></button>
+        <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-backward" aria-keyshortcuts="Alt+ArrowDown" aria-describedby="sel-order-hint" aria-label="Send backward"></button>
+      </div>
+      <p class="org-panel__hint" id="sel-order-hint" hidden></p>
+      <!-- Free layers (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §3): Detach takes the selected cells' contents off the grid,
+           where they are; Back to the grid puts a free layer in its own cell, else the nearest empty one. -->
+      <!-- a free layer's place on the sheet, in % (only free layers selected) -->
+      <div id="sel-free-place" hidden>
+        <div class="ctrl-row" id="row-cellprop-free-x"><div class="ctrl-label" title="The centre, in % of the sheet’s width from the left">X</div><input type="range" id="rg-cellprop-free-x" min="0" max="100" step="0.1" value="50" aria-label="X"><span class="ctrl-val" id="v-cellprop-free-x">50</span></div>
+        <div class="ctrl-row" id="row-cellprop-free-y"><div class="ctrl-label" title="The centre, in % of the sheet’s height from the top">Y</div><input type="range" id="rg-cellprop-free-y" min="0" max="100" step="0.1" value="50" aria-label="Y"><span class="ctrl-val" id="v-cellprop-free-y">50</span></div>
+        <div class="ctrl-row" id="row-cellprop-free-w"><div class="ctrl-label" title="In % of the sheet’s width">Width</div><input type="range" id="rg-cellprop-free-w" min="1" max="200" step="0.1" value="50" aria-label="Width"><span class="ctrl-val" id="v-cellprop-free-w">50</span></div>
+        <div class="ctrl-row" id="row-cellprop-free-h"><div class="ctrl-label" title="In % of the sheet’s height">Height</div><input type="range" id="rg-cellprop-free-h" min="1" max="200" step="0.1" value="50" aria-label="Height"><span class="ctrl-val" id="v-cellprop-free-h">50</span></div>
+        <!-- any angle: the Symbol's own Rotation row is a menu of steps, hidden for a free layer (both write cell.rotation) -->
+        <div class="ctrl-row" id="row-cellprop-free-rot"><div class="ctrl-label">Rotation</div><input type="range" id="rg-cellprop-free-rot" min="-180" max="180" step="1" value="0" aria-label="Rotation"><span class="ctrl-val" id="v-cellprop-free-rot">0</span></div>
+      </div>
+      <!-- a photo layer (step 3): the Photo engine's look; its place is the rows above -->
+      <div id="sel-free-photo" hidden>
+        <div class="fvs-photo-row">
+          <button type="button" class="org-btn org-btn--sm" id="btn-sel-photo-replace">Replace photo or SVG…</button>
+        </div>
+        <div class="ctrl-row"><div class="ctrl-label" id="sel-photolook-label">Look</div>
+          <div class="seg-ctrl" id="seg-sel-photolook" role="group" aria-labelledby="sel-photolook-label">
+            <button type="button" class="seg-btn active" data-look="normal" aria-pressed="true">Normal</button>
+            <button type="button" class="seg-btn" data-look="tone" aria-pressed="false">Tone</button>
+            <button type="button" class="seg-btn" data-look="dither" aria-pressed="false">Dither</button>
+          </div>
+        </div>
+        <div class="ctrl-row" id="sel-photoalg-row">
+          <div class="ctrl-label" id="sel-photoalg-label">Algorithm</div>
+          <select class="panel-select" id="sel-sel-photoalg" aria-labelledby="sel-photoalg-label">
+            <option value="fs">Floyd–Steinberg</option>
+            <option value="atkinson">Atkinson</option>
+            <option value="bayer">Bayer</option>
+            <option value="threshold">Threshold</option>
+          </select>
+        </div>
+        <div class="ctrl-row" id="sel-photodot-row">
+          <div class="ctrl-label" title="The size of one dot, in 1/100 of the sheet’s shorter side — sizing the layer keeps it.">Dot size</div>
+          <input type="range" id="rg-sel-photodot" min="0.25" max="10" step="0.25" value="1" aria-label="Dot size">
+          <span class="ctrl-val" id="v-sel-photodot">1</span>
+        </div>
+        <div class="ctrl-row" id="sel-photocontrast-row">
+          <div class="ctrl-label" title="Pushes the photo’s tones apart (higher) or together (lower) before they take the Palette’s inks.">Contrast</div>
+          <input type="range" id="rg-sel-photocontrast" min="-100" max="100" step="1" value="0" aria-label="Contrast">
+          <span class="ctrl-val" id="v-sel-photocontrast">0</span>
+        </div>
+      </div>
+      <!-- A Tape layer (masking tape, Phase 3 — Dec 5, 2026; design-system CONSULT the same day): its Pattern cuts what is
+           under it, down to the Paper. The rows are the Element's Pattern rows (prefix sel-tape: syncPatternRows reads them). -->
+      <div id="sel-free-tape" hidden>
+        <div class="sub-label">Tape</div>
+        <p class="org-panel__hint" id="sel-tape-hint">Cuts its lines out of everything under it, down to the Paper.</p>
+        <!-- Mode (Dec 6, 2026 — O-147 / O-148): Cut (its lines cut down to the Paper) · Cut out (the box cuts, the lines keep)
+             · Ink (its lines drawn in an ink over what is under it: the Tape as a filler). tape.mode; an old tape.patCut reads Cut out -->
+        <div class="ctrl-row"><div class="ctrl-label" id="sel-tape-mode-label">Mode</div>
+          <div class="seg-ctrl seg-ctrl--fit" id="seg-sel-tape-mode" role="group" aria-labelledby="sel-tape-mode-label">
+            <button type="button" class="seg-btn active" data-mode="cut" aria-pressed="true">Cut</button>
+            <button type="button" class="seg-btn" data-mode="cutout" aria-pressed="false">Cut out</button>
+            <button type="button" class="seg-btn" data-mode="ink" aria-pressed="false">Ink</button>
+          </div>
+        </div>
+        <div class="ctrl-row" id="sel-tape-ink-row" hidden><div class="ctrl-label">Ink</div>
+          <select class="panel-select" id="sel-sel-tape-ink" aria-label="Tape ink"></select>
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label">Type</div>
+          <select class="panel-select" id="sel-sel-tape-pattern" aria-label="Pattern type">
+            <option value="lines" selected>Lines</option>
+            <option value="crosshatch">Crosshatch</option>
+            <option value="dots">Dots</option>
+            <option value="concentric">Concentric</option>
+            <option value="rays">Rays</option>
+            <option value="contour">Contour</option>
+          </select>
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label" title="Distance between lines / dots / rings; 100 is the layer’s shorter side.">Spacing</div>
+          <input type="range" id="rg-sel-tape-patspacing" min="3" max="30" step="0.5" value="12" aria-label="Spacing">
+          <span class="ctrl-val" id="v-sel-tape-patspacing">12</span>
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label" title="Line width, or dot diameter.">Weight</div>
+          <input type="range" id="rg-sel-tape-patweight" min="0.5" max="20" step="0.5" value="6" aria-label="Weight">
+          <span class="ctrl-val" id="v-sel-tape-patweight">6</span>
+        </div>
+        <div class="ctrl-row" id="sel-tape-patangle-row">
+          <div class="ctrl-label" title="Direction of the lines, or rotation of the dot grid.">Angle</div>
+          <input type="range" id="rg-sel-tape-patangle" min="-90" max="90" step="1" value="30" aria-label="Angle">
+          <span class="ctrl-val" id="v-sel-tape-patangle">30</span>
+        </div>
+        <div class="ctrl-row" id="sel-tape-patamp-row" hidden>
+          <div class="ctrl-label" title="How far each line waves to either side. 0 is straight lines.">Amplitude</div>
+          <input type="range" id="rg-sel-tape-patamp" min="0" max="20" step="0.5" value="0" aria-label="Amplitude">
+          <span class="ctrl-val" id="v-sel-tape-patamp">0</span>
+        </div>
+        <div class="ctrl-row" id="sel-tape-patperiod-row" hidden>
+          <div class="ctrl-label" title="The length of one wave.">Period</div>
+          <input type="range" id="rg-sel-tape-patperiod" min="4" max="100" step="1" value="30" aria-label="Period">
+          <span class="ctrl-val" id="v-sel-tape-patperiod">30</span>
+        </div>
+        <div class="ctrl-row" id="sel-tape-patphase-row" hidden>
+          <div class="ctrl-label" title="How much the wave moves on from one line to the next.">Phase</div>
+          <input type="range" id="rg-sel-tape-patphase" min="-50" max="50" step="1" value="0" aria-label="Phase">
+          <span class="ctrl-val" id="v-sel-tape-patphase">0</span>
+        </div>
+        <div class="ctrl-row" id="sel-tape-patirreg-row" hidden>
+          <div class="ctrl-label" title="A hand-laid tremor along each line. 0 is clean lines.">Irregularity</div>
+          <input type="range" id="rg-sel-tape-patirreg" min="0" max="10" step="0.25" value="0" aria-label="Irregularity">
+          <span class="ctrl-val" id="v-sel-tape-patirreg">0</span>
+        </div>
+        <div class="ctrl-row" id="sel-tape-patseed-row" hidden>
+          <div class="ctrl-label" title="Same seed, same irregularity.">Seed</div>
+          <input type="range" id="rg-sel-tape-patseed" min="0" max="99" step="1" value="0" aria-label="Seed">
+          <span class="ctrl-val" id="v-sel-tape-patseed">0</span>
+        </div>
+        <div class="ctrl-row" id="sel-tape-patcx-row" hidden>
+          <div class="ctrl-label" title="Where the rings and rays start, across. 50 is the layer’s centre.">Centre x</div>
+          <input type="range" id="rg-sel-tape-patcx" min="-50" max="150" step="1" value="50" aria-label="Centre x">
+          <span class="ctrl-val" id="v-sel-tape-patcx">50</span>
+        </div>
+        <div class="ctrl-row" id="sel-tape-patcy-row" hidden>
+          <div class="ctrl-label" title="Where the rings and rays start, down. 50 is the layer’s centre.">Centre y</div>
+          <input type="range" id="rg-sel-tape-patcy" min="-50" max="150" step="1" value="50" aria-label="Centre y">
+          <span class="ctrl-val" id="v-sel-tape-patcy">50</span>
+        </div>
+      </div>
+      <p class="panel-note" id="note-sel-free-mixed" hidden>X, Y, Width and Height show when only free layers are selected.</p>
+      <!-- Look (Nov 30, 2026 — plan docs/FVS-IN-CONTEXT.md step 3, 11-symbol-edit.js): the selected cells' Style and stroke, on
+           their own copy; Edit shape… opens the one selected cell in context -->
+      <!-- Look (Style · Stroke width · Edit shape…) left the Selection (Diego, Dec 1, 2026): a double press opens the Element
+           panel on the cell; kept hidden for the code that still reads it -->
+      <div id="sel-look" hidden>
+        <div class="ctrl-row"><div class="ctrl-label">Style</div>
+          <select class="panel-select" id="sel-cell-style" aria-label="Cell style">
+            <option value="__mixed" hidden disabled>Mixed</option><option value="">As drawn</option><option value="fill">Fill</option><option value="stroke">Stroke</option>
+          </select>
+        </div>
+        <div class="ctrl-row" id="row-cell-strokew" hidden><div class="ctrl-label">Stroke width</div>
+          <input type="range" id="rg-cell-strokew" min="1" max="20" step="1" value="4" aria-label="Stroke width">
+          <span class="ctrl-val" id="v-cell-strokew">4</span>
+        </div>
+        <button class="mini-btn" id="btn-cell-editshape" style="width:100%">Edit shape…</button>
+      </div>
+      <!-- Rule left the Selection (Diego, Dec 1, 2026); a saved selection's rule still applies (applySelectionsNow). Hidden, kept for that. -->
+      <div class="ctrl-row" hidden><select class="panel-select" id="sel-sel-rule" aria-label="Rule"></select></div>
+      <div id="sel-rule-host" hidden>
+      <div id="symbol-rule-block" hidden>
+        <div class="ctrl-row">
+          <select class="panel-select" id="sel-symbol-rule" aria-label="Rule">
+            <option value="oscillator" selected>Rhythm</option>
+            <option value="checkerboard">Checkerboard</option>
+            <option value="rows">Rows</option>
+            <option value="columns">Columns</option>
+            <option value="radial">Radial</option>
+            <option value="wave">Wave</option>
+            <option value="orientation">Orientation (up / down triangles)</option>
+            <option value="random">Random (transforms only)</option>
+          </select>
+        </div>
+
+        <div id="rp-orientation" class="rule-params" hidden>
+          <p class="org-panel__hint">For triangular grids: decide what the up-pointing and the down-pointing cells hold. A filled down cell is turned 180° so it stays a triangle that fills its cell; Empty leaves a hole.</p>
+          <div class="ctrl-row"><div class="ctrl-label">Up cells</div>
+            <select class="panel-select" id="sel-rule-ori-up"><option value="filled">Filled</option><option value="empty">Empty</option></select>
+          </div>
+          <div class="ctrl-row"><div class="ctrl-label">Down cells</div>
+            <select class="panel-select" id="sel-rule-ori-down"><option value="empty">Empty</option><option value="filled">Filled</option></select>
+          </div>
+        </div>
+        <div id="rp-oscillator" class="rule-params">
+          <div class="ctrl-row"><div class="ctrl-label">Angle step</div>
+            <select class="panel-select" id="sel-rule-osc-angle"><option value="90">90°</option><option value="180">180°</option></select>
+          </div>
+          <div class="ctrl-row"><div class="ctrl-label">Row shift</div>
+            <input type="range" id="rg-rule-osc-shift" min="0" max="2" step="0.05" value="1"><span class="ctrl-val" id="v-rule-osc-shift">1</span>
+          </div>
+          <div class="ctrl-row"><div class="ctrl-label">Period</div>
+            <input type="range" id="rg-rule-osc-period" min="2" max="6" step="1" value="3"><span class="ctrl-val" id="v-rule-osc-period">3</span>
+          </div>
+          <div class="ctrl-row"><div class="ctrl-label">Phase</div>
+            <input type="range" id="rg-rule-osc-phase" min="0" max="5" step="1" value="1"><span class="ctrl-val" id="v-rule-osc-phase">1</span>
+          </div>
+        </div>
+
+        <div id="rp-checkerboard" class="rule-params" hidden>
+          <div class="ctrl-row"><div class="ctrl-label">Cells A</div>
+            <select class="panel-select" id="sel-rule-chk-rota"><option value="0" selected>0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select>
+          </div>
+          <div class="ctrl-row"><div class="ctrl-label">Cells B</div>
+            <select class="panel-select" id="sel-rule-chk-rot"><option value="0">0°</option><option value="90" selected>90°</option><option value="180">180°</option><option value="270">270°</option></select>
+          </div>
+          <!-- Start at · A · B (Diego, Oct 13, 2026 — the Component step's word): drives the hidden checkbox, which stays the stored value (swap) -->
+          <div class="ctrl-row"><div class="ctrl-label">Start at</div>
+            <div class="seg-ctrl" role="group" aria-label="Start at" data-start-seg>
+              <button type="button" class="seg-btn active" data-start="0" aria-pressed="true" aria-label="State A">A</button>
+              <button type="button" class="seg-btn" data-start="1" aria-pressed="false" aria-label="State B">B</button>
+            </div>
+          </div>
+          <input type="checkbox" id="chk-rule-chk-swap" data-start-check hidden>
+          <label class="check-row"><input type="checkbox" id="chk-rule-chk-flip"><span>Flip B instead of rotate</span></label>
+        </div>
+
+        <div id="rp-rows" class="rule-params" hidden>
+          <div class="ctrl-row"><div class="ctrl-label">Step</div>
+            <input type="range" id="rg-rule-rows-step" min="0" max="270" step="90" value="90"><span class="ctrl-val" id="v-rule-rows-step">90</span>
+          </div>
+          <div class="ctrl-row"><div class="ctrl-label">Mode</div>
+            <select class="panel-select" id="sel-rule-rows-mode"><option value="alternate" selected>Alternate</option><option value="ramp">Ramp</option></select>
+          </div>
+        </div>
+
+        <div id="rp-columns" class="rule-params" hidden>
+          <div class="ctrl-row"><div class="ctrl-label">Step</div>
+            <input type="range" id="rg-rule-cols-step" min="0" max="270" step="90" value="90"><span class="ctrl-val" id="v-rule-cols-step">90</span>
+          </div>
+          <div class="ctrl-row"><div class="ctrl-label">Mode</div>
+            <select class="panel-select" id="sel-rule-cols-mode"><option value="alternate" selected>Alternate</option><option value="ramp">Ramp</option></select>
+          </div>
+        </div>
+
+        <div id="rp-radial" class="rule-params" hidden>
+          <label class="check-row"><input type="checkbox" id="chk-rule-radial-snap" checked><span>Snap to 90°</span></label>
+          <div class="ctrl-row"><div class="ctrl-label">Direction</div>
+            <select class="panel-select" id="sel-rule-radial-chir"><option value="1" selected>Clockwise</option><option value="-1">Counter-clockwise</option></select>
+          </div>
+        </div>
+
+        <div id="rp-wave" class="rule-params" hidden>
+          <div class="ctrl-row"><div class="ctrl-label">Amplitude</div>
+            <input type="range" id="rg-rule-wave-amp" min="0" max="180" step="5" value="90"><span class="ctrl-val" id="v-rule-wave-amp">90</span>
+          </div>
+          <div class="ctrl-row"><div class="ctrl-label">Frequency</div>
+            <input type="range" id="rg-rule-wave-freq" min="0.2" max="3" step="0.1" value="1"><span class="ctrl-val" id="v-rule-wave-freq">1</span>
+          </div>
+          <div class="ctrl-row"><div class="ctrl-label">Phase</div>
+            <input type="range" id="rg-rule-wave-phase" min="0" max="360" step="10" value="0"><span class="ctrl-val" id="v-rule-wave-phase">0</span>
+          </div>
+          <label class="check-row"><input type="checkbox" id="chk-rule-wave-snap" checked><span>Snap to 90°</span></label>
+        </div>
+
+        <div class="sub-label" style="margin-top:var(--space-2)">Vary</div>
+        <div class="check-group">
+          <label class="check-row"><input type="checkbox" id="chk-rule-rotation" checked><span>Rotation</span></label>
+          <label class="check-row"><input type="checkbox" id="chk-rule-flip"><span>Flip</span></label>
+          <label class="check-row"><input type="checkbox" id="chk-rule-scale"><span>Scale</span></label>
+        </div>
+        <div class="ctrl-row" id="row-rule-scalerange" hidden>
+          <div class="ctrl-label">Scale range</div>
+          <input type="range" id="rg-rule-scale-min" min="20" max="100" step="5" value="75"><span class="ctrl-val" id="v-rule-scale-min">75</span>
+          <input type="range" id="rg-rule-scale-max" min="100" max="300" step="5" value="125"><span class="ctrl-val" id="v-rule-scale-max">125</span>
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label">Seed</div>
+          <input type="number" class="panel-input" id="num-rule-seed" value="1" min="0" max="999999" step="1" style="width:70%">
+          <button class="icon-btn" id="btn-rule-seed-random" title="Random seed" aria-label="Random seed">
+            <svg class="ico ico--sm" data-icon="refresh" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.6-3.65"/><path d="M13 2.3V6h-3.7"/></svg>
+          </button>
+        </div>
+        <button class="mini-btn" id="btn-rule-choose-content" style="width:100%">Set content for all cells…</button>
+        <button class="mini-btn" id="btn-symbol-apply-rule" style="width:100%;margin-top:var(--space-1)">Apply rule</button>
+        <button class="mini-btn" id="btn-symbol-clear-rule" style="width:100%;margin-top:var(--space-1)">Reset &amp; apply to all</button>
+        <p class="org-panel__hint">The rule sets each cell’s turn, flip and size from its row, column or position. Content is not changed. Locked cells are skipped; <em>Reset &amp; apply to all</em> ignores locks.</p>
+      </div>
+      </div>
+      <div id="sel-cells"></div>
+      <div id="symbol-manual-block" hidden><!-- the Cell properties rows this section does not show (Fit · Colour · Shape …): their ids stay for syncCellProps -->
+        <div id="symbol-cell-empty" class="org-empty">No cell selected.</div>
+        <div id="symbol-cell-props" hidden><!-- filled by cellPropsHTML() (fvs/js/11-symbol-ui.js) — one block for Symbol and Compose --></div>
+      </div>
+    </div>
+    </div>
     <div class="tier-block" data-tier="symbol">
     <div class="panel-section" id="sym-canvas-section">
       <h3>Canvas <span class="hint" id="symbol-canvas-hint"></span></h3>
@@ -2114,315 +2427,6 @@
     <div id="fvs-shade"></div>
 
     <div class="tier-block" data-tier="symbol">
-    <!-- The selection is the interaction (Diego, Oct 28, 2026 — Zones removed): cells picked on the canvas get a dot in the
-         sheet's margin; the dot opens this section (fvs/js/11-selection-ui.js). The old Fill select stays, hidden, as the
-         store of the panel's mode (the regression page and older saves set it); every block keeps its ids. -->
-    <div class="panel-section fvs-sel-section" id="sym-selection-section" hidden>
-      <!-- Selection as icons (Diego, Dec 1, 2026 — design-system CONSULT): the title, then one row of icon commands without a
-           frame (cell commands, the selection record, the destructive last); each icon's name is its aria-label, shown on hover -->
-      <div class="fvs-sel-head">
-        <div class="fvs-sel-head__name"><h3 id="sel-title">Selection</h3></div>
-        <div class="fvs-sel-actions" role="group" aria-label="Selection">
-          <button type="button" class="org-btn org-btn--icon org-btn--icon-toggle" data-icon-slot id="btn-sel-lock" aria-pressed="false" aria-label="Lock cells"></button>
-          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-detach" aria-label="Detach" aria-describedby="sel-grid-hint"></button>
-          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-attach" aria-label="Back to the grid" aria-describedby="sel-grid-hint"></button>
-          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-save" aria-label="Save selection…"></button>
-          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-rename" aria-label="Rename selection…" hidden></button>
-          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-asset" aria-label="Save as asset…"></button>
-          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-clear" aria-label="Clear cells"></button>
-          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-delete" data-armed="Delete?" aria-label="Delete saved selection" hidden></button>
-        </div>
-      </div>
-      <p class="org-panel__hint" id="sel-grid-hint" hidden></p>
-      <!-- Cells (span) on top, as icons: the moved row-cellprop-span holds them (11-selection-ui.js) -->
-      <div id="sel-span-top"></div>
-      <div id="sel-content-block" hidden><!-- only with items: they come from drops on the selection's box (Diego, Oct 28) -->
-        <div class="sub-label">Content</div>
-        <div class="fg-list" role="list" id="sel-items"></div>
-      </div>
-      <div id="sel-arrange-block" hidden>
-        <div class="sub-label">Arrange</div>
-        <div class="fvs-arrange-grid" id="sel-arrange" role="group" aria-label="Arrange"></div>
-        <div class="ctrl-row" id="sel-seq-row" hidden><div class="ctrl-label" id="sel-seq-label">Sequence</div>
-          <div class="seg-ctrl" id="sel-seq" role="group" aria-labelledby="sel-seq-label"></div>
-        </div>
-      </div>
-      <!-- Transform as icons: Rotation · Flip · front / back on one wrapping line, then Scale (11-selection-ui.js) -->
-      <div class="fvs-sel-transform" id="sel-transform-icons"></div>
-      <div id="sel-transform"></div>
-      <!-- Front / back (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §1): the selected cells over (under) every other cell, as in
-           Component Edit; the arrows are Diego's (Q3). The hint says why a button does nothing (Multiply) or what stays under (Paper under). -->
-      <div class="fvs-sel-iconrow" id="row-sel-order" role="group" aria-label="Order">
-        <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-forward" aria-keyshortcuts="Alt+ArrowUp" aria-describedby="sel-order-hint" aria-label="Bring forward"></button>
-        <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-backward" aria-keyshortcuts="Alt+ArrowDown" aria-describedby="sel-order-hint" aria-label="Send backward"></button>
-      </div>
-      <p class="org-panel__hint" id="sel-order-hint" hidden></p>
-      <!-- Free layers (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §3): Detach takes the selected cells' contents off the grid,
-           where they are; Back to the grid puts a free layer in its own cell, else the nearest empty one. -->
-      <!-- a free layer's place on the sheet, in % (only free layers selected) -->
-      <div id="sel-free-place" hidden>
-        <div class="ctrl-row" id="row-cellprop-free-x"><div class="ctrl-label" title="The centre, in % of the sheet’s width from the left">X</div><input type="range" id="rg-cellprop-free-x" min="0" max="100" step="0.1" value="50" aria-label="X"><span class="ctrl-val" id="v-cellprop-free-x">50</span></div>
-        <div class="ctrl-row" id="row-cellprop-free-y"><div class="ctrl-label" title="The centre, in % of the sheet’s height from the top">Y</div><input type="range" id="rg-cellprop-free-y" min="0" max="100" step="0.1" value="50" aria-label="Y"><span class="ctrl-val" id="v-cellprop-free-y">50</span></div>
-        <div class="ctrl-row" id="row-cellprop-free-w"><div class="ctrl-label" title="In % of the sheet’s width">Width</div><input type="range" id="rg-cellprop-free-w" min="1" max="200" step="0.1" value="50" aria-label="Width"><span class="ctrl-val" id="v-cellprop-free-w">50</span></div>
-        <div class="ctrl-row" id="row-cellprop-free-h"><div class="ctrl-label" title="In % of the sheet’s height">Height</div><input type="range" id="rg-cellprop-free-h" min="1" max="200" step="0.1" value="50" aria-label="Height"><span class="ctrl-val" id="v-cellprop-free-h">50</span></div>
-        <!-- any angle: the Symbol's own Rotation row is a menu of steps, hidden for a free layer (both write cell.rotation) -->
-        <div class="ctrl-row" id="row-cellprop-free-rot"><div class="ctrl-label">Rotation</div><input type="range" id="rg-cellprop-free-rot" min="-180" max="180" step="1" value="0" aria-label="Rotation"><span class="ctrl-val" id="v-cellprop-free-rot">0</span></div>
-      </div>
-      <!-- a photo layer (step 3): the Photo engine's look; its place is the rows above -->
-      <div id="sel-free-photo" hidden>
-        <div class="fvs-photo-row">
-          <button type="button" class="org-btn org-btn--sm" id="btn-sel-photo-replace">Replace photo or SVG…</button>
-        </div>
-        <div class="ctrl-row"><div class="ctrl-label" id="sel-photolook-label">Look</div>
-          <div class="seg-ctrl" id="seg-sel-photolook" role="group" aria-labelledby="sel-photolook-label">
-            <button type="button" class="seg-btn active" data-look="normal" aria-pressed="true">Normal</button>
-            <button type="button" class="seg-btn" data-look="tone" aria-pressed="false">Tone</button>
-            <button type="button" class="seg-btn" data-look="dither" aria-pressed="false">Dither</button>
-          </div>
-        </div>
-        <div class="ctrl-row" id="sel-photoalg-row">
-          <div class="ctrl-label" id="sel-photoalg-label">Algorithm</div>
-          <select class="panel-select" id="sel-sel-photoalg" aria-labelledby="sel-photoalg-label">
-            <option value="fs">Floyd–Steinberg</option>
-            <option value="atkinson">Atkinson</option>
-            <option value="bayer">Bayer</option>
-            <option value="threshold">Threshold</option>
-          </select>
-        </div>
-        <div class="ctrl-row" id="sel-photodot-row">
-          <div class="ctrl-label" title="The size of one dot, in 1/100 of the sheet’s shorter side — sizing the layer keeps it.">Dot size</div>
-          <input type="range" id="rg-sel-photodot" min="0.25" max="10" step="0.25" value="1" aria-label="Dot size">
-          <span class="ctrl-val" id="v-sel-photodot">1</span>
-        </div>
-        <div class="ctrl-row" id="sel-photocontrast-row">
-          <div class="ctrl-label" title="Pushes the photo’s tones apart (higher) or together (lower) before they take the Palette’s inks.">Contrast</div>
-          <input type="range" id="rg-sel-photocontrast" min="-100" max="100" step="1" value="0" aria-label="Contrast">
-          <span class="ctrl-val" id="v-sel-photocontrast">0</span>
-        </div>
-      </div>
-      <!-- A Tape layer (masking tape, Phase 3 — Dec 5, 2026; design-system CONSULT the same day): its Pattern cuts what is
-           under it, down to the Paper. The rows are the Element's Pattern rows (prefix sel-tape: syncPatternRows reads them). -->
-      <div id="sel-free-tape" hidden>
-        <div class="sub-label">Tape</div>
-        <p class="org-panel__hint" id="sel-tape-hint">Cuts its lines out of everything under it, down to the Paper.</p>
-        <!-- Mode (Dec 6, 2026 — O-147 / O-148): Cut (its lines cut down to the Paper) · Cut out (the box cuts, the lines keep)
-             · Ink (its lines drawn in an ink over what is under it: the Tape as a filler). tape.mode; an old tape.patCut reads Cut out -->
-        <div class="ctrl-row"><div class="ctrl-label" id="sel-tape-mode-label">Mode</div>
-          <div class="seg-ctrl seg-ctrl--fit" id="seg-sel-tape-mode" role="group" aria-labelledby="sel-tape-mode-label">
-            <button type="button" class="seg-btn active" data-mode="cut" aria-pressed="true">Cut</button>
-            <button type="button" class="seg-btn" data-mode="cutout" aria-pressed="false">Cut out</button>
-            <button type="button" class="seg-btn" data-mode="ink" aria-pressed="false">Ink</button>
-          </div>
-        </div>
-        <div class="ctrl-row" id="sel-tape-ink-row" hidden><div class="ctrl-label">Ink</div>
-          <select class="panel-select" id="sel-sel-tape-ink" aria-label="Tape ink"></select>
-        </div>
-        <div class="ctrl-row">
-          <div class="ctrl-label">Type</div>
-          <select class="panel-select" id="sel-sel-tape-pattern" aria-label="Pattern type">
-            <option value="lines" selected>Lines</option>
-            <option value="crosshatch">Crosshatch</option>
-            <option value="dots">Dots</option>
-            <option value="concentric">Concentric</option>
-            <option value="rays">Rays</option>
-            <option value="contour">Contour</option>
-          </select>
-        </div>
-        <div class="ctrl-row">
-          <div class="ctrl-label" title="Distance between lines / dots / rings; 100 is the layer’s shorter side.">Spacing</div>
-          <input type="range" id="rg-sel-tape-patspacing" min="3" max="30" step="0.5" value="12" aria-label="Spacing">
-          <span class="ctrl-val" id="v-sel-tape-patspacing">12</span>
-        </div>
-        <div class="ctrl-row">
-          <div class="ctrl-label" title="Line width, or dot diameter.">Weight</div>
-          <input type="range" id="rg-sel-tape-patweight" min="0.5" max="20" step="0.5" value="6" aria-label="Weight">
-          <span class="ctrl-val" id="v-sel-tape-patweight">6</span>
-        </div>
-        <div class="ctrl-row" id="sel-tape-patangle-row">
-          <div class="ctrl-label" title="Direction of the lines, or rotation of the dot grid.">Angle</div>
-          <input type="range" id="rg-sel-tape-patangle" min="-90" max="90" step="1" value="30" aria-label="Angle">
-          <span class="ctrl-val" id="v-sel-tape-patangle">30</span>
-        </div>
-        <div class="ctrl-row" id="sel-tape-patamp-row" hidden>
-          <div class="ctrl-label" title="How far each line waves to either side. 0 is straight lines.">Amplitude</div>
-          <input type="range" id="rg-sel-tape-patamp" min="0" max="20" step="0.5" value="0" aria-label="Amplitude">
-          <span class="ctrl-val" id="v-sel-tape-patamp">0</span>
-        </div>
-        <div class="ctrl-row" id="sel-tape-patperiod-row" hidden>
-          <div class="ctrl-label" title="The length of one wave.">Period</div>
-          <input type="range" id="rg-sel-tape-patperiod" min="4" max="100" step="1" value="30" aria-label="Period">
-          <span class="ctrl-val" id="v-sel-tape-patperiod">30</span>
-        </div>
-        <div class="ctrl-row" id="sel-tape-patphase-row" hidden>
-          <div class="ctrl-label" title="How much the wave moves on from one line to the next.">Phase</div>
-          <input type="range" id="rg-sel-tape-patphase" min="-50" max="50" step="1" value="0" aria-label="Phase">
-          <span class="ctrl-val" id="v-sel-tape-patphase">0</span>
-        </div>
-        <div class="ctrl-row" id="sel-tape-patirreg-row" hidden>
-          <div class="ctrl-label" title="A hand-laid tremor along each line. 0 is clean lines.">Irregularity</div>
-          <input type="range" id="rg-sel-tape-patirreg" min="0" max="10" step="0.25" value="0" aria-label="Irregularity">
-          <span class="ctrl-val" id="v-sel-tape-patirreg">0</span>
-        </div>
-        <div class="ctrl-row" id="sel-tape-patseed-row" hidden>
-          <div class="ctrl-label" title="Same seed, same irregularity.">Seed</div>
-          <input type="range" id="rg-sel-tape-patseed" min="0" max="99" step="1" value="0" aria-label="Seed">
-          <span class="ctrl-val" id="v-sel-tape-patseed">0</span>
-        </div>
-        <div class="ctrl-row" id="sel-tape-patcx-row" hidden>
-          <div class="ctrl-label" title="Where the rings and rays start, across. 50 is the layer’s centre.">Centre x</div>
-          <input type="range" id="rg-sel-tape-patcx" min="-50" max="150" step="1" value="50" aria-label="Centre x">
-          <span class="ctrl-val" id="v-sel-tape-patcx">50</span>
-        </div>
-        <div class="ctrl-row" id="sel-tape-patcy-row" hidden>
-          <div class="ctrl-label" title="Where the rings and rays start, down. 50 is the layer’s centre.">Centre y</div>
-          <input type="range" id="rg-sel-tape-patcy" min="-50" max="150" step="1" value="50" aria-label="Centre y">
-          <span class="ctrl-val" id="v-sel-tape-patcy">50</span>
-        </div>
-      </div>
-      <p class="panel-note" id="note-sel-free-mixed" hidden>X, Y, Width and Height show when only free layers are selected.</p>
-      <!-- Look (Nov 30, 2026 — plan docs/FVS-IN-CONTEXT.md step 3, 11-symbol-edit.js): the selected cells' Style and stroke, on
-           their own copy; Edit shape… opens the one selected cell in context -->
-      <!-- Look (Style · Stroke width · Edit shape…) left the Selection (Diego, Dec 1, 2026): a double press opens the Element
-           panel on the cell; kept hidden for the code that still reads it -->
-      <div id="sel-look" hidden>
-        <div class="ctrl-row"><div class="ctrl-label">Style</div>
-          <select class="panel-select" id="sel-cell-style" aria-label="Cell style">
-            <option value="__mixed" hidden disabled>Mixed</option><option value="">As drawn</option><option value="fill">Fill</option><option value="stroke">Stroke</option>
-          </select>
-        </div>
-        <div class="ctrl-row" id="row-cell-strokew" hidden><div class="ctrl-label">Stroke width</div>
-          <input type="range" id="rg-cell-strokew" min="1" max="20" step="1" value="4" aria-label="Stroke width">
-          <span class="ctrl-val" id="v-cell-strokew">4</span>
-        </div>
-        <button class="mini-btn" id="btn-cell-editshape" style="width:100%">Edit shape…</button>
-      </div>
-      <!-- Rule left the Selection (Diego, Dec 1, 2026); a saved selection's rule still applies (applySelectionsNow). Hidden, kept for that. -->
-      <div class="ctrl-row" hidden><select class="panel-select" id="sel-sel-rule" aria-label="Rule"></select></div>
-      <div id="sel-rule-host" hidden>
-      <div id="symbol-rule-block" hidden>
-        <div class="ctrl-row">
-          <select class="panel-select" id="sel-symbol-rule" aria-label="Rule">
-            <option value="oscillator" selected>Rhythm</option>
-            <option value="checkerboard">Checkerboard</option>
-            <option value="rows">Rows</option>
-            <option value="columns">Columns</option>
-            <option value="radial">Radial</option>
-            <option value="wave">Wave</option>
-            <option value="orientation">Orientation (up / down triangles)</option>
-            <option value="random">Random (transforms only)</option>
-          </select>
-        </div>
-
-        <div id="rp-orientation" class="rule-params" hidden>
-          <p class="org-panel__hint">For triangular grids: decide what the up-pointing and the down-pointing cells hold. A filled down cell is turned 180° so it stays a triangle that fills its cell; Empty leaves a hole.</p>
-          <div class="ctrl-row"><div class="ctrl-label">Up cells</div>
-            <select class="panel-select" id="sel-rule-ori-up"><option value="filled">Filled</option><option value="empty">Empty</option></select>
-          </div>
-          <div class="ctrl-row"><div class="ctrl-label">Down cells</div>
-            <select class="panel-select" id="sel-rule-ori-down"><option value="empty">Empty</option><option value="filled">Filled</option></select>
-          </div>
-        </div>
-        <div id="rp-oscillator" class="rule-params">
-          <div class="ctrl-row"><div class="ctrl-label">Angle step</div>
-            <select class="panel-select" id="sel-rule-osc-angle"><option value="90">90°</option><option value="180">180°</option></select>
-          </div>
-          <div class="ctrl-row"><div class="ctrl-label">Row shift</div>
-            <input type="range" id="rg-rule-osc-shift" min="0" max="2" step="0.05" value="1"><span class="ctrl-val" id="v-rule-osc-shift">1</span>
-          </div>
-          <div class="ctrl-row"><div class="ctrl-label">Period</div>
-            <input type="range" id="rg-rule-osc-period" min="2" max="6" step="1" value="3"><span class="ctrl-val" id="v-rule-osc-period">3</span>
-          </div>
-          <div class="ctrl-row"><div class="ctrl-label">Phase</div>
-            <input type="range" id="rg-rule-osc-phase" min="0" max="5" step="1" value="1"><span class="ctrl-val" id="v-rule-osc-phase">1</span>
-          </div>
-        </div>
-
-        <div id="rp-checkerboard" class="rule-params" hidden>
-          <div class="ctrl-row"><div class="ctrl-label">Cells A</div>
-            <select class="panel-select" id="sel-rule-chk-rota"><option value="0" selected>0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select>
-          </div>
-          <div class="ctrl-row"><div class="ctrl-label">Cells B</div>
-            <select class="panel-select" id="sel-rule-chk-rot"><option value="0">0°</option><option value="90" selected>90°</option><option value="180">180°</option><option value="270">270°</option></select>
-          </div>
-          <!-- Start at · A · B (Diego, Oct 13, 2026 — the Component step's word): drives the hidden checkbox, which stays the stored value (swap) -->
-          <div class="ctrl-row"><div class="ctrl-label">Start at</div>
-            <div class="seg-ctrl" role="group" aria-label="Start at" data-start-seg>
-              <button type="button" class="seg-btn active" data-start="0" aria-pressed="true" aria-label="State A">A</button>
-              <button type="button" class="seg-btn" data-start="1" aria-pressed="false" aria-label="State B">B</button>
-            </div>
-          </div>
-          <input type="checkbox" id="chk-rule-chk-swap" data-start-check hidden>
-          <label class="check-row"><input type="checkbox" id="chk-rule-chk-flip"><span>Flip B instead of rotate</span></label>
-        </div>
-
-        <div id="rp-rows" class="rule-params" hidden>
-          <div class="ctrl-row"><div class="ctrl-label">Step</div>
-            <input type="range" id="rg-rule-rows-step" min="0" max="270" step="90" value="90"><span class="ctrl-val" id="v-rule-rows-step">90</span>
-          </div>
-          <div class="ctrl-row"><div class="ctrl-label">Mode</div>
-            <select class="panel-select" id="sel-rule-rows-mode"><option value="alternate" selected>Alternate</option><option value="ramp">Ramp</option></select>
-          </div>
-        </div>
-
-        <div id="rp-columns" class="rule-params" hidden>
-          <div class="ctrl-row"><div class="ctrl-label">Step</div>
-            <input type="range" id="rg-rule-cols-step" min="0" max="270" step="90" value="90"><span class="ctrl-val" id="v-rule-cols-step">90</span>
-          </div>
-          <div class="ctrl-row"><div class="ctrl-label">Mode</div>
-            <select class="panel-select" id="sel-rule-cols-mode"><option value="alternate" selected>Alternate</option><option value="ramp">Ramp</option></select>
-          </div>
-        </div>
-
-        <div id="rp-radial" class="rule-params" hidden>
-          <label class="check-row"><input type="checkbox" id="chk-rule-radial-snap" checked><span>Snap to 90°</span></label>
-          <div class="ctrl-row"><div class="ctrl-label">Direction</div>
-            <select class="panel-select" id="sel-rule-radial-chir"><option value="1" selected>Clockwise</option><option value="-1">Counter-clockwise</option></select>
-          </div>
-        </div>
-
-        <div id="rp-wave" class="rule-params" hidden>
-          <div class="ctrl-row"><div class="ctrl-label">Amplitude</div>
-            <input type="range" id="rg-rule-wave-amp" min="0" max="180" step="5" value="90"><span class="ctrl-val" id="v-rule-wave-amp">90</span>
-          </div>
-          <div class="ctrl-row"><div class="ctrl-label">Frequency</div>
-            <input type="range" id="rg-rule-wave-freq" min="0.2" max="3" step="0.1" value="1"><span class="ctrl-val" id="v-rule-wave-freq">1</span>
-          </div>
-          <div class="ctrl-row"><div class="ctrl-label">Phase</div>
-            <input type="range" id="rg-rule-wave-phase" min="0" max="360" step="10" value="0"><span class="ctrl-val" id="v-rule-wave-phase">0</span>
-          </div>
-          <label class="check-row"><input type="checkbox" id="chk-rule-wave-snap" checked><span>Snap to 90°</span></label>
-        </div>
-
-        <div class="sub-label" style="margin-top:var(--space-2)">Vary</div>
-        <div class="check-group">
-          <label class="check-row"><input type="checkbox" id="chk-rule-rotation" checked><span>Rotation</span></label>
-          <label class="check-row"><input type="checkbox" id="chk-rule-flip"><span>Flip</span></label>
-          <label class="check-row"><input type="checkbox" id="chk-rule-scale"><span>Scale</span></label>
-        </div>
-        <div class="ctrl-row" id="row-rule-scalerange" hidden>
-          <div class="ctrl-label">Scale range</div>
-          <input type="range" id="rg-rule-scale-min" min="20" max="100" step="5" value="75"><span class="ctrl-val" id="v-rule-scale-min">75</span>
-          <input type="range" id="rg-rule-scale-max" min="100" max="300" step="5" value="125"><span class="ctrl-val" id="v-rule-scale-max">125</span>
-        </div>
-        <div class="ctrl-row">
-          <div class="ctrl-label">Seed</div>
-          <input type="number" class="panel-input" id="num-rule-seed" value="1" min="0" max="999999" step="1" style="width:70%">
-          <button class="icon-btn" id="btn-rule-seed-random" title="Random seed" aria-label="Random seed">
-            <svg class="ico ico--sm" data-icon="refresh" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.6-3.65"/><path d="M13 2.3V6h-3.7"/></svg>
-          </button>
-        </div>
-        <button class="mini-btn" id="btn-rule-choose-content" style="width:100%">Set content for all cells…</button>
-        <button class="mini-btn" id="btn-symbol-apply-rule" style="width:100%;margin-top:var(--space-1)">Apply rule</button>
-        <button class="mini-btn" id="btn-symbol-clear-rule" style="width:100%;margin-top:var(--space-1)">Reset &amp; apply to all</button>
-        <p class="org-panel__hint">The rule sets each cell’s turn, flip and size from its row, column or position. Content is not changed. Locked cells are skipped; <em>Reset &amp; apply to all</em> ignores locks.</p>
-      </div>
-      </div>
-      <div id="sel-cells"></div>
-      <div id="symbol-manual-block" hidden><!-- the Cell properties rows this section does not show (Fit · Colour · Shape …): their ids stay for syncCellProps -->
-        <div id="symbol-cell-empty" class="org-empty">No cell selected.</div>
-        <div id="symbol-cell-props" hidden><!-- filled by cellPropsHTML() (fvs/js/11-symbol-ui.js) — one block for Symbol and Compose --></div>
-      </div>
-    </div>
     <!-- Suggest lives on the Variations sheet since Oct 28, 2026 (Diego: "Variations e Suggest devono convergere ed essere
          semplificate"); this section keeps only the hidden Fill mode and Arrange controls the code still reads -->
     <div class="panel-section" id="sym-suggest-section" hidden>

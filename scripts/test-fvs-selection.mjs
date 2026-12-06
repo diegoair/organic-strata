@@ -31,14 +31,18 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   // pick column 2 by hand (the last picked: its bottom cell)
   const col2 = ctx().filter(c => c.col === 2).map(c => c.index);
   F.state.symbolSelection = new Set(col2); F.selectionTouched(col2[col2.length - 1]); F.renderSymbol(); await w(250);
-  const dot = document.querySelector('.fvs-sel-dot'), svg = q('symbol-frame').querySelector('svg');
-  check('a box beside the selection, wired, with its end dot', !!dot && dot.classList.contains('fvs-sel-pill') && document.querySelectorAll('.fvs-sel-wires path').length === 1 && document.querySelectorAll('.fvs-sel-end').length === 1, String(!!dot));
-  check('…in the left margin, outside the sheet', dot && dot.getBoundingClientRect().right < svg.getBoundingClientRect().left, dot && JSON.stringify([dot.getBoundingClientRect().right, svg.getBoundingClientRect().left]));
-  check('…its name is its text: "6 cells Drop here"', /6 cells\\s*Drop here/.test(dot.textContent) && !dot.hasAttribute('aria-label') && dot.getAttribute('aria-describedby') === 'sym-sel-drop-hint', dot.textContent);
-  check('…level with the last picked cell', dot && Math.abs((dot.getBoundingClientRect().top + dot.getBoundingClientRect().bottom) / 2 - (() => { const r = q('symbol-frame').querySelector('[data-cell-index="' + col2[col2.length - 1] + '"]').getBoundingClientRect(); return (r.top + r.bottom) / 2; })()) < 3, 'off');
-  check('the section is closed until the box is clicked; the box is the drop target', q('sym-selection-section').hidden && dot.classList.contains('fvs-sel-drop'), 'open');
+  // the selection bar (Dec 6, 2026 — O-151…O-157): no pill for the selection on show, a bar over it
+  const bar = q('fvs-selbar'), dot = document.querySelector('#fvs-selbar [data-act="more"]'), svg = q('symbol-frame').querySelector('svg');
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  check('no pill and no wire for the selection on show', !document.querySelector('#sym-sel-overlay .fvs-sel-pill:not(.fvs-sel-saved)') && !document.querySelector('.fvs-sel-wires path:not(.nc-wire--faint)'), 'pill');
+  check('the bar shows, named by what is picked: "Selection: 6 cells"', !bar.hidden && bar.getAttribute('aria-label') === 'Selection: 6 cells' && /6 cells/.test(bar.querySelector('.fvs-selbar__who').textContent), bar.getAttribute('aria-label'));
+  check('…its cells actions: Content · Arrange (off with no items) · Rotate · Lock · More', ['content', 'arrange', 'rotate', 'lock', 'more'].every(a => bar.querySelector('[data-act="' + a + '"]')) && bar.querySelector('[data-act="arrange"]').getAttribute('aria-disabled') === 'true' && !bar.querySelector('[data-act="rule"]'), bar.textContent);
+  { const B = bar.getBoundingClientRect(), cells = col2.map(i => q('symbol-frame').querySelector('[data-cell-index="' + i + '"]').getBoundingClientRect()), top = Math.min(...cells.map(r => r.top)), bot = Math.max(...cells.map(r => r.bottom)), cx = (cells[0].left + cells[0].right) / 2;
+    check('…on the selection: above it or, with no room, below it — never over it, centred on it unless clamped', (B.bottom <= top + 1 || B.top >= bot - 1) && B.left <= cx && B.right >= cx, JSON.stringify([B.top, B.bottom, top, bot])); }
+  check('the section is closed until More is pressed; More says so', q('sym-selection-section').hidden && dot && dot.dataset.act === 'more' && dot.getAttribute('aria-expanded') === 'false', 'open');
   dot.click(); await w(150);
-  check('click the box: the Selection section opens', !q('sym-selection-section').hidden && q('sel-title').textContent === 'Selection' && document.querySelector('.fvs-sel-dot').getAttribute('aria-expanded') === 'true', q('sel-title').textContent);
+  check('the Selection is the first block of the Symbol panel (O-151…O-157: it leads the panel when open)', q('sym-selection-section').closest('.tier-block') === document.querySelector('#panel > .tier-block[data-tier="symbol"]'), 'not first');
+  check('click the box: the Selection section opens', !q('sym-selection-section').hidden && q('sel-title').textContent === 'Selection' && document.querySelector('#fvs-selbar [data-act="more"]').getAttribute('aria-expanded') === 'true', q('sel-title').textContent);
   check('as icons (Dec 1, 2026): Cells on top, Rotation · Flip · order on one line, Scale and Padding after', q('sel-span-top').contains(q('row-cellprop-span')) && ['row-cellprop-rotation', 'row-cellprop-flip', 'row-sel-order'].every(id => q('sel-transform-icons').contains(q(id))) && q('sel-transform').contains(q('row-cellprop-scale')) && q('sel-cells').contains(q('cellprop-pad')) && !!q('row-cellprop-rotation').querySelector('[aria-label^="Rotate"]') && !!q('row-cellprop-flip').querySelector('[aria-label="Flip horizontal"]'), 'misplaced');
   // drops: A, B, C
   F.selectionDrop('component', A); await w(80); F.selectionDrop('component', B); await w(80); F.selectionDrop('component', Cn); await w(150);
@@ -62,14 +66,12 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   // the phase is the selection's: a 2 × 2 block from column 3, row 2 starts on A
   const blk = ctx().filter(c => c.col >= 3 && c.col <= 4 && c.row >= 2 && c.row <= 3).map(c => c.index);
   F.state.symbolSelection = new Set(blk); F.selectionTouched(blk[3]); F.renderSymbol(); await w(100);
-  document.querySelector('.fvs-sel-dot').click(); await w(100);
+  document.querySelector('#fvs-selbar [data-act="more"]').click(); await w(100);
   check('a new selection: no items yet, and no Content part (no hint, no Choose content)', q('sel-items').querySelectorAll('.fvs-sel-item').length === 0 && q('sel-content-block').hidden && !q('btn-sel-choose'), 'shown');
   F.selectionDrop('component', A); F.selectionDrop('component', B); await w(150);
   const at = (c, r) => F.state.symbolCells[ctx().find(x => x.col === c && x.row === r).index].componentName;
   check('Checkerboard from the selection\\'s own corner: A B / B A', at(3, 2) === A && at(4, 2) === B && at(3, 3) === B && at(4, 3) === A, [at(3, 2), at(4, 2)].join(' '));
-  { const e = document.querySelector('.fvs-sel-end').getBoundingClientRect(), c = q('symbol-frame').querySelector('[data-cell-index="' + blk[2] + '"]').getBoundingClientRect();
-    check('the wire lands on the left edge of the selection, on the row of the last cell', Math.abs((e.left + e.right) / 2 - c.left) < 3 && Math.abs((e.top + e.bottom) / 2 - (c.top + c.bottom) / 2) < 3, JSON.stringify([e.left, c.left]));
-    check('the box says what it does', /Checkerboard/.test(document.querySelector('.fvs-sel-dot').textContent), document.querySelector('.fvs-sel-dot').textContent); }
+  check('Arrange in the bar is on with 2 items or more', q('fvs-selbar').querySelector('[data-act="arrange"]').getAttribute('aria-disabled') === 'false', 'off');
   set('sel-cellprop-span', 'one'); await w(150);
   check('…Cells › One cell: Rotation and Flip show', !q('row-cellprop-rotation').hidden && !q('row-cellprop-flip').hidden && q('note-cellprop-turn').hidden, 'hidden');
   set('sel-cellprop-rot', '90'); await w(120);
@@ -82,7 +84,7 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   check('Lock: the 4 cells locked, the button pressed', blk.every(i => F.state.symbolCells[i].locked) && q('btn-sel-lock').getAttribute('aria-pressed') === 'true', 'no');
   // back to the column: Save it, resize to 8 × 8
   F.state.symbolSelection = new Set(col2); F.selectionTouched(col2[5]); F.renderSymbol(); await w(80);
-  document.querySelector('.fvs-sel-dot').click(); await w(80);
+  document.querySelector('#fvs-selbar [data-act="more"]').click(); await w(80);
   F.selectionDrop('component', A); F.selectionDrop('component', B); F.selectionDrop('component', Cn); await w(120);
   q('btn-sel-save').click(); await w(200);
   check('Save: one saved selection, named, a column selector', F.state.symbolZones.length === 1 && F.state.symbolZones[0].name === 'Selection 1' && JSON.stringify(F.state.symbolZones[0].when) === JSON.stringify({ sel: 'col', k: 2 }), JSON.stringify(F.state.symbolZones));
@@ -94,8 +96,7 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   check('a faded box for the saved selection', document.querySelectorAll('.fvs-sel-saved').length === 1 || (F.state.selPick === 0), 'none');
   // two boxes never overlap: a second selection on the same rows
   { const c4 = ctx().filter(c => c.col === 4).map(c => c.index); F.state.symbolSelection = new Set(c4); F.selectionTouched(c4[c4.length - 1]); F.renderSymbol(); await w(200);
-    const r = [...document.querySelectorAll('.fvs-sel-pill')].map(p => p.getBoundingClientRect()).sort((a, b) => a.top - b.top);
-    check('two boxes, stacked without overlap', r.length === 2 && r[1].top >= r[0].bottom, JSON.stringify(r.map(x => [x.top, x.bottom]))); }
+    check('a new selection beside a saved one: the saved one keeps its faded pill, the new one has the bar', document.querySelectorAll('.fvs-sel-pill').length === 1 && document.querySelectorAll('.fvs-sel-saved').length === 1 && !q('fvs-selbar').hidden, document.querySelectorAll('.fvs-sel-pill').length); }
   // Suggest leaves a saved selection as it is
   F.state.symbolSelection.clear(); F.selectionTouched(null); F.renderSymbol(); await w(100);
   F.state.symbolCells.forEach((c, i) => { if (!col2b.includes(i)) F.patchCell(c, F.railPatch('component', A)); });
@@ -118,7 +119,7 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   check('a Symbol dropped on a cell is pasted from it', F.state.symbolCells.filter(c => c.source === 'component').length > 10, F.state.symbolCells.filter(c => c.source === 'component').length);
   const l2 = F.SYMBOL_LIBRARY.read(); delete l2['__sel-test']; F.SYMBOL_LIBRARY.write(l2);
   // Esc closes the section, then the selection
-  F.state.symbolSelection = new Set([0, 1]); F.selectionTouched(1); F.renderSymbol(); document.querySelector('.fvs-sel-dot').click(); await w(80);
+  F.state.symbolSelection = new Set([0, 1]); F.selectionTouched(1); F.renderSymbol(); document.querySelector('#fvs-selbar [data-act="more"]').click(); await w(80);
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await w(80);
   check('Esc: the section closes, the selection stays', q('sym-selection-section').hidden && F.state.symbolSelection.size === 2, F.state.symbolSelection.size);
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await w(80);
@@ -128,7 +129,7 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   // ⌘Z undoes a Save (the saved selections are part of the Symbol's edit)
   const c0 = ctx().filter(c => c.col === 0).map(c => c.index);
   F.state.symbolSelection = new Set(c0); F.selectionTouched(c0[0]); F.renderSymbol(); await w(700);
-  document.querySelector('.fvs-sel-dot').click(); await w(80); q('btn-sel-save').click(); await w(900);
+  document.querySelector('#fvs-selbar [data-act="more"]').click(); await w(80); q('btn-sel-save').click(); await w(900);
   check('a selection saved', F.state.symbolZones.length === 1, F.state.symbolZones.length);
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, bubbles: true })); await w(300);
   check('⌘Z: the Save undone', F.state.symbolZones.length === 0, F.state.symbolZones.length);
@@ -138,12 +139,12 @@ if (process.env.SEL_SHOT) {
     const C = F.zoneContexts(F.getSymbolGrid()), lib = Object.keys(F.LIBRARY.peek()).slice(-3);
     const col = C.filter(c => c.col === 2).map(c => c.index);
     F.state.symbolSelection = new Set(col); F.selectionTouched(col[col.length - 1]); F.renderSymbol(); await w(100);
-    document.querySelector('.fvs-sel-dot').click(); await w(100);
+    document.querySelector('#fvs-selbar [data-act="more"]').click(); await w(100);
     lib.forEach(n => F.selectionDrop('component', n)); await w(200);
     if (${process.env.SEL_SAVED ? 1 : 0}) {   // a saved selection too, for the picture
       Organica.prompt = async o => 'Border'; document.getElementById('btn-sel-save').click(); await w(200);
       const c5 = C.filter(c => c.col === 5 && c.row >= 3).map(c => c.index); F.state.symbolSelection = new Set(c5); F.selectionTouched(c5[0]); F.renderSymbol(); await w(100);
-      document.querySelector('.fvs-sel-dot').click(); await w(100); F.selectionDrop('component', lib[0]); await w(200);
+      document.querySelector('#fvs-selbar [data-act="more"]').click(); await w(100); F.selectionDrop('component', lib[0]); await w(200);
     }
     document.getElementById('sym-selection-section').scrollIntoView(); return 1;`);
   const shot = await P.cdp('Page.captureScreenshot', { format: 'png' });

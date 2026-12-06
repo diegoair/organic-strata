@@ -52,7 +52,7 @@ provide({
   applySelectionsNow: () => applySelectionsNow, renderSelectionPanel: () => renderSelectionPanel, selectionOverlay: () => selectionOverlay,
   selectionLettersSVG: () => selectionLettersSVG, symbolLettersSVG: () => symbolLettersSVG, selectionDrop: () => selectionDrop, symbolPaste: () => symbolPaste, assetPaste: () => assetPaste,
   selectionRuleEdit: () => selectionRuleEdit, selectionTouched: () => selectionTouched, selectionFreeOpen: () => selectionFreeOpen, selectionTakeDos: () => selectionTakeDos,
-  heldBySelections: () => heldBySelections, syncSelFree: () => syncSelFree
+  heldBySelections: () => heldBySelections, syncSelFree: () => syncSelFree, syncSelBar: () => syncSelBar, placeSelBar: () => placeSelBar, selectionItemCount: () => selectionItemCount
 });
 
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -87,6 +87,8 @@ function current() {
 }
 const draftWhen = () => ({ index: [...state.symbolSelection].sort((a, b) => a - b) });
 const itemsOf = z => (z.fill && z.fill.arrange ? z.fill.arrange.pool : z.fill && z.fill.content ? [z.fill.content] : []) || [];
+// how many items (A, B…) the selection on show holds: a rail drop adds the next one (O-157)
+export const selectionItemCount = () => (state.symbolSelection.size ? itemsOf(current()).length : 0);
 
 // Every saved selection, then the open draft, written into the cells (the cells stay what is saved and drawn).
 export function applySelectionsNow(opts = {}) {
@@ -133,7 +135,6 @@ function openSelection() {
   if (!state.symbolSelection.size) return;
   state.selOpen = true;
   renderSymbolCanvasOnly(); renderCellPropertiesPanel(); renderSelectionPanel();
-  const t = document.querySelector('.fvs-sel-dot'); if (t) t.classList.add('is-pop');
 }
 function openSaved(i) {
   const z = savedList()[i]; if (!z) return;
@@ -171,7 +172,6 @@ export function selectionDrop(kind, name) {
   const it = itemFor(kind, name); if (!it) return;
   if (!state.selOpen) state.selOpen = true;
   setItems([...itemsOf(current()), it]);
-  const d = document.querySelector('.fvs-sel-drop'); if (d) d.classList.add('is-pop');
 }
 // A saved Symbol dragged onto a cell (Oct 28, 2026): pasted cell by cell, its 4 central cells from that cell — as
 // Compose does (symbolPastePlan); what falls outside the grid is cut.
@@ -391,6 +391,7 @@ function doesText(z) {
 export function selectionOverlay() {
   const frame = ctrl('symbol-frame'), old = document.getElementById('sym-sel-overlay');
   if (old) old.remove();
+  syncSelBar();
   const grid = getSymbolGrid(), svgEl = frame && frame.querySelector('svg');
   if (!grid || !svgEl || state.activeTier !== 'symbol') return;
   const F = symbolFrame(grid), svgR = svgEl.getBoundingClientRect(), frameR = frame.getBoundingClientRect();
@@ -418,10 +419,7 @@ export function selectionOverlay() {
     const idxs = zoneCells(z.when, ctxs); if (!idxs.length) return;
     const end = endOf(idxs, Math.max(...idxs)); if (end) list.push({ z, k, end, saved: true, n: idxs.length });
   });
-  if (state.symbolSelection.size) {
-    const idxs = [...state.symbolSelection], last = state.symbolSelection.has(state.selLast) ? state.selLast : Math.max(...idxs);
-    const end = endOf(idxs, last); if (end) list.push({ z: current(), k: state.selPick, end, saved: false, n: idxs.length });
-  }
+  // the selection on show has the bar (Dec 6, 2026 — O-151…O-157), no pill: only the saved ones keep theirs
   if (!list.length) return;
   const wrap = document.createElement('div');
   wrap.id = 'sym-sel-overlay'; wrap.className = 'fvs-sel-overlay';
@@ -430,11 +428,10 @@ export function selectionOverlay() {
   list.forEach(e => {
     const b = document.createElement('button'), z = e.z, items = itemsOf(z);
     b.type = 'button';
-    b.className = 'fvs-sel-pill' + (e.saved ? ' fvs-sel-saved' : ' fvs-sel-dot fvs-sel-drop' + (state.selOpen ? ' is-open' : ''));
+    b.className = 'fvs-sel-pill fvs-sel-saved';   // only saved selections have a pill now
     b.style.setProperty('--port-c', `var(${colourOf(e.saved)})`);
     const name = e.k != null ? (savedList()[e.k].name || 'Selection ' + (e.k + 1)) : selectionWord(e.n), does = doesText(z);
     if (e.saved) { b.dataset.saved = String(e.k); b.setAttribute('aria-label', 'Open ' + name + ', ' + does); }
-    else { b.setAttribute('aria-expanded', String(!!state.selOpen)); b.setAttribute('aria-controls', 'sym-selection-section'); b.setAttribute('aria-describedby', 'sym-sel-drop-hint'); }   // its name is its text
     const glyph = items.length ? items.slice(0, 3).map(it => `<span class="fvs-sel-pill__thumb">${thumbOf(it)}</span>`).join('') : '<span class="fvs-sel-pill__dots"><i></i><i></i><i></i></span>';
     b.innerHTML = `<span class="fvs-sel-pill__glyph" aria-hidden="true">${glyph}</span><span class="fvs-sel-pill__name">${esc(name)}</span><span class="fvs-sel-pill__value">${esc(does)}</span><span class="nc-port__dot fvs-sel-pill__port" aria-hidden="true"></span>`;
     b.style.left = x.toFixed(1) + 'px';
@@ -454,7 +451,7 @@ export function selectionOverlay() {
     d.style.setProperty('--port-c', `var(${colourOf(e.saved)})`); d.style.left = e.end[0].toFixed(1) + 'px'; d.style.top = e.end[1].toFixed(1) + 'px';
     wrap.appendChild(d);
   });
-  wrap.insertAdjacentHTML('afterbegin', `<svg class="nc-wires fvs-sel-wires" aria-hidden="true">${wires}</svg><span id="sym-sel-drop-hint" hidden>Drag Elements or Components here</span>`);
+  wrap.insertAdjacentHTML('afterbegin', `<svg class="nc-wires fvs-sel-wires" aria-hidden="true">${wires}</svg>`);
 }
 
 // ── Events ───────────────────────────────────────────────────
@@ -771,7 +768,7 @@ document.addEventListener('keydown', e => {
     state.symbolSelection = new Set(state.symbolCells.map((_, i) => i)); selectionTouched(state.symbolCells.length - 1);
     renderSymbolCanvasOnly(); renderCellPropertiesPanel();
   } else if (e.key === 'Escape' && state.symbolSelection.size) {   // Esc: the panel closes, then the selection goes
-    if (state.selOpen) { closeSelection(); const d = document.querySelector('.fvs-sel-dot'); if (d) d.focus({ preventScroll: true }); }
+    if (state.selOpen) { closeSelection(); const d = document.querySelector('#fvs-selbar [data-act="more"]'); if (d) d.focus({ preventScroll: true }); }
     else { state.symbolSelection.clear(); selectionTouched(null); renderSymbolCanvasOnly(); renderCellPropertiesPanel(); }
   }
 });
@@ -915,3 +912,124 @@ function syncSelTransformIcons() {
   document.querySelectorAll('#row-cellprop-rotation [data-d]').forEach(b => b.setAttribute('aria-label', `Rotate ${st}° ${b.dataset.d < 0 ? 'counter-clockwise' : 'clockwise'}`));
   if (ctrl('v-sel-rot') && rot) ctrl('v-sel-rot').textContent = (rot.selectedOptions[0] ? rot.selectedOptions[0].textContent : (rot.value || 0) + '°');
 }
+
+// ── The selection bar (Dec 6, 2026 — Diego: the pill was hidden by other sheets and hard to read; mockup
+// explorations/selection-bar/, design-system CONSULT, O-151…O-157 "Yes, all recommended") ───────────────────────────
+// One floatbar right above what is picked (below when there is no room), at screen size and above every sheet: what
+// is selected (its kind) · a few actions of that kind · More (the Selection section, at the top of the panel). It is
+// made once, a child of <body> (the board is transformed: a fixed bar inside it would follow its transform) and updated
+// in place, so a press keeps its focus. Every button runs the panel's own control: one behaviour, two places.
+const selBar = document.createElement('div');
+selBar.className = 'org-floatbar fvs-selbar';
+selBar.id = 'fvs-selbar';
+selBar.setAttribute('role', 'toolbar');
+selBar.hidden = true;
+document.body.appendChild(selBar);
+let selBarSig = '', selBarRaf = 0;
+const KIND_ICON = { cells: 'select-range', tape: 'role-pattern', seed: 'node-element', component: 'node-component' };
+// the kind of what is picked: cells (any grid cell in it), or one free layer by its source, or several free layers
+function selKind() {
+  if (!allFreeSelected()) return 'cells';
+  if (state.symbolSelection.size > 1) return 'layers';
+  const c = state.symbolCells[[...state.symbolSelection][0]];
+  return c.source === 'tape' ? 'tape' : c.source === 'photo' ? 'photo' : c.source === 'component' ? 'component' : 'seed';
+}
+const barBtn = (act, label, { icon, word, extra = '' } = {}) =>
+  `<button type="button" class="org-floatbar__btn${word ? ' org-floatbar__btn--wide' : ''}" data-act="${act}" aria-label="${esc(label)}"${extra}>`
+  + (icon ? Organica.icons.get(icon) : '') + (word ? `<span class="fvs-selbar__word">${esc(word)}</span>` : '') + '</button>';
+const ORDER_BTNS = barBtn('forward', 'Bring forward', { icon: 'bring-forward', extra: ' aria-keyshortcuts="Alt+ArrowUp"' })
+  + barBtn('backward', 'Send backward', { icon: 'send-backward', extra: ' aria-keyshortcuts="Alt+ArrowDown"' });
+function selBarGroups(kind) {
+  const g = (label, html) => `<span class="org-floatbar__group" role="group" aria-label="${label}">${html}</span><span class="org-floatbar__sep" aria-hidden="true"></span>`;
+  if (kind === 'cells') return g('Content', barBtn('content', 'Content', { icon: 'library', word: 'Content' }) + barBtn('arrange', 'Arrange', { word: 'Arrange' }))
+    + g('Cells', barBtn('rotate', 'Rotate', { icon: 'rotate-right', word: 'Rotate' }) + barBtn('lock', 'Lock cells', { icon: 'lock', word: 'Lock' }));
+  if (kind === 'tape') return g('Tape mode', ['Cut', 'Cut out', 'Ink'].map((w, i) => barBtn('mode', w, { word: w, extra: ` data-mode="${['cut', 'cutout', 'ink'][i]}"` })).join(''))
+    + g('Order', ORDER_BTNS);
+  if (kind === 'photo') return g('Order', ORDER_BTNS);
+  return g('Order', ORDER_BTNS + barBtn('attach', 'Back to the grid', { icon: 'attach' }));
+}
+// the bar's content for what is picked now (rebuilt only when the kind or the name changes)
+export function syncSelBar() {
+  const show = state.activeTier === 'symbol' && state.symbolSelection.size > 0 && !rt.symbolEdit
+    && !document.body.classList.contains('fvs-libview-open') && !(ctrl('symbol-frame') && ctrl('symbol-frame').classList.contains('is-cell-editing'));
+  if (!show) { selBar.hidden = true; selBarSig = ''; return; }
+  const kind = selKind(), n = state.symbolSelection.size;
+  const word = state.selPick != null && savedList()[state.selPick] ? (savedList()[state.selPick].name || 'Selection ' + (state.selPick + 1)) : selectionWord(n);
+  const sig = kind + '|' + word;
+  if (sig !== selBarSig) {
+    selBarSig = sig;
+    const icon = KIND_ICON[kind === 'cells' ? 'cells' : kind];
+    selBar.setAttribute('aria-label', 'Selection: ' + word);
+    const ind = selBar.querySelector(':scope > .org-floatbar__ind');   // the floatbar pill's indicator is made once per bar: keep it
+    selBar.innerHTML = `<span class="fvs-selbar__who" aria-hidden="true">${icon ? Organica.icons.get(icon) : ''}<span>${esc(word)}</span></span><span class="org-floatbar__sep" aria-hidden="true"></span>`
+      + selBarGroups(kind)
+      + `<button type="button" class="org-floatbar__btn org-floatbar__btn--wide" data-act="more" aria-controls="sym-selection-section" aria-label="More"><span class="fvs-selbar__word">More</span></button>`;
+    if (ind) selBar.prepend(ind);
+  }
+  // the states, read from the panel's own controls (renderSelectionPanel keeps them current, open or closed)
+  const q = a => selBar.querySelector(`[data-act="${a}"]`), off = (b, no) => { if (b) b.setAttribute('aria-disabled', String(!!no)); };
+  const more = q('more'); more.setAttribute('aria-expanded', String(!!state.selOpen));
+  const lock = q('lock');
+  if (lock) { const on = ctrl('btn-sel-lock').getAttribute('aria-pressed') === 'true'; lock.setAttribute('aria-pressed', String(on)); lock.firstElementChild.outerHTML = Organica.icons.get(on ? 'lock-filled' : 'lock'); }
+  const rot = q('rotate'), rotSrc = document.querySelector('#row-cellprop-rotation [data-d="1"]');
+  if (rot) { off(rot, !rotSrc || rotSrc.disabled); if (rotSrc) rot.setAttribute('aria-label', rotSrc.getAttribute('aria-label') || 'Rotate'); }
+  off(q('arrange'), itemsOf(current()).length < 2);
+  off(q('forward'), ctrl('btn-sel-forward').disabled); off(q('backward'), ctrl('btn-sel-backward').disabled);
+  off(q('attach'), ctrl('btn-sel-attach').disabled);
+  selBar.querySelectorAll('[data-mode]').forEach(b => {
+    const src = ctrl('seg-sel-tape-mode').querySelector(`[data-mode="${b.dataset.mode}"]`);
+    b.setAttribute('aria-pressed', src ? src.getAttribute('aria-pressed') : 'false'); off(b, !src || src.disabled);
+  });
+  selBar.hidden = false;
+  placeSelBar();
+}
+// where it goes: above the selection's box on screen (below when there is no room), clear of the step bar, the rail, the
+// panel and the bottom floatbar; hidden while the selection is out of view. Throttled to a frame (pan / zoom call it).
+export function placeSelBar() {
+  if (selBar.hidden) return;
+  cancelAnimationFrame(selBarRaf);
+  selBarRaf = requestAnimationFrame(() => {
+    const frame = ctrl('symbol-frame'), wrap = ctrl('canvas-wrap'); if (!frame || !wrap) return;
+    let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+    state.symbolSelection.forEach(i => frame.querySelectorAll(`[data-cell-index="${i}"]`).forEach(el => { const R = el.getBoundingClientRect(); if (!R.width && !R.height) return; l = Math.min(l, R.left); t = Math.min(t, R.top); r = Math.max(r, R.right); b = Math.max(b, R.bottom); }));
+    const handle = document.getElementById('sym-free-handle');
+    if (handle) handle.querySelectorAll('*').forEach(el => { const R = el.getBoundingClientRect(); if (!R.width && !R.height) return; l = Math.min(l, R.left); t = Math.min(t, R.top); r = Math.max(r, R.right); b = Math.max(b, R.bottom); });
+    const W = wrap.getBoundingClientRect();
+    if (!isFinite(l) || r < W.left || l > W.right || b < W.top || t > W.bottom) { selBar.style.visibility = 'hidden'; return; }
+    selBar.style.visibility = '';
+    const tok = k => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(k)) || 0;
+    const gap = tok('--space-3') || 12, turn = handle ? tok('--space-6') || 24 : 0;   // a free layer's turn zone lies outside its corners
+    const step = ctrl('fvs-stepbar'), rail = ctrl('fvs-rail-panel'), panel = ctrl('panel');
+    const bottomBar = [...document.querySelectorAll('.org-floatbar:not(.org-floatbar--top):not(.fvs-selbar)')].find(x => x.offsetParent);
+    const bot0 = (bottomBar ? bottomBar.getBoundingClientRect().top : W.bottom) - gap;
+    const left0 = (rail && rail.dataset.open === 'true' && rail.offsetParent ? rail.getBoundingClientRect().right : W.left) + gap;
+    const right0 = (panel ? panel.getBoundingClientRect().left : W.right) - gap;
+    const w = selBar.offsetWidth, h = selBar.offsetHeight;
+    const x = Math.max(left0 + w / 2, Math.min(right0 - w / 2, (l + r) / 2));
+    // the Steps bar (top left) is in the way only where it is: a bar beside it may go up to the board's top
+    const S = step && step.offsetParent ? step.getBoundingClientRect() : null;
+    const top0 = Math.max(W.top, S && S.right + gap > x - w / 2 ? S.bottom : W.top) + gap;
+    let y = t - turn - gap - h, below = false;
+    if (y < top0) { y = b + turn + gap; below = true; }
+    if (y + h > bot0) { y = Math.max(top0, Math.min(t + gap, bot0 - h)); below = y < top0 + h; }
+    selBar.classList.toggle('org-floatbar--top', below);   // tooltips open downward
+    selBar.style.left = Math.round(x) + 'px'; selBar.style.top = Math.round(y) + 'px';
+  });
+}
+window.addEventListener('resize', placeSelBar);
+selBar.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.getAttribute('aria-disabled') === 'true') return;
+  const press = id => { const el = ctrl(id); if (el && !el.disabled) el.click(); };
+  switch (b.dataset.act) {
+    case 'more': if (state.selOpen) closeSelection(); else { openSelection(); showFreeControls(); } break;
+    case 'content': if (ctrl('fvs-rail-panel').dataset.open !== 'true') ctrl('btn-rail').click(); break;   // content comes from the Library rail (O-153)
+    case 'arrange': if (!state.selOpen) openSelection(); { const a = ctrl('sel-arrange-block'); if (a && !a.hidden) a.scrollIntoView({ block: 'start' }); } break;
+    case 'rotate': { const r = document.querySelector('#row-cellprop-rotation [data-d="1"]'); if (r && !r.disabled) r.click(); } break;
+    case 'lock': press('btn-sel-lock'); break;
+    case 'forward': press('btn-sel-forward'); break;
+    case 'backward': press('btn-sel-backward'); break;
+    case 'attach': press('btn-sel-attach'); break;
+    case 'mode': { const m = ctrl('seg-sel-tape-mode').querySelector(`[data-mode="${b.dataset.mode}"]`); if (m && !m.disabled) m.click(); } break;
+  }
+  syncSelBar();
+});
