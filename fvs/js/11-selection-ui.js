@@ -51,7 +51,7 @@ import { hooks, provide } from './hooks.js';
 provide({
   applySelectionsNow: () => applySelectionsNow, renderSelectionPanel: () => renderSelectionPanel, selectionOverlay: () => selectionOverlay,
   selectionLettersSVG: () => selectionLettersSVG, symbolLettersSVG: () => symbolLettersSVG, selectionDrop: () => selectionDrop, symbolPaste: () => symbolPaste, assetPaste: () => assetPaste,
-  selectionRuleEdit: () => selectionRuleEdit, selectionTouched: () => selectionTouched, selectionTakeDos: () => selectionTakeDos,
+  selectionRuleEdit: () => selectionRuleEdit, selectionTouched: () => selectionTouched, selectionFreeOpen: () => selectionFreeOpen, selectionTakeDos: () => selectionTakeDos,
   heldBySelections: () => heldBySelections, syncSelFree: () => syncSelFree
 });
 
@@ -104,11 +104,30 @@ export function heldBySelections() {
   savedList().forEach(z => { if (!z.off && (z.fill || z.rule)) zoneCells(z.when, ctxs).forEach(i => out.add(i)); });
   return out;
 }
-// The canvas selection changed by hand (11-symbol-ui): the panel closes, the draft ends.
+// Every selected cell a free layer (a Tape, a photo or SVG, a detached Element / Component): its controls are all in the
+// Selection, so it opens with the selection (Diego, Dec 6, 2026: a selected Tape showed nothing until its pill was found).
+const allFreeSelected = () => state.symbolSelection.size > 0 && [...state.symbolSelection].every(i => state.symbolCells[i] && state.symbolCells[i].free);
+// The pill's name: a free layer by its kind (Tape, Photo or SVG), several free layers "N layers", else the cells.
+const FREE_WORD = { tape: 'Tape', photo: 'Photo or SVG' };
+function selectionWord(n) {
+  if (!allFreeSelected()) return n + (n === 1 ? ' cell' : ' cells');
+  if (n > 1) return n + ' layers';
+  const c = state.symbolCells[[...state.symbolSelection][0]];
+  return FREE_WORD[c.source] || 'Free layer';
+}
+// A click on a free layer already selected (11-symbol-ui): its controls open again if they were closed.
+export function selectionFreeOpen() {
+  if (state.selOpen || !allFreeSelected()) return;
+  state.selOpen = true; renderSelectionPanel(); showFreeControls();
+}
+// the Selection is the panel's last section: brought into view when a free layer opens it
+function showFreeControls() { const sec = ctrl('sym-selection-section'); if (sec && !sec.hidden) sec.scrollIntoView({ block: 'start' }); }
+// The canvas selection changed by hand (11-symbol-ui): the panel closes (open for free layers), the draft ends.
 export function selectionTouched(last) {
   if (last != null) state.selLast = last;
-  state.selOpen = false; state.selPick = null; state.selDraft = null; hoverRule = null;
+  state.selOpen = allFreeSelected(); state.selPick = null; state.selDraft = null; hoverRule = null;
   renderSelectionPanel();
+  if (state.selOpen) showFreeControls();
 }
 function openSelection() {
   if (!state.symbolSelection.size) return;
@@ -413,7 +432,7 @@ export function selectionOverlay() {
     b.type = 'button';
     b.className = 'fvs-sel-pill' + (e.saved ? ' fvs-sel-saved' : ' fvs-sel-dot fvs-sel-drop' + (state.selOpen ? ' is-open' : ''));
     b.style.setProperty('--port-c', `var(${colourOf(e.saved)})`);
-    const name = e.k != null ? (savedList()[e.k].name || 'Selection ' + (e.k + 1)) : e.n + (e.n === 1 ? ' cell' : ' cells'), does = doesText(z);
+    const name = e.k != null ? (savedList()[e.k].name || 'Selection ' + (e.k + 1)) : selectionWord(e.n), does = doesText(z);
     if (e.saved) { b.dataset.saved = String(e.k); b.setAttribute('aria-label', 'Open ' + name + ', ' + does); }
     else { b.setAttribute('aria-expanded', String(!!state.selOpen)); b.setAttribute('aria-controls', 'sym-selection-section'); b.setAttribute('aria-describedby', 'sym-sel-drop-hint'); }   // its name is its text
     const glyph = items.length ? items.slice(0, 3).map(it => `<span class="fvs-sel-pill__thumb">${thumbOf(it)}</span>`).join('') : '<span class="fvs-sel-pill__dots"><i></i><i></i><i></i></span>';
@@ -566,7 +585,10 @@ function freeMove(e) {
 }
 function freeUp() {
   window.removeEventListener('pointermove', freeMove);
+  const D = freeDrag;
   freeDrag = null;
+  // a press that moved nothing is a click on the selected free layer: its controls open again if they were closed
+  if (D && D.act === 'move' && D.start.every(st => { const c = state.symbolCells[st.i]; return c && JSON.stringify(c.free) === JSON.stringify(st.f); })) selectionFreeOpen();
   document.body.classList.remove('fvs-free-dragging');
   delete document.body.dataset.freeAct;
   if (freeRaf) { cancelAnimationFrame(freeRaf); freeRaf = 0; }

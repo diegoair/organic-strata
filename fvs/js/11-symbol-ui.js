@@ -467,7 +467,7 @@ export function bindSymbolCanvasSelection() {
         state.symbolSelection.clear();
         state.symbolSelection.add(i);
         if (hooks.selectionTouched) hooks.selectionTouched(i);
-      }
+      } else if (hooks.selectionFreeOpen) hooks.selectionFreeOpen();   // a free layer (a Tape) clicked again: its controls show
       renderSymbolCanvasOnly();
       renderCellPropertiesPanel();
     }

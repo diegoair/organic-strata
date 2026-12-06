@@ -101,6 +101,9 @@ const rows = await P.ev(`const F = window.__fvs, rows = [], check = (n, ok, got)
   const ti = F.addTapeLayer(); C = F.state.symbolCells; F.renderSymbol(); await w(200);
   const items = F.buildSymbolItems(), last = items[items.length - 1];
   check('Add tape: a free Tape layer on top, over the whole sheet', ti >= 4 && C[ti].source === 'tape' && C[ti].free.w === 1 && last.type === 'tape' && last.index === ti && F.symbolHasTape(), JSON.stringify([ti, last && last.type]));
+  F.state.symbolSelection = new Set([ti]); F.selectionTouched(ti); F.renderSymbolCanvasOnly(); await w(150);   // a click on it (11-symbol-ui)
+  check('A selected Tape: its controls open at once — the Selection with its Tape group, the pill named Tape (Dec 6, 2026)', !document.getElementById('sym-selection-section').hidden && !document.getElementById('sel-free-tape').hidden && (document.querySelector('.fvs-sel-dot .fvs-sel-pill__name') || {}).textContent === 'Tape', [document.getElementById('sym-selection-section').hidden, (document.querySelector('.fvs-sel-dot .fvs-sel-pill__name') || {}).textContent].join(' '));
+  F.state.symbolSelection.clear(); F.selectionTouched(null); F.renderSymbolCanvasOnly();
   const tsvg = F.buildSymbolSVG(), mi = tsvg.indexOf('<mask id="tape-' + ti + '-'), gi = tsvg.indexOf('mask="url(#tape-' + ti + '-');
   check('the cells below it are inside the tape mask; the lines black in it', mi > 0 && gi > mi && tsvg.slice(gi).includes('data-cell-index="0"') && /<mask id="tape-[^>]*>[^]*stroke="black"/.test(tsvg), mi + '/' + gi);
   check('…and the Symbol\\'s Paper is outside the mask (it shows through the lines)', tsvg.indexOf('fill="' + F.state.paperColor + '"') < mi, 'inside');

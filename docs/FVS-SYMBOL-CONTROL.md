@@ -361,6 +361,7 @@ what is under them. Brought in front of it, a cell or a layer is drawn whole.
 - **UI**: floatbar **Add tape** (icon `role-pattern`, after Add photo or SVG…) → *Added on top of the Symbol.*; the
   Selection's **Tape** group (`#sel-free-tape`, prefix `sel-tape`, the Element's Pattern rows and words + Cut out); it
   stays a free layer (*Tape stays a free layer: it has no cell to go back to.*).
+- **Its controls open with it** (Dec 6, 2026): selecting a Tape (or any free layer) opens the Selection at once, scrolled into view, its pill named *Tape*; a click on a Tape already selected reopens it.
 - **Tape template** (Dec 6, 2026): Export › Tape template cuts its strips (or, Cut out, the box minus the lines) to the
   sheet — docs/FVS.md §8.
 - **Test**: `scripts/test-fvs-tape.mjs` (the Symbol checks at its end).
