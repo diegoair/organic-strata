@@ -573,7 +573,8 @@ function railDragLabel(what) {
   if (!what) { if (l) l.remove(); return; }
   if (!l) { l = document.createElement('span'); l.className = 'fvs-rail-ghost__label'; railDrag.ghost.appendChild(l); }
   const n = selectionDropCount(), cells = n + (n === 1 ? ' cell' : ' cells'), k = hooks.selectionItemCount ? hooks.selectionItemCount() : 0;
-  l.textContent = what === 'one' ? 'Fill this cell' : (k ? `Add as ${String.fromCharCode(65 + k)} · ${cells}` : `Fill ${cells}`) + ' · ⌥ this cell only';
+  const has = what === 'all' && hooks.selectionHas ? hooks.selectionHas(railPress.kind, railPress.name) : '';   // already in: the drop adds nothing (O-163)
+  l.textContent = what === 'one' ? 'Fill this cell' : (has ? `Already ${has}` : k ? `Add as ${String.fromCharCode(65 + k)} · ${cells}` : `Fill ${cells}`) + ' · ⌥ this cell only';
 }
 export function cancelRailDrag() {
   if (railDrag) railDrag.ghost.remove();

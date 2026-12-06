@@ -1399,7 +1399,23 @@ value … selection will be made only by the users with click or drag"* — and 
 - **The section** (only while open — from the bar's **More** since Dec 6, 2026, the dot before; since Dec 6 the **first block
   of the Symbol panel**): the header — "N cells" or the saved name — with **Lock** (the cells are
   locked: rules and Suggest leave them) · **Save selection…** (bookmark) · **Clear** (eraser: the cells empty) · for a
-  saved one **Rename** and **Delete** (armed; the cells keep what they hold). Then:
+  saved one **Rename** and **Delete** (armed; the cells keep what they hold). **Since Dec 6, 2026 (the More cleanup, O-159…O-166)** the section shows only what
+  the picked kind can use:
+  - **Grid cells**: header Lock cells · Detach · Save selection… · Save as asset… · **Clear ‹n› cells** (the grid cells
+    only) · for a saved one Rename · Delete; then Content · Arrange · Scale · Padding · the icon row (Rotation · Flip, and
+    Bring forward / Send backward **only with Overlap > 0 or a span**, where the order changes something). A mixed
+    selection counts as cells: Clear empties its grid cells, its free layers stay.
+  - **Free layers only**: header **Lock free layer(s)** · Back to the grid (a free Element / Component only — **hidden**
+    for a Tape or a photo, in the panel and the bar) · Save as asset… (not with a Tape) · **Delete free layer** /
+    *Delete ‹n› free layers* (`#btn-sel-delete-free`, armed; deletes the unlocked ones, ends the selection, ⌘Z restores;
+    all locked: off, hint *Locked free layers stay: unlock to delete.*). No Save selection (a selection is grid places), no
+    Clear. Then **Place** (X · Y · Width · Height · Rotation) · Bring forward / Send backward (kept: the bar and ⌥↑ / ⌥↓
+    press them) · Flip (a free Element / Component only — hidden for a Tape or a photo) · then the kind's own block:
+    **Tape** (Mode, Pattern rows) or **Photo** (Look, Replace photo or SVG…).
+  - **A rail drop of what the selection already holds** (the same Element / Component by library name, any pose —
+    `selectionHas`) adds nothing; the drag label says *Already ‹A› · ⌥ this cell only*.
+
+  The sub-blocks below are the grid cells' (each with its history):
   - **Content** (shown once there are items): the items **A, B, C…** — Elements / Components dragged from the Library rail
     onto the selection (the box until Dec 6, 2026); reorder (earlier) and remove. No Choose content button and no empty-state text here (Diego, Oct 28);
     a double-click on a selected cell still opens Choose content for the whole selection.
@@ -1433,7 +1449,9 @@ value … selection will be made only by the users with click or drag"* — and 
   selection: Suggest works on the Symbol's own contents as before. **Use generated components** as on Oct 27.
 - **A saved Symbol** dragged from the rail onto a cell is pasted from it (its 4 central cells there, the rest cut at the
   edge — Compose's `symbolPastePlan`); a click on it still opens it.
-- **Tests**: `test-fvs-selection` (35; since Dec 6 the bar — no pill for the selection on show, its place, its name, the
+- **Tests**: `test-fvs-selection` (45 since the More cleanup — Clear on grid cells only, the order row, a duplicate drop;
+  the free-layer side in `test-fvs-tape`, 65: Delete free layer armed + ⌘Z, no Save / asset / Clear / Flip / Back to the
+  grid; 35 before; since Dec 6 the bar — no pill for the selection on show, its place, its name, the
   section first — instead of the dot and its drop target; Arrange letters and phase, Save + resize, Suggest holds, Lock,
   Clear, Delete armed, paste, Esc, ⌘A, ⌘Z), `test-fvs-zones` (25, the engine), `test-fvs-symmetry`, `-continuity`,
   `-drive`, `-generated` — in `test-fvs.sh` and the pre-commit hook. Not yet in the rule atlas.

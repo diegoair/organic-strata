@@ -131,7 +131,7 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   const sv = F.buildSymbolSVG();
   check('…drawn in the SVG through the Photo engine', new RegExp('data-cell-index="' + pi + '">[^]*data-ph="').test(sv), 'no photo');
   check('…Normal: the export keeps the SVG as vector', /<svg id="ph\\d+"/.test(F.exportablePhotoSVG(sv, true)), 'not vector');
-  check('the panel: the Photo rows, Back to the grid and Detach off, why', !q('sel-free-photo').hidden && q('btn-sel-attach').disabled && q('btn-sel-detach').disabled && /stays a free layer/.test(q('sel-grid-hint').textContent), q('sel-grid-hint').textContent);
+  check('the panel: the Photo rows; Back to the grid hidden (a photo never goes back, O-159…O-166), Detach off; no Flip', !q('sel-free-photo').hidden && q('btn-sel-attach').hidden && (q('btn-sel-detach').hidden || q('btn-sel-detach').disabled) && q('row-cellprop-flip').hidden, JSON.stringify([q('btn-sel-attach').hidden, q('btn-sel-detach').hidden, q('btn-sel-detach').disabled, q('row-cellprop-flip').hidden, q('sel-grid-hint').textContent]));
   q('seg-sel-photolook').querySelector('[data-look="dither"]').click(); await w(150);
   const dv = F.exportablePhotoSVG(F.buildSymbolSVG(), true), ink = String(F.state.colors[0]).toLowerCase();
   check('Dither: the Palette\\'s inks, as vector paths', F.state.symbolCells[pi].photoLook === 'dither' && dv.toLowerCase().includes('fill="' + ink + '"') && /<g id="ph\\d+"><path/.test(dv), ink);

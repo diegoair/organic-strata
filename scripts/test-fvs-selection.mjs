@@ -43,10 +43,13 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   dot.click(); await w(150);
   check('the Selection is the first block of the Symbol panel (O-151…O-157: it leads the panel when open)', q('sym-selection-section').closest('.tier-block') === document.querySelector('#panel > .tier-block[data-tier="symbol"]'), 'not first');
   check('click the box: the Selection section opens', !q('sym-selection-section').hidden && q('sel-title').textContent === 'Selection' && document.querySelector('#fvs-selbar [data-act="more"]').getAttribute('aria-expanded') === 'true', q('sel-title').textContent);
+  check('plain grid cells (no overlap, no span): no Bring forward / Send backward (O-165)', q('row-sel-order').hidden, 'shown');
   check('as icons (Dec 1, 2026): Cells on top, Rotation · Flip · order on one line, Scale and Padding after', q('sel-span-top').contains(q('row-cellprop-span')) && ['row-cellprop-rotation', 'row-cellprop-flip', 'row-sel-order'].every(id => q('sel-transform-icons').contains(q(id))) && q('sel-transform').contains(q('row-cellprop-scale')) && q('sel-cells').contains(q('cellprop-pad')) && !!q('row-cellprop-rotation').querySelector('[aria-label^="Rotate"]') && !!q('row-cellprop-flip').querySelector('[aria-label="Flip horizontal"]'), 'misplaced');
   // drops: A, B, C
   F.selectionDrop('component', A); await w(80); F.selectionDrop('component', B); await w(80); F.selectionDrop('component', Cn); await w(150);
   check('three drops → three items A B C', q('sel-items').querySelectorAll('.fvs-sel-item').length === 3, q('sel-items').querySelectorAll('.fvs-sel-item').length);
+  F.selectionDrop('component', A); await w(150);
+  check('a drop of what the selection already holds adds nothing (O-163): still A B C', q('sel-items').querySelectorAll('.fvs-sel-item').length === 3 && F.selectionHas('component', A) === 'A', q('sel-items').querySelectorAll('.fvs-sel-item').length);
   F.renderCellPropertiesPanel(); await w(50);
   check('a Component over several cells: no Rotation / Flip, a note says how', q('row-cellprop-rotation').hidden && !q('note-cellprop-turn').hidden, JSON.stringify([q('row-cellprop-rotation').hidden, q('note-cellprop-turn').hidden, F.state.symbolCells[col2[0]].span]));
   check('Arrange tiles show (2 or more items)', !q('sel-arrange-block').hidden && q('sel-arrange').querySelectorAll('[data-arr]').length >= 12, q('sel-arrange').querySelectorAll('[data-arr]').length);

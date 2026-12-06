@@ -162,8 +162,25 @@ const rows = await P.ev(`const F = window.__fvs, rows = [], check = (n, ok, got)
     bar.querySelector('[data-act="mode"][data-mode="ink"]').click(); await w(100); }
   document.querySelector('#seg-sel-tape-mode [data-mode="cutout"]').click(); await w(100);
   check('a click on Cut out sets the mode (and patCut, for older readers) and hides the Ink row', C[ti].tape.mode === 'cutout' && C[ti].tape.patCut === true && document.getElementById('sel-tape-ink-row').hidden, JSON.stringify([C[ti].tape.mode, C[ti].tape.patCut]));
+  { const g = id => document.getElementById(id);   // More, cleaned (O-159…O-166): only what a Tape can use
+    check('a Tape: no Save selection, no Save as asset, no Clear; Delete free layer in its place', g('btn-sel-save').hidden && g('btn-sel-asset').hidden && g('btn-sel-clear').hidden && !g('btn-sel-delete-free').hidden && g('btn-sel-delete-free').getAttribute('aria-label') === 'Delete free layer' && g('btn-sel-lock').getAttribute('aria-label') === 'Lock free layer', JSON.stringify(['btn-sel-save', 'btn-sel-asset', 'btn-sel-clear', 'btn-sel-delete-free'].map(id => g(id).hidden)));
+    check('a Tape: no Back to the grid (panel and bar), no Flip', g('btn-sel-attach').hidden && !document.querySelector('#fvs-selbar [data-act="attach"]:not([hidden])') && g('row-cellprop-flip').hidden, JSON.stringify([g('btn-sel-attach').hidden, g('row-cellprop-flip').hidden]));
+    F.state.symbolSelection = new Set([ti, 0]); F.selectionTouched(0); F.renderSymbol(); await w(300);
+    if (g('sym-selection-section').hidden) { document.querySelector('#fvs-selbar [data-act="more"]').click(); await w(120); }   // a grid cell in it: the section opens on More
+    check('a Tape with a grid cell: Clear counts the grid cells only (Clear 1 cell), no Delete free layer', !g('btn-sel-clear').hidden && g('btn-sel-clear').getAttribute('aria-label') === 'Clear 1 cell' && g('btn-sel-delete-free').hidden, JSON.stringify([g('btn-sel-clear').getAttribute('aria-label'), [...F.state.symbolSelection], C[0] && { s: C[0].source, f: !!C[0].free, l: C[0].locked }, C.length]));
+    const keep = C[0].source; g('btn-sel-clear').click(); await w(120);
+    check('…Clear empties the grid cell and leaves the Tape', C[0].source === 'empty' && C[ti] && C[ti].source === 'tape', JSON.stringify([keep, C[0].source, C[ti] && C[ti].source]));
+    F.state.symbolSelection = new Set([ti]); F.selectionTouched(ti); F.renderSymbol(); await w(300); }
   C[ti].tape = { ...C[ti].tape, mode: 'cut', patCut: false }; delete C[ti].tape.ink;
-  F.state.symbolSelection.clear(); F.selectionTouched(null); F.renderSymbol();
+  F.state.symbolSelection.clear(); F.selectionTouched(null); F.renderSymbol(); await w(700);
+  { const g = id => document.getElementById(id), tapes = () => F.state.symbolCells.filter(c => c.source === 'tape').length, n0 = tapes();
+    F.state.symbolSelection = new Set([ti]); F.selectionTouched(ti); F.renderSymbol(); await w(300);
+    g('btn-sel-delete-free').click(); await w(60);
+    check('Delete free layer is armed: one click deletes nothing', tapes() === n0, tapes());
+    g('btn-sel-delete-free').click(); await w(900);
+    check('…the second deletes the Tape, and the selection ends', tapes() === n0 - 1 && F.state.symbolSelection.size === 0, JSON.stringify([n0, tapes()]));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, bubbles: true })); await w(300);
+    check('⌘Z: the Tape is back', tapes() === n0, tapes()); }
   return rows;`);
 const fails = rows.filter(x => x.startsWith('✗'));
 for (const x of rows) console.log('  ' + x);

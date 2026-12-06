@@ -1580,6 +1580,7 @@
           <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-rename" aria-label="Rename selection…" hidden></button>
           <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-asset" aria-label="Save as asset…"></button>
           <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-clear" aria-label="Clear cells"></button>
+          <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-delete-free" data-armed="Delete?" aria-label="Delete free layer" aria-describedby="sel-grid-hint" hidden></button>
           <button type="button" class="org-btn org-btn--icon org-btn--ghost" data-icon-slot id="btn-sel-delete" data-armed="Delete?" aria-label="Delete saved selection" hidden></button>
         </div>
       </div>
@@ -1597,9 +1598,21 @@
           <div class="seg-ctrl" id="sel-seq" role="group" aria-labelledby="sel-seq-label"></div>
         </div>
       </div>
-      <!-- Transform as icons: Rotation · Flip · front / back on one wrapping line, then Scale (11-selection-ui.js) -->
-      <div class="fvs-sel-transform" id="sel-transform-icons"></div>
+      <!-- The order (Diego, Dec 6, 2026 — the More cleanup, O-159…O-166): Place (free layers) · Scale · Padding, then the
+           icon row (Rotation · Flip · front / back); Order shows only where it changes something. -->
+      <div id="sel-free-place" hidden>
+        <div class="sub-label">Place</div>
+        <div class="ctrl-row" id="row-cellprop-free-x"><div class="ctrl-label" title="The centre, in % of the sheet’s width from the left">X</div><input type="range" id="rg-cellprop-free-x" min="0" max="100" step="0.1" value="50" aria-label="X"><span class="ctrl-val" id="v-cellprop-free-x">50</span></div>
+        <div class="ctrl-row" id="row-cellprop-free-y"><div class="ctrl-label" title="The centre, in % of the sheet’s height from the top">Y</div><input type="range" id="rg-cellprop-free-y" min="0" max="100" step="0.1" value="50" aria-label="Y"><span class="ctrl-val" id="v-cellprop-free-y">50</span></div>
+        <div class="ctrl-row" id="row-cellprop-free-w"><div class="ctrl-label" title="In % of the sheet’s width">Width</div><input type="range" id="rg-cellprop-free-w" min="1" max="200" step="0.1" value="50" aria-label="Width"><span class="ctrl-val" id="v-cellprop-free-w">50</span></div>
+        <div class="ctrl-row" id="row-cellprop-free-h"><div class="ctrl-label" title="In % of the sheet’s height">Height</div><input type="range" id="rg-cellprop-free-h" min="1" max="200" step="0.1" value="50" aria-label="Height"><span class="ctrl-val" id="v-cellprop-free-h">50</span></div>
+        <!-- any angle: the Symbol's own Rotation row is a menu of steps, hidden for a free layer (both write cell.rotation) -->
+        <div class="ctrl-row" id="row-cellprop-free-rot"><div class="ctrl-label">Rotation</div><input type="range" id="rg-cellprop-free-rot" min="-180" max="180" step="1" value="0" aria-label="Rotation"><span class="ctrl-val" id="v-cellprop-free-rot">0</span></div>
+      </div>
       <div id="sel-transform"></div>
+      <div id="sel-cells"></div>
+      <!-- Transform as icons: Rotation · Flip · front / back on one wrapping line (Scale and Padding above it since Dec 6) -->
+      <div class="fvs-sel-transform" id="sel-transform-icons"></div>
       <!-- Front / back (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §1): the selected cells over (under) every other cell, as in
            Component Edit; the arrows are Diego's (Q3). The hint says why a button does nothing (Multiply) or what stays under (Paper under). -->
       <div class="fvs-sel-iconrow" id="row-sel-order" role="group" aria-label="Order">
@@ -1610,14 +1623,6 @@
       <!-- Free layers (Dec 1, 2026 — docs/FVS-SYMBOL-CONTROL.md §3): Detach takes the selected cells' contents off the grid,
            where they are; Back to the grid puts a free layer in its own cell, else the nearest empty one. -->
       <!-- a free layer's place on the sheet, in % (only free layers selected) -->
-      <div id="sel-free-place" hidden>
-        <div class="ctrl-row" id="row-cellprop-free-x"><div class="ctrl-label" title="The centre, in % of the sheet’s width from the left">X</div><input type="range" id="rg-cellprop-free-x" min="0" max="100" step="0.1" value="50" aria-label="X"><span class="ctrl-val" id="v-cellprop-free-x">50</span></div>
-        <div class="ctrl-row" id="row-cellprop-free-y"><div class="ctrl-label" title="The centre, in % of the sheet’s height from the top">Y</div><input type="range" id="rg-cellprop-free-y" min="0" max="100" step="0.1" value="50" aria-label="Y"><span class="ctrl-val" id="v-cellprop-free-y">50</span></div>
-        <div class="ctrl-row" id="row-cellprop-free-w"><div class="ctrl-label" title="In % of the sheet’s width">Width</div><input type="range" id="rg-cellprop-free-w" min="1" max="200" step="0.1" value="50" aria-label="Width"><span class="ctrl-val" id="v-cellprop-free-w">50</span></div>
-        <div class="ctrl-row" id="row-cellprop-free-h"><div class="ctrl-label" title="In % of the sheet’s height">Height</div><input type="range" id="rg-cellprop-free-h" min="1" max="200" step="0.1" value="50" aria-label="Height"><span class="ctrl-val" id="v-cellprop-free-h">50</span></div>
-        <!-- any angle: the Symbol's own Rotation row is a menu of steps, hidden for a free layer (both write cell.rotation) -->
-        <div class="ctrl-row" id="row-cellprop-free-rot"><div class="ctrl-label">Rotation</div><input type="range" id="rg-cellprop-free-rot" min="-180" max="180" step="1" value="0" aria-label="Rotation"><span class="ctrl-val" id="v-cellprop-free-rot">0</span></div>
-      </div>
       <!-- a photo layer (step 3): the Photo engine's look; its place is the rows above -->
       <div id="sel-free-photo" hidden>
         <div class="fvs-photo-row">
@@ -1867,7 +1872,6 @@
         <p class="org-panel__hint">The rule sets each cell’s turn, flip and size from its row, column or position. Content is not changed. Locked cells are skipped; <em>Reset &amp; apply to all</em> ignores locks.</p>
       </div>
       </div>
-      <div id="sel-cells"></div>
       <div id="symbol-manual-block" hidden><!-- the Cell properties rows this section does not show (Fit · Colour · Shape …): their ids stay for syncCellProps -->
         <div id="symbol-cell-empty" class="org-empty">No cell selected.</div>
         <div id="symbol-cell-props" hidden><!-- filled by cellPropsHTML() (fvs/js/11-symbol-ui.js) — one block for Symbol and Compose --></div>

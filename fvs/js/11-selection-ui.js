@@ -30,7 +30,7 @@ import {
   SYMBOL_ARRANGE, componentThumbSVG, symbolCellContext
 } from './engine/10-suggest.js';
 import {
-  ASSET_LIBRARY, SYMBOL_LIBRARY, SYMBOL_RULES, addPhotoLayer, addTapeLayer, assetPastePlan, attachFree, buildAssetEntry, contentKey, detachCells, freeBounds, symbolLetterKeys, symbolPastePlan
+  ASSET_LIBRARY, SYMBOL_LIBRARY, SYMBOL_RULES, addPhotoLayer, addTapeLayer, assetPastePlan, attachFree, buildAssetEntry, contentKey, detachCells, freeBounds, pruneEmptyFree, symbolLetterKeys, symbolPastePlan
 } from './engine/11-symbol-ui.js';
 import {
   SEL_ARRANGE, SEL_SEQS, SEL_WALKS, ZONE_FOLLOW, applyZones, arrangeLetters, contentOfCell, contentPatch, whenFromCells, zoneCells, zoneContexts,
@@ -52,7 +52,7 @@ provide({
   applySelectionsNow: () => applySelectionsNow, renderSelectionPanel: () => renderSelectionPanel, selectionOverlay: () => selectionOverlay,
   selectionLettersSVG: () => selectionLettersSVG, symbolLettersSVG: () => symbolLettersSVG, selectionDrop: () => selectionDrop, symbolPaste: () => symbolPaste, assetPaste: () => assetPaste,
   selectionRuleEdit: () => selectionRuleEdit, selectionTouched: () => selectionTouched, selectionFreeOpen: () => selectionFreeOpen, selectionTakeDos: () => selectionTakeDos,
-  heldBySelections: () => heldBySelections, syncSelFree: () => syncSelFree, syncSelBar: () => syncSelBar, placeSelBar: () => placeSelBar, selectionItemCount: () => selectionItemCount
+  heldBySelections: () => heldBySelections, syncSelFree: () => syncSelFree, syncSelBar: () => syncSelBar, placeSelBar: () => placeSelBar, selectionItemCount: () => selectionItemCount, selectionHas: () => selectionHas
 });
 
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -89,6 +89,14 @@ const draftWhen = () => ({ index: [...state.symbolSelection].sort((a, b) => a - 
 const itemsOf = z => (z.fill && z.fill.arrange ? z.fill.arrange.pool : z.fill && z.fill.content ? [z.fill.content] : []) || [];
 // how many items (A, B…) the selection on show holds: a rail drop adds the next one (O-157)
 export const selectionItemCount = () => (state.symbolSelection.size ? itemsOf(current()).length : 0);
+// the letter of an item the selection already holds for this Element / Component (any pose), else '' (O-163)
+export function selectionHas(kind, name) {
+  if (!state.symbolSelection.size) return '';
+  const it = itemFor(kind, name), items = itemsOf(current()); if (!it) return '';
+  const key = x => x.kind + '|' + String(x.name).replace(/^Element · /, '');
+  const k = items.findIndex(x => key(x) === key(it));
+  return k < 0 ? '' : poolLetters(items)[k];
+}
 
 // Every saved selection, then the open draft, written into the cells (the cells stay what is saved and drawn).
 export function applySelectionsNow(opts = {}) {
@@ -171,6 +179,7 @@ export function selectionDrop(kind, name) {
   if (!state.symbolSelection.size) return;
   const it = itemFor(kind, name); if (!it) return;
   if (!state.selOpen) state.selOpen = true;
+  if (selectionHas(kind, name)) return;   // already one of the items: nothing to add (O-163)
   setItems([...itemsOf(current()), it]);
 }
 // A saved Symbol dragged onto a cell (Oct 28, 2026): pasted cell by cell, its 4 central cells from that cell — as
@@ -313,12 +322,21 @@ export function renderSelectionPanel() {
   const z = current(), saved = state.selPick != null, items = itemsOf(z);
   ctrl('sel-title').textContent = saved ? (z.name || 'Selection ' + (state.selPick + 1)) : 'Selection';   // no count (Diego, Dec 1, 2026): it is on the canvas box and in Clear's name
   const locked = [...state.symbolSelection].every(i => state.symbolCells[i] && state.symbolCells[i].locked);
-  ctrl('btn-sel-lock').setAttribute('aria-pressed', String(locked));   // the name stays "Lock cells": pressed carries the state
+  // the header names what is picked (Dec 6, 2026 — the More cleanup, O-159…O-166): a free layer is no cell
+  const sc = selCells(), freeN = sc.filter(([, c]) => c.free).length, gridN = sc.length - freeN, onlyFree = freeN > 0 && !gridN;
+  ctrl('btn-sel-lock').setAttribute('aria-label', onlyFree ? (freeN === 1 ? 'Lock free layer' : 'Lock free layers') : 'Lock cells');
+  ctrl('btn-sel-lock').setAttribute('aria-pressed', String(locked));   // pressed carries the state
   ctrl('btn-sel-lock').innerHTML = Organica.icons.get(locked ? 'lock-filled' : 'lock');   // an icon toggle: the drawing shows it
-  ctrl('btn-sel-save').hidden = saved;
+  ctrl('btn-sel-save').hidden = saved || onlyFree;   // a selection is grid places: a free layer has none
+  ctrl('btn-sel-asset').hidden = sc.some(([, c]) => c.source === 'tape');   // a Tape holds nothing to keep
   ctrl('btn-sel-rename').hidden = !saved;
   ctrl('btn-sel-delete').hidden = !saved;
-  ctrl('btn-sel-clear').setAttribute('aria-label', 'Clear ' + n + (n === 1 ? ' cell' : ' cells'));
+  ctrl('btn-sel-clear').setAttribute('aria-label', 'Clear ' + gridN + (gridN === 1 ? ' cell' : ' cells'));   // the grid cells only (O-161)
+  ctrl('btn-sel-clear').hidden = !gridN;
+  const freeLocked = sc.filter(([, c]) => c.free && c.locked).length;
+  ctrl('btn-sel-delete-free').hidden = !onlyFree;   // the same last slot: Clear for cells, Delete for free layers
+  ctrl('btn-sel-delete-free').setAttribute('aria-label', freeN === 1 ? 'Delete free layer' : 'Delete ' + freeN + ' free layers');
+  ctrl('btn-sel-delete-free').disabled = onlyFree && freeLocked === freeN;
   syncSelOrder(); syncSelFree(); syncSelTransformIcons();
   // items
   const PL = poolLetters(items);
@@ -482,6 +500,11 @@ function syncSelOrder() {
   const st = multiply ? { forward: false, backward: false } : cellOrderState(state.symbolCells, state.symbolSelection, orderCounts());
   ctrl('btn-sel-forward').disabled = !st.forward;
   ctrl('btn-sel-backward').disabled = !st.backward;
+  // on grid cells the order changes something only where cells meet: Overlap, or a content over several cells (O-159…O-166);
+  // a free layer always lies over the grid, so it keeps the row (the bar and ⌥↑ / ⌥↓ press these buttons)
+  const L = currentSpanLayout(), spans = Object.values(L.covered || {}).some(v => v != null);
+  const freeSel = [...state.symbolSelection].some(i => state.symbolCells[i] && state.symbolCells[i].free);
+  ctrl('row-sel-order').hidden = !freeSel && !(state.symbolOverlap.amount > 0) && !spans;
   const hint = multiply ? ORDER_HINT.multiply : '';   // the Paper-under hint left (Diego, Dec 1, 2026)
   ctrl('sel-order-hint').textContent = hint; ctrl('sel-order-hint').hidden = !hint;
 }
@@ -612,8 +635,7 @@ const GRID_HINT = {
   empty: 'Nothing to detach: the selected cells are empty.',
   locked: 'Locked cells stay on the grid.',
   noRoom: 'No empty cell to go back to: clear a cell first.',
-  photo: 'A photo or an SVG stays a free layer: it has no cell to go back to.',
-  tape: 'Tape stays a free layer: it has no cell to go back to.',
+  lockedFree: 'Locked free layers stay: unlock to delete.',
 };
 const FREE_HIDES = ['row-cellprop-rotation', 'row-cellprop-fit', 'row-cellprop-scale', 'row-cellprop-fixedsize', 'row-cellprop-overflow', 'row-cellprop-span', 'note-cellprop-span-cut', 'note-cellprop-turn', 'cellprop-pad', 'row-cellprop-move-x', 'row-cellprop-move-y', 'note-cellprop-repeat', 'row-cellprop-coveraxis'];
 const selCells = () => [...state.symbolSelection].map(i => [i, state.symbolCells[i]]).filter(([, c]) => c);
@@ -623,12 +645,13 @@ function syncSelFree() {
   const emptyCells = gridPart(state.symbolCells).some(c => c && c.source === 'empty');
   const dHint = detachable.length || !grid.length ? '' : grid.length && grid.every(([, c]) => c.source === 'empty') ? GRID_HINT.empty : grid.length ? GRID_HINT.locked : '';
   const back = free.filter(([, c]) => c.source !== 'photo' && c.source !== 'tape');   // a photo and a tape stay free layers
-  const aHint = free.length && !back.length ? (free.every(([, c]) => c.source === 'tape') ? GRID_HINT.tape : GRID_HINT.photo) : back.length && !emptyCells ? GRID_HINT.noRoom : '';
+  const aHint = back.length && !emptyCells ? GRID_HINT.noRoom : '';
   ctrl('btn-sel-detach').disabled = !detachable.length;
   ctrl('btn-sel-attach').disabled = !back.length || !emptyCells;
   ctrl('btn-sel-detach').hidden = !grid.length;   // nothing of that kind selected: hidden; there but unable (locked, empty): off with the hint
-  ctrl('btn-sel-attach').hidden = !free.length;
-  const hint = aHint === GRID_HINT.photo || aHint === GRID_HINT.tape ? aHint : !detachable.length && dHint ? dHint : !free.length ? '' : aHint;   // a photo: why it cannot go back says more
+  ctrl('btn-sel-attach').hidden = !back.length;   // a Tape, a photo never go back: hidden, not off with a hint (O-159…O-166)
+  const allLocked = free.length > 0 && !grid.length && free.every(([, c]) => c.locked);
+  const hint = allLocked ? GRID_HINT.lockedFree : !detachable.length && dHint ? dHint : !free.length ? '' : aHint;
   ctrl('sel-grid-hint').textContent = hint; ctrl('sel-grid-hint').hidden = !hint;
   const only = free.length > 0 && !grid.length;
   ctrl('sel-free-place').hidden = !only;
@@ -668,6 +691,7 @@ function syncSelFree() {
   }
   if (only) {
     FREE_HIDES.forEach(id => { const el = ctrl(id); if (el) el.hidden = true; });
+    if (free.every(([, c]) => c.source === 'tape' || c.source === 'photo')) ctrl('row-cellprop-flip').hidden = true;   // a Tape turns its lines with Angle; a photo is not mirrored (O-166)
     const pad = ctrl('sel-cells') && ctrl('sel-cells').querySelector('.fvs-sel-padlabel'); if (pad) pad.hidden = true;
     const f = free[0][1], put = (k, v) => { ctrl('rg-cellprop-free-' + k).value = v; ctrl('v-cellprop-free-' + k).textContent = v; };
     put('rot', Math.round(((f.rotation || 0) + 540) % 360 - 180));
@@ -778,7 +802,7 @@ ctrl('btn-sel-lock').addEventListener('click', () => {
 });
 ctrl('btn-sel-clear').addEventListener('click', () => {
   const z = current(); z.fill = state.selPick != null ? { empty: true } : null; z.rule = null;
-  applyToSelection(cell => (cell.locked ? {} : { source: 'empty', rotation: 0, flipH: false, flipV: false, scale: 1 }));
+  applyToSelection(cell => (cell.locked || cell.free ? {} : { source: 'empty', rotation: 0, flipH: false, flipV: false, scale: 1 }));   // the grid cells only: a free layer has Delete (O-161)
   applySelectionsNow(); renderSelectionPanel();
 });
 ctrl('btn-sel-save').addEventListener('click', async () => {
@@ -809,6 +833,15 @@ ctrl('btn-sel-rename').addEventListener('click', async () => {
   const name = await Organica.prompt({ title: 'Rename selection', label: 'Name', value: z.name, ok: 'Rename' });
   if (name == null) return;
   z.name = String(name).trim() || z.name; renderSelectionPanel(); renderSymbolCanvasOnly();
+});
+// Delete free layer (armed — O-159): the selected free layers go, the locked ones stay; the selection ends with them
+ctrl('btn-sel-delete-free').addEventListener('click', () => {
+  const gone = selCells().filter(([, c]) => c.free && !c.locked);
+  if (!gone.length) return;
+  gone.forEach(([, c]) => { c.source = 'empty'; });
+  pruneEmptyFree();
+  state.symbolSelection.clear(); selectionTouched(null);
+  renderSymbolCanvasOnly(); renderCellPropertiesPanel();
 });
 ctrl('btn-sel-delete').addEventListener('click', () => {   // armed: the saved selection goes, what its cells hold stays
   if (state.selPick == null) return;
@@ -856,7 +889,7 @@ ctrl('sel-symbol-rule').closest('.ctrl-row').classList.add('fvs-sel-hide');   //
 ['note-cellprop-turn', 'row-cellprop-rotation', 'row-cellprop-flip', 'row-cellprop-scale', 'row-cellprop-fixedsize', 'row-cellprop-overflow'].forEach(id => { const el = ctrl(id); if (el) ctrl('sel-transform').appendChild(el); });
 ['row-cellprop-span', 'note-cellprop-span-cut'].forEach(id => { const el = ctrl(id); if (el) ctrl('sel-cells').appendChild(el); });
 { const pad = ctrl('cellprop-pad'); if (pad) { const lab = pad.previousElementSibling; if (lab && lab.classList.contains('sub-label')) { lab.classList.remove('sub-label'); lab.className = 'ctrl-label fvs-sel-padlabel'; ctrl('sel-cells').appendChild(lab); } ctrl('sel-cells').appendChild(pad); } }
-[['btn-sel-lock', 'lock'], ['btn-sel-detach', 'detach'], ['btn-sel-attach', 'attach'], ['btn-sel-save', 'bookmark'], ['btn-sel-rename', 'pencil'], ['btn-sel-asset', 'fvs-asset-add'], ['btn-sel-clear', 'eraser'], ['btn-sel-delete', 'trash']].forEach(([id, ic]) => { ctrl(id).innerHTML = Organica.icons.get(ic, { size: 'md' }); });
+[['btn-sel-lock', 'lock'], ['btn-sel-detach', 'detach'], ['btn-sel-attach', 'attach'], ['btn-sel-save', 'bookmark'], ['btn-sel-rename', 'pencil'], ['btn-sel-asset', 'fvs-asset-add'], ['btn-sel-clear', 'eraser'], ['btn-sel-delete-free', 'trash'], ['btn-sel-delete', 'trash']].forEach(([id, ic]) => { ctrl(id).innerHTML = Organica.icons.get(ic, { size: 'md' }); });
 // ── Selection as icons (Diego, Dec 1, 2026 — design-system CONSULT) ──
 // Cells on top; Rotation · Flip · front / back on one wrapping line; Scale with its icon. The rows keep their ids and their
 // selects (the stores the panel's handlers already read and write): each select is hidden and driven by its icons, so Compose
@@ -976,6 +1009,7 @@ export function syncSelBar() {
   off(q('arrange'), itemsOf(current()).length < 2);
   off(q('forward'), ctrl('btn-sel-forward').disabled); off(q('backward'), ctrl('btn-sel-backward').disabled);
   off(q('attach'), ctrl('btn-sel-attach').disabled);
+  if (q('attach')) q('attach').hidden = ctrl('btn-sel-attach').hidden;   // never a dead button: a Tape, a photo stay free
   selBar.querySelectorAll('[data-mode]').forEach(b => {
     const src = ctrl('seg-sel-tape-mode').querySelector(`[data-mode="${b.dataset.mode}"]`);
     b.setAttribute('aria-pressed', src ? src.getAttribute('aria-pressed') : 'false'); off(b, !src || src.disabled);
