@@ -1719,7 +1719,7 @@ Diego: the Selection section reads as a tool, not a form. Design-system CONSULT 
 
 From the exploration `explorations/masking-tape/` (live in the explorations menu). Lay strips of tape, paint over, peel:
 where the tape was, the paint is gone and the ground shows. In FVS the tape **is the Pattern** (no new concept), with
-more line shapes, and it reaches every level. Decisions O-131 … O-138 (ledger §2, 2026-12-05); O-139 / O-140 open.
+more line shapes, and it reaches every level. Decisions O-131 … O-138 (ledger §2, 2026-12-05); O-139 / O-140 answered Dec 6 (the template always at the Print size in mm, one file with a group per kind).
 
 - **The lines** (engine `03-tape.js`, through `patternGeometry`): Type **Lines · Crosshatch · Dots · Concentric · Rays ·
   Contour** (Rays from the centre; Contour = the shape inset every Spacing, paper.js, constant width); **Spacing**,
