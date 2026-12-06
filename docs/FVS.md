@@ -442,9 +442,17 @@ Diego: *debug the Element's units — where a figure in the Element can meet or 
   size. Saved with the appearance: a saved Component keeps its own Paper + texture, also inside
   Symbol cells (in its saved inks). Not covered yet: the bleed strip of a Print export (plain
   Paper colour) and the Figure tab. The icon is the shared Palette's opt-in `opts.pattern`.
-  **Gradient** (Dec 5, 2026, masking tape Phase 2, §6j): Paper › Pattern › Gradient — *Linear · Radial*, **Angle**,
-  **Radius**, **Centre x / y**, 2–3 **Stops** from the Palette's inks (so Plates map them); SVG and canvas. The holes a
-  Pattern layer or a Tape layer cuts show it.
+  **Gradient** — the Paper's own layer (Dec 6, 2026, O-141…O-146; a Pattern type from Dec 5): the **Gradient** icon on
+  the Paper row (swatch · Pick from a palette · Gradient · Pattern · Transparent; the row has no hex field, the picker
+  shows it) opens its block under the row — the shared gradient editor's Gradient part (`Organica.shadeEditor`,
+  `parts:['gradient']`, no Flat): **Type** Linear · Radial, **Angle**, the **Stops** bar (any colour or transparent, up to
+  8, drag / click to add / Delete), **Reverse**, **Space evenly**; Radial adds the Paper's own **Radius** and **Centre x /
+  y**. The **Paper colour is one of the stops** (a click on it opens the Paper's picker; a new gradient = the Paper → the
+  first ink that is not the Paper). Drawn **under the Pattern** (`ground.grad`; `patType:'none'` when only the gradient is
+  on), SVG and canvas; the holes a Pattern layer or a Tape layer cuts show it. **Transparent** paper disables the button
+  (its state kept). Plates: a stop that is an ink on its plate, a stop in the Paper colour clear. A Paper saved with
+  *Pattern › Gradient* opens as the Gradient layer, drawn as before (`paperLayers`; its colour stop binds to the Paper at
+  the next edit).
   **Pattern = Element (tile)**: a shape repeated as the texture in ONE ink — **Tile** (a thumbnail
   dropdown: the Current Element, a Saved Element, or a Genesis seed — the 13 Base Seeds plus this
   browser's Genesis library, each turned into one filled outline), **Layout** (Grid / Brick /
@@ -1730,7 +1738,7 @@ more line shapes, and it reaches every level. Decisions O-131 … O-138 (ledger 
   **Pattern layer** (the lines cut out of every layer below, down to the Paper); *the tape over the shape* = a Pattern
   layer with **Cut out** (the shape is the hole, the lines keep what is below).
 - **Per level**: Element (its Pattern block; a layer's **Own pattern**); Component (the pattern is drawn inside each
-  cell, so it turns with the rule); **Paper** (Paper › Pattern, the same types + **Gradient**, the ground the holes show);
+  cell, so it turns with the rule); **Paper** (Paper › Pattern, the same types; Paper › **Gradient**, its own layer under the Pattern, the ground the holes show);
   **Symbol** — floatbar **Add tape**: a **Tape** free layer over the sheet that cuts through every cell and free layer
   under it (front / back decides), Cut out too, its rows in the Selection's Tape group (FVS-SYMBOL-CONTROL.md §3).
 - **The template**: Export › **Tape template** › **SVG to cut** — every piece to cut at the Print size in mm, a legend and

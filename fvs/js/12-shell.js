@@ -18,7 +18,7 @@ import {
   GALLERY_ZOOM_MAX, getGrid
 } from './engine/03-rules.js';
 import {
-  DEFAULT_APPEARANCE, PATTERN_DEFAULTS, getElementAppearance, readPatternPanel
+  DEFAULT_APPEARANCE, PATTERN_DEFAULTS, clonePaperGrad, getElementAppearance, readPatternPanel
 } from './engine/04-appearance.js';
 import {
   layerPlace
@@ -79,7 +79,7 @@ provide({
   setTier: () => setTier, syncExportHint: () => syncExportHint, syncStepFocus: () => syncStepFocus,
   autoProportions: () => autoProportions, syncProportionsUI: () => syncProportionsUI, fitSeedToCanvas: () => fitSeedToCanvas,
   fireChange: () => fireChange, onAppearanceChange: () => onAppearanceChange,
-  paperSwatch: () => paperSwatch, setPaperUI: () => setPaperUI, syncArcType: () => syncArcType,
+  paperSwatch: () => paperSwatch, setPaperUI: () => setPaperUI, syncPaperGrad: () => syncPaperGrad, syncArcType: () => syncArcType,
   syncExtrasTypes: () => syncExtrasTypes, syncFvsZoomHud: () => syncFvsZoomHud,
   syncIrregularRows: () => syncIrregularRows, syncPolyStepMax: () => syncPolyStepMax,
   syncPolyType: () => syncPolyType, syncSymbolViewUI: () => syncSymbolViewUI,
@@ -581,6 +581,7 @@ export function resetElement() {
   state.colors = ['#000000']; state.colorRule = { ...DEFAULT_COLOR_RULE };
   syncColorRuleUI(); buildPalette();
   paperSwatch.setPattern(false); live.paperPatternOn = false;
+  paperSwatch.setGradient(false); live.paperGradOn = false; live.paperGrad = null;
   setPaperUI('#ffffff');
   onAppearanceChange(); renderGallery(); renderSeedPreview();
 }
@@ -814,8 +815,6 @@ ctrl('chk-element-ownpat').addEventListener('change', e => {
 });
 ctrl('sel-ground-pattern').addEventListener('change', () => { syncGroundBlock(); syncGroundTileNote(); onAppearanceChange(); });
 ctrl('sel-ground-ink').addEventListener('change', onAppearanceChange);
-['sel-ground-gradtype', 'sel-ground-gradstops', 'sel-ground-stop1', 'sel-ground-stop2', 'sel-ground-stop3'].forEach(id => ctrl(id).addEventListener('change', () => { syncGroundBlock(); onAppearanceChange(); }));   // the Paper gradient
-['gradangle', 'gradradius'].forEach(k => ctrl('rg-ground-' + k).addEventListener('input', e => { ctrl('v-ground-' + k).textContent = e.target.value; onAppearanceChange(); }));
 ['sel-ground-tile', 'sel-ground-layout', 'sel-ground-turn'].forEach(id => ctrl(id).addEventListener('change', () => { syncGroundTileNote(); onAppearanceChange(); }));
 ctrl('rg-ground-patsize').addEventListener('input', e => { ctrl('v-ground-patsize').textContent = e.target.value; onAppearanceChange(); });
 ['patspacing', 'patweight', 'patangle'].forEach(k => ctrl('rg-ground-' + k).addEventListener('input', e => { ctrl('v-ground-' + k).textContent = e.target.value; syncGroundTileNote(); onAppearanceChange(); }));
@@ -991,13 +990,70 @@ export function syncFigureTab() {
 }
 
 export const repaintPaper = () => { renderGallery(); renderSeedPreview(); if (state.symbolGrid) renderSymbolCanvasOnly(); };
+let paperReady = false;   // the swatch's first onChange runs while it is built, before the gradient's editor exists
 export const paperSwatch = Organica.palette.swatch('paper', {
   initial: '#ffffff',
-  // Paper = colour + an optional pattern (the texture over it): the Pattern icon on the row
-  pattern: { panel: ctrl('paper-pattern-block'), onToggle: on => { live.paperPatternOn = on; onAppearanceChange(); } },
-  // picking a colour always means an opaque paper again
-  onChange: (hex) => { state.paperColor = hexKey(hex); syncPaperClearUI(); repaintPaper(); },
+  // Paper = colour + an optional gradient + an optional pattern (O-141, Dec 6, 2026): the Gradient and Pattern icons
+  gradient: { panel: ctrl('paper-gradient-block'), title: 'Gradient — the Paper fades between colours', disabledTitle: 'Gradient — off while the Paper is transparent', onToggle: on => {
+    live.paperGradOn = on;
+    if (on && !live.paperGrad) live.paperGrad = newPaperGrad();
+    syncPaperGrad(); onAppearanceChange();
+  } },
+  pattern: { panel: ctrl('paper-pattern-block'), onToggle: on => { live.paperPatternOn = on; syncGroundBlock(); onAppearanceChange(); } },
+  // picking a colour always means an opaque paper again; the colour is the gradient's own stop
+  onChange: (hex) => {
+    state.paperColor = hexKey(hex);
+    if (live.paperGrad) live.paperGrad.stops[live.paperGrad.colourAt | 0] = state.paperColor;
+    syncPaperClearUI(); if (paperReady) syncPaperGrad(); repaintPaper();
+  },
 });
+// The Paper gradient (O-141 … O-146): the shared gradient editor, its Gradient part only (Type Linear · Radial, Angle,
+// the stop bar, Reverse, Space evenly), the Paper colour its own stop — a click on that stop opens the Paper's picker.
+// A new one: the Paper → the first ink that is not the Paper (never a flat gradient on a one-ink Palette).
+function newPaperGrad() {
+  const paper = isPaperNone(state.paperColor) ? (hexKey(pv('hex-paper')) || '#ffffff') : state.paperColor;
+  const other = state.colors.find(c => String(c).toLowerCase() !== String(paper).toLowerCase()) || (Organica.color.hexToOklch(paper).l > 0.5 ? '#000000' : '#ffffff');
+  return clonePaperGrad({ stops: [paper, other], colourAt: 0 });
+}
+let paperGradEd = null;
+const paperHex = () => (isPaperNone(state.paperColor) ? (hexKey(pv('hex-paper')) || '#ffffff') : state.paperColor);
+const paperGradDef = () => {
+  const d = live.paperGrad;
+  return d ? Object.assign(Organica.shading.flatDef(paperHex(), {}), { type: d.type, angle: d.angle, stops: d.stops.slice(), pos: d.pos ? d.pos.slice() : null, colourAt: d.colourAt | 0, auto2: false, shadow: false }) : null;
+};
+function syncPaperGrad() {
+  if (!paperReady) return;
+  const d = live.paperGrad;
+  if (!paperGradEd && d && Organica.shadeEditor) {
+    paperGradEd = Organica.shadeEditor.mount(ctrl('paper-grad-editor'), {
+      hex: paperHex(), def: paperGradDef(), ctx: {}, parts: ['gradient'], section: false, flat: false,
+      onColourStop: () => ctrl('sw-paper').click(),
+      onChange: g => {
+        if (!g || !live.paperGrad) return;
+        Object.assign(live.paperGrad, { type: g.type === 'radial' ? 'radial' : 'linear', angle: g.angle, stops: g.stops.slice(0, 8), pos: g.pos ? g.pos.slice() : null, colourAt: g.colourAt | 0 });
+        syncPaperGradRows(); onAppearanceChange();
+      },
+    });
+  } else if (paperGradEd && d) paperGradEd.set({ hex: paperHex(), def: paperGradDef() });
+  syncPaperGradRows();
+}
+function syncPaperGradRows() {
+  const d = live.paperGrad, radial = !!(d && d.type === 'radial');
+  ['gradradius', 'gradcx', 'gradcy'].forEach(k => { ctrl('paper-' + k + '-row').hidden = !radial; });
+  if (!d) return;
+  [['gradradius', d.radius], ['gradcx', d.cx], ['gradcy', d.cy]].forEach(([k, v]) => {
+    const r = ctrl('rg-paper-' + k);
+    if (document.activeElement !== r && +r.value !== +v) { r.value = v; r.dispatchEvent(new Event('input')); }
+    ctrl('v-paper-' + k).textContent = v;
+  });
+}
+[['gradradius', 'radius'], ['gradcx', 'cx'], ['gradcy', 'cy']].forEach(([k, key]) => ctrl('rg-paper-' + k).addEventListener('input', e => {
+  ctrl('v-paper-' + k).textContent = e.target.value;
+  if (!live.paperGrad || +live.paperGrad[key] === +e.target.value) return;
+  live.paperGrad[key] = +e.target.value; onAppearanceChange();
+}));
+paperReady = true;
+syncPaperGrad();
 // Transparent paper (state.paperColor === 'none'): the checkerboard button next to
 // Paper. The swatch keeps the last colour, so switching it off gives that colour back.
 export function syncPaperClearUI() {
@@ -1005,6 +1061,7 @@ export function syncPaperClearUI() {
   ctrl('btn-paper-clear').setAttribute('aria-pressed', String(on));
   ctrl('btn-paper-clear').classList.toggle('is-on', on);
   document.body.classList.toggle('paper-clear', on);
+  if (paperReady) paperSwatch.setGradientDisabled(on);   // Transparent: no gradient, its state kept (O-146)
 }
 // Every place that restores a saved paper goes through here (a colour or 'none').
 export function setPaperUI(c) {

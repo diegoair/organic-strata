@@ -25,6 +25,11 @@
  *                               // its hint) with the switch "Same on every colour", then Gradient, then Shadow. The host keeps
  *                               // the state (the editor is rebuilt); on = the copy now and every later edit copied to all,
  *                               // off = the shading as it was before on (the host's)
+ *     parts: ['gradient'],      // optional (Dec 6, 2026 — FVS's Paper gradient, O-143): only the Gradient part is shown
+ *                               // (no Effects, no Shadow); default both
+ *     section: false,           // optional: the Gradient part as a sub-label inside the host's own section, not a
+ *                               // .panel-section of its own (a block nested in another section)
+ *     flat: false,              // optional: no Flat button in Type (the host has its own on / off)
  *     cast: { edge() → bool },  // optional (FVS, Nov 22, 2026): the Shadow's Place (Inside · Outside · Both), and with Outside its
  *                               // Reach, Falls on and — where edge() says a cell has an edge — Cell edge (Organica.shading CAST)
  *   });
@@ -161,13 +166,16 @@
     // Effects (Diego, Dec 3, 2026: "Colour non va bene … è più Effects"), the switch first, the colour's
     // name its hint once; without it (TuneSutra) the two sections carry the name as before
     const grouped = !!(opts.everyColour && opts.every), hint = grouped ? '' : ' <span class="hint" data-hint></span>';
+    const parts = opts.parts || ['gradient', 'shadow'], hasShadow = parts.indexOf('shadow') >= 0, asSection = opts.section !== false;
+    const gradOpen = asSection ? `<div class="panel-section org-shade-editor" data-part="gradient"><h3>Gradient${hint}</h3>`
+      : `<div class="org-shade-editor" data-part="gradient"><div class="sub-label">Gradient</div>`;
     host.innerHTML =
-      (grouped ? `<div class="panel-section org-shade-editor" data-part="effects"><h3>Effects <span class="hint" data-hint></span></h3>`
+      (grouped && hasShadow ? `<div class="panel-section org-shade-editor" data-part="effects"><h3>Effects <span class="hint" data-hint></span></h3>`
         + `<label class="check-row org-switch" data-part="every"><input type="checkbox" id="${p}-every" aria-describedby="${p}-every-hint"><span>Same on every colour</span></label>`
         + `<p class="panel-note" id="${p}-every-hint">Gradient and Shadow, each on its own colour</p></div>` : '')
-      + `<div class="panel-section org-shade-editor" data-part="gradient"><h3>Gradient${hint}</h3>`
+      + gradOpen
       + `<div class="sub-label">Type</div><div class="ctrl-row"><div class="seg-ctrl" data-seg="type" role="group" aria-label="Type">`
-      + `<button type="button" class="seg-btn" data-v="flat" title="One colour, no gradient">Flat</button><button type="button" class="seg-btn" data-v="linear">Linear</button><button type="button" class="seg-btn" data-v="radial">Radial</button></div></div>`
+      + `${opts.flat === false ? '' : '<button type="button" class="seg-btn" data-v="flat" title="One colour, no gradient">Flat</button>'}<button type="button" class="seg-btn" data-v="linear">Linear</button><button type="button" class="seg-btn" data-v="radial">Radial</button></div></div>`
       + rangeRow(p, 'angle')
       + `<div data-block="field">`
       + `<div class="ctrl-row" data-row="space"><div class="ctrl-label">Mix</div><div class="seg-ctrl" data-seg="space" role="group" aria-label="Mix">`
@@ -178,7 +186,7 @@
       + `<div class="org-stopbar" data-bar role="group" aria-label="Stops"><div class="org-stopbar__rail"></div></div>`
       + `<div class="row-btns"><button type="button" class="mini-btn" data-act="reverse">Reverse</button><button type="button" class="mini-btn" data-act="even">Space evenly</button></div></div>`
       + `</div>`
-      + `<div class="panel-section org-shade-editor" data-part="shadow"><h3>Shadow${hint}</h3>`
+      + `<div class="panel-section org-shade-editor" data-part="shadow"${hasShadow ? '' : ' hidden'}><h3>Shadow${hint}</h3>`
       + `<div class="ctrl-row"><select id="${p}-shading" aria-label="Shading">${optionsHTML(SHADING)}</select><div data-host="shading"></div></div>`
       + `<div data-block="wash"></div>`
       + `<div data-block="shadow">`
@@ -478,7 +486,7 @@
     });
     $('[data-act="even"]').addEventListener('click', () => edit('stop', g => { g.pos = null; }));
     // on: this colour's Gradient + Shadow on every colour now; the host then copies every edit (off copies nothing back)
-    const chkEvery = opts.everyColour && opts.every ? $('#' + p + '-every') : null;
+    const chkEvery = opts.everyColour && opts.every && hasShadow ? $('#' + p + '-every') : null;
     if (chkEvery) chkEvery.addEventListener('change', () => { opts.every.set(chkEvery.checked); if (chkEvery.checked) opts.everyColour(clone(cur())); });
     Object.keys(RANGES).forEach(k => {
       const r = $('#' + p + '-' + k), v = $('#' + p + '-v-' + k), u = RANGES[k].unit || '';

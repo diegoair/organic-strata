@@ -131,6 +131,7 @@
     'role-mask':     '<path fill-rule="evenodd" d="M2 2h12v12H2z M8 4.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7z"' + F + '/>',
     'swap':          '<path d="M3 5.5h9.5M10 3l2.5 2.5L10 8M13 10.5H3.5M6 8l-2.5 2.5L6 13"/>',
     'pattern':       '<rect x="2.5" y="2.5" width="11" height="11" rx="1"/><path d="M2.5 8.5l6-6M2.5 13.5l11-11M7.5 13.5l6-6"/>',
+    'gradient':      '<rect x="2.5" y="2.5" width="11" height="11" rx="1"/><circle cx="5.25" cy="5.25" r="1"' + F + '/><circle cx="5.25" cy="8" r="1"' + F + '/><circle cx="5.25" cy="10.75" r="1"' + F + '/><circle cx="8" cy="6.6" r=".8"' + F + '/><circle cx="8" cy="9.4" r=".8"' + F + '/><circle cx="10.75" cy="8" r=".6"' + F + '/>',   // a colour fading: the Paper gradient (Dec 6, 2026, O-144)
     'role-pattern':  '<path d="M2 6l4-4M2 10l8-8M2 14l12-12M6 14l8-8M10 14l4-4"/>',
     /* ── Flexible Visual System ──────────────────────── */
     'fvs-contain':   '<rect x="1.5" y="3.5" width="13" height="9" rx="1"/><circle cx="8" cy="8" r="2.6"/>',

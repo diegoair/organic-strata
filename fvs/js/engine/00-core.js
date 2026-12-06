@@ -221,6 +221,8 @@ export const live = {
   partInkOverride: null,    // {partKey: 'cell'|slot} — one Component cell's own part colours (cell.partInks), while it draws
   partStep: null,           // {base, order: {partKey: k}} — the parts step through the inks from the cell's slot (colorRule.parts 'step')
   paperPatternOn: false,
+  paperGradOn: false,       // the Paper's own Gradient (Dec 6, 2026, O-141): on, and its definition (Organica.shading's GradDef +
+  paperGrad: null,          // radius, cx, cy; stops[colourAt] = the Paper colour), edited by the Paper's shadeEditor
   stepFocus: 'element',   // on the Element step: what the last press picked — 'element' or 'component' (one of its repeats); Export follows it (Dec 3, 2026)
   variantAppearance: null,
 };

@@ -32,10 +32,12 @@
   }
   // A smooth shading is an SVG gradient: each stop on its own ink's plate at its opacity, clear on every other plate
   // (on = the plate's colour: black, or white inside a knock-out mask).
-  function plateStops(seg, cs, i, on) {
+  // A stop in the paper's colour (FVS's Paper gradient, Dec 6, 2026 — O-142: the Paper colour is one of its stops) is the
+  // paper: clear on every plate, as the paper rect is.
+  function plateStops(seg, cs, i, on, pk) {
     return seg.replace(/stop-color="(#[0-9a-fA-F]{3,8})"(\s+stop-opacity="([\d.]+)")?/g, (m, c, _o, op) => {
       const j = cs.indexOf(key(c));
-      if (j === -1) return m;
+      if (j === -1) return pk && key(c) === pk ? `stop-color="${on}" stop-opacity="0"` : m;
       return j === i ? `stop-color="${on}"${op != null ? ` stop-opacity="${op}"` : ''}` : `stop-color="${on}" stop-opacity="0"`;
     });
   }
@@ -79,7 +81,7 @@
     return (pats ? `<defs>${pats}</defs>` : '') + body;
   }
   function plateSVG(svg, inks, i, paper, opts) {
-    const cs = inks.map(key), washes = [];
+    const cs = inks.map(key), washes = [], pk = paper && paper !== 'none' ? key(paper) : null;
     let out = paper && paper !== 'none' ? svg.replace(new RegExp(`<rect width="[\\d.]+" height="[\\d.]+" fill="${paper}"/>`, 'i'), '') : svg;
     // the washes leave the drawing while it is painted (their band colours are no ink) and come back as screens
     out = out.replace(WASH_G, (m, w, inner) => { washes.push([w, inner]); return '<!--wash' + (washes.length - 1) + '-->'; });
@@ -89,11 +91,11 @@
       return back(plateStops(out.replace(/(fill|stroke)="(#[0-9a-fA-F]{3,8})"/g, (m, attr, c) => {
         const j = cs.indexOf(key(c));
         return j === -1 ? m : `${attr}="${j === i ? '#000000' : 'none'}"`;
-      }), cs, i, '#000000'), '#000000', 'none');
+      }), cs, i, '#000000', pk), '#000000', 'none');
     }
     const m = out.match(/^(<svg\b[^>]*>)([\s\S]*)(<\/svg>\s*)$/), vb = out.match(/viewBox="([-\d.]+)[ ,]+([-\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)"/);
     if (!m || !vb) return back(out, '#000000', 'none');
-    const paint = seg => plateStops(seg.replace(/(fill|stroke)="(#[0-9a-fA-F]{3,8})"/g, (x, attr, c) => `${attr}="${cs.indexOf(key(c)) === i ? '#ffffff' : '#000000'}"`), cs, i, '#ffffff');
+    const paint = seg => plateStops(seg.replace(/(fill|stroke)="(#[0-9a-fA-F]{3,8})"/g, (x, attr, c) => `${attr}="${cs.indexOf(key(c)) === i ? '#ffffff' : '#000000'}"`), cs, i, '#ffffff', pk);
     const inner = back(m[2].split(/(<(mask|clipPath)\b[\s\S]*?<\/\2>)/).map((seg, k) => (k % 3 === 0 ? paint(seg) : k % 3 === 1 ? seg : '')).join(''), '#ffffff', '#000000');
     const [x, y, w, h] = vb.slice(1).map(Number), id = 'plate-' + i;
     return `${m[1]}<defs><mask id="${id}" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#000000"/>${inner}</mask></defs>`

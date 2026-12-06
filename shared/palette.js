@@ -194,35 +194,49 @@
       });
     }
 
-    // opts.pattern (opt-in, attach mode): a "Pattern" icon at the end of the row that
-    // shows / hides the tool's own pattern controls (`panel`, moved right under the row)
-    // and reports on/off. Paper = colour + texture. The tool draws the pattern itself;
-    // tools that don't pass it are unchanged.
-    let setPattern = function () {};
-    if (opts.pattern && opts.pattern.panel && hexEl.parentNode) {
-      const row = hexEl.parentNode, panel = opts.pattern.panel;
-      const pb = document.createElement('button');
+    // opts.pattern / opts.gradient (opt-in, attach mode): an icon at the end of the row that shows / hides the tool's
+    // own controls (`panel`, moved right under the row) and reports on/off. Paper = colour + gradient + pattern
+    // (O-141, Dec 6, 2026: the Gradient its own layer, under the Pattern). The tool draws them itself; tools that pass
+    // neither are unchanged. Order on the row: Pick from a palette · Gradient · Pattern · (the tool's own buttons);
+    // the panels under the row in the same order. setGradientDisabled(true) greys the button and hides its panel,
+    // keeping its state (FVS: Transparent paper, O-146).
+    let setPattern = function () {}, setGradient = function () {}, setGradientDisabled = function () {};
+    const row = hexEl.parentNode;
+    let lastBtn = row ? (row.querySelector(':scope > .pal-btn') || hexEl) : null, lastPanel = row;
+    function toggle(cfg, icon, label, title) {
+      const pb = document.createElement('button'), panel = cfg.panel;
       pb.type = 'button';
-      pb.className = 'org-btn org-btn--sm org-btn--icon pal-pattern-btn';   // pressed = the shared ink fill ([aria-pressed="true"])
-      pb.setAttribute('aria-label', opts.pattern.label || 'Pattern');
-      pb.title = opts.pattern.title || 'Pattern — a texture over this colour';
-      pb.innerHTML = Organica.icons ? Organica.icons.get('pattern', { size: 'sm' }) : '';
-      row.appendChild(pb);
-      row.insertAdjacentElement('afterend', panel);
-      setPattern = on => { on = !!on; pb.setAttribute('aria-pressed', String(on)); panel.hidden = !on; };
-      setPattern(!!opts.pattern.on);
+      pb.className = 'org-btn org-btn--sm org-btn--icon pal-' + icon + '-btn';   // pressed = the shared ink fill ([aria-pressed="true"])
+      pb.setAttribute('aria-label', cfg.label || label);
+      pb.title = cfg.title || title;
+      pb.innerHTML = Organica.icons ? Organica.icons.get(icon, { size: 'sm' }) : '';
+      lastBtn.insertAdjacentElement('afterend', pb); lastBtn = pb;
+      lastPanel.insertAdjacentElement('afterend', panel); lastPanel = panel;
+      let off = false;
+      const setOn = on => { on = !!on; pb.setAttribute('aria-pressed', String(on)); panel.hidden = !on || off; };
       pb.addEventListener('click', () => {
+        if (pb.getAttribute('aria-disabled') === 'true') return;
         const on = pb.getAttribute('aria-pressed') !== 'true';
-        setPattern(on);
-        if (opts.pattern.onToggle) opts.pattern.onToggle(on);
+        setOn(on);
+        if (cfg.onToggle) cfg.onToggle(on);
       });
+      setOn(!!cfg.on);
+      const tip = pb.title;   // disabled: the reason as its title (cfg.disabledTitle)
+      return { setOn, disable: d => { off = !!d; if (off) pb.setAttribute('aria-disabled', 'true'); else pb.removeAttribute('aria-disabled'); pb.title = off && cfg.disabledTitle ? cfg.disabledTitle : tip; setOn(pb.getAttribute('aria-pressed') === 'true'); } };
     }
+    if (row && opts.gradient && opts.gradient.panel) {
+      const t = toggle(opts.gradient, 'gradient', 'Gradient', 'Gradient — the colour fades into others');
+      setGradient = t.setOn; setGradientDisabled = t.disable;
+    }
+    if (row && opts.pattern && opts.pattern.panel) setPattern = toggle(opts.pattern, 'pattern', 'Pattern', 'Pattern — a texture over this colour').setOn;
 
     if (opts.initial) set(opts.initial);
 
     return {
       set,
       setPattern,
+      setGradient,
+      setGradientDisabled,
       get: () => hexEl.value,
       getColors: () => [hexEl.value],
       setColors: (arr) => { if (arr && arr.length) set(arr[0]); },   // set() already notifies — a second onChange here fired every listener twice

@@ -93,16 +93,26 @@ part in "one dropdown open at a time" (`organica:dropdown-open`) and has arrow /
 A colour row inside an `Organica.popover` would close that popover when the library menu opens (the
 menu lives in `<body>`) — teach the popover about child menus the first time that is needed.
 
-### A texture on a colour — `opts.pattern` (Oct 3, 2026)
+### A gradient and a texture on a colour — `opts.gradient`, `opts.pattern` (Oct 3 / Dec 6, 2026)
 
-Attach mode only, opt-in: `Organica.palette.swatch('paper', { …, pattern: { panel,
-on, onToggle(on), label, title } })` appends a **Pattern** icon button at the end of
-the colour row (`org-btn org-btn--sm org-btn--icon pal-pattern-btn`, icon `pattern`,
-`aria-pressed`, `aria-label` = `label` || "Pattern"), moves `panel` (the tool's own
-controls, a block carrying the `hidden` attribute) right under the row and shows /
-hides it; the returned object gains `setPattern(on)` (for loading a saved state —
-it does not call `onToggle`). The component owns the toggle and the placement only;
-the tool owns the pattern's controls and draws it. One consumer: FVS's Paper.
+Attach mode only, opt-in, both built by one toggle helper: `Organica.palette.swatch('paper',
+{ …, gradient: { panel, on, onToggle(on), label, title, disabledTitle }, pattern: { panel, on,
+onToggle(on), label, title } })`. Each adds an icon button to the colour row
+(`org-btn org-btn--sm org-btn--icon pal-gradient-btn` / `pal-pattern-btn`, icons `gradient` /
+`pattern`, `aria-pressed` — pressed is the shared ink fill; `aria-label` = `label` || "Gradient" /
+"Pattern"; `title` = `title` || *Gradient — the colour fades into others* / *Pattern — a texture
+over this colour*), moves its `panel` (the tool's own controls, a block carrying `hidden`) under
+the row and shows / hides it. **Order** (Dec 6, 2026, O-141): the buttons go right after
+*Pick from a palette* (or the hex field when there is no library button) — swatch · Pick from a
+palette · **Gradient** · **Pattern** · then the tool's own buttons already on the row (FVS:
+Transparent); the panels sit under the row in the same order, Gradient first. The returned object
+gains `setGradient(on)` / `setPattern(on)` (set the state without calling `onToggle`, for loading a
+saved one) and `setGradientDisabled(off)`: `aria-disabled="true"`, its panel hidden, the
+pressed state **kept**, the title swapped for `disabledTitle` while off (FVS: Transparent paper,
+O-146). The component owns the toggles and the placement only; the tool owns the controls and
+draws. Tools that pass neither are unchanged. One consumer: FVS's **Paper** (Paper = colour +
+gradient + pattern; its gradient controls are `Organica.shadeEditor` with
+`parts: ['gradient'], section: false, flat: false`, `docs/DESIGN-SYSTEM.md` §5h).
 
 ### The palette library (Oct 1, 2026)
 

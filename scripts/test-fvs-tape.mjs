@@ -60,14 +60,31 @@ const rows = await P.ev(`const F = window.__fvs, rows = [], check = (n, ok, got)
     const px = cv.getContext('2d').getImageData(0, 0, 200, 200).data; let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 0) n++;
     check('canvas twin: the Component draws (Cut out and Own pattern on canvas)', n > 1000, n);
   }
-  // Paper gradient (Phase 2, O-136): stops from the Palette inks, hex stop-colors so Plates map them
-  const gl = F.paperGradientSVG({ patType: 'gradient', gradType: 'linear', gradAngle: 0, stops: [0, 1] }, 200, 100);
+  // Paper gradient — its own layer (Dec 6, 2026, O-141 … O-146): the shared gradient's fill + the Paper's centre / radius
   const pal = F.state.colors;
-  check('Paper gradient (linear): a userSpace linearGradient from Ink 1 to Ink 2 across the Paper', gl.includes('<linearGradient') && gl.includes('x1="0.00"') && gl.includes('x2="200.00"') && gl.includes('stop-color="' + pal[0] + '"') && gl.includes('stop-color="' + pal[1 % pal.length] + '"'), gl.slice(0, 160));
-  const gr = F.paperGradientSVG({ patType: 'gradient', gradType: 'radial', gradRadius: 50, patOx: 25, patOy: 75, stops: [0, 1, 0] }, 200, 100);
-  check('Paper gradient (radial): centre in % of the Paper, radius in % of its long side, 3 stops', gr.includes('cx="50.00"') && gr.includes('cy="75.00"') && gr.includes('r="100.00"') && (gr.match(/<stop/g) || []).length === 3, gr.slice(0, 160));
+  const legacy = F.paperLayers({ patType: 'gradient', gradType: 'linear', gradAngle: 0, stops: [0, 1] });
+  check('Paper gradient: a Pattern-type gradient (before O-141) opens as the Gradient layer, no pattern', legacy.patType === 'none' && legacy.grad && legacy.grad.angle === 90, JSON.stringify(legacy));
+  const gl = F.paperGradientSVG(legacy.grad, 200, 100);
+  check('Paper gradient (legacy linear): drawn as before — Ink 1 → Ink 2 left to right across the Paper', gl.includes('<linearGradient') && gl.includes('x1="0.00"') && gl.includes('x2="200.00"') && gl.includes('stop-color="' + pal[0] + '"') && gl.includes('stop-color="' + pal[1 % pal.length] + '"'), gl.slice(0, 200));
+  const gr = F.paperGradientSVG({ type: 'radial', radius: 50, cx: 25, cy: 75, stops: ['#111111', '#222222', 'transparent'], pos: [0, 0.3, 1] }, 200, 100);
+  check('Paper gradient (radial): centre in % of the Paper, radius in % of its long side, stops where they sit', gr.includes('cx="50.00"') && gr.includes('cy="75.00"') && gr.includes('r="100.00"') && (gr.match(/<stop/g) || []).length === 3 && gr.includes('offset="0.30"'), gr.slice(0, 200));
+  check('Paper gradient: a transparent stop lets the Paper colour through', /stop-opacity="0"/.test(gr), gr.slice(0, 300));
+  const gUp = F.paperGradientSVG({ type: 'linear', angle: 180, stops: ['#ffffff', '#000000'] }, 100, 100);
+  check('Paper gradient: the angle as the shared gradient (180 = top to bottom)', gUp.includes('y1="0.00"') && gUp.includes('y2="100.00"') && gUp.includes('x1="50.00"'), gUp.slice(0, 200));
+  const prevOn = [F.live.paperGradOn, F.live.paperGrad, F.live.paperPatternOn];
+  F.live.paperGradOn = true; F.live.paperGrad = F.clonePaperGrad({ stops: [F.state.paperColor === 'none' ? '#ffffff' : F.state.paperColor, '#000000'] }); F.live.paperPatternOn = false;
+  const g1 = F.readGroundControls();
+  F.live.paperPatternOn = true;
+  const g2 = F.readGroundControls();
+  [F.live.paperGradOn, F.live.paperGrad, F.live.paperPatternOn] = prevOn;
+  check('Paper gradient: its own layer — on alone, no pattern; with a Pattern, both (O-141)', (F.state.paperColor === 'none' ? g1 === null : g1 && g1.patType === 'none' && g1.grad) && (F.state.paperColor === 'none' || (g2 && g2.patType !== 'none' && g2.grad)), JSON.stringify([g1, g2 && g2.patType]));
   const inks = Organica.plateExport && Organica.plateExport.inksOf ? Organica.plateExport.inksOf('<svg>' + gl + '</svg>') : null;
   check('Plates: the gradient\\'s stops are inks', !inks || (inks.map(String).join(' ').toLowerCase().includes(pal[0].toLowerCase())), JSON.stringify(inks));
+  if (Organica.plateExport && Organica.plateExport.plateSVG) {
+    const pg = F.paperGradientSVG({ type: 'linear', angle: 90, stops: ['#f3e9d2', '#000000'] }, 100, 100);
+    const plate = Organica.plateExport.plateSVG('<svg viewBox="0 0 100 100" width="100" height="100"><rect width="100" height="100" fill="#f3e9d2"/>' + pg + '</svg>', ['#000000'], 0, '#f3e9d2');
+    check('Plates: a stop in the Paper colour is the paper — clear on the plate', /stop-color="#000000" stop-opacity="0"/.test(plate) && !/#f3e9d2/i.test(plate), plate.slice(0, 400));
+  }
   // Tape layer in the Symbol (Phase 3): a free layer that cuts what is below it, down to the Symbol's Paper
   F.setTier('element'); await w(400);
   set('sel-element-fillmode', 'fill'); await w(80);

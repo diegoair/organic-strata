@@ -21,6 +21,7 @@ import {
 import {
   mulberry32
 } from './03-rules.js';
+import { clonePaperGrad, paperLayers } from './04-appearance.js';
 import {
   getSelectedComponent
 } from './06-component-ui.js';
@@ -155,9 +156,12 @@ export function evalFigure(def, opts) {
     state.colorRule = { ...DEFAULT_COLOR_RULE, ...(el.colorRule || {}) };
     setPaper(isPaperNone(el.paper) ? PAPER_NONE : hexKey(el.paper || '#ffffff'));
     if (el.ground) {   // the Paper pattern (a Figure Palette's, O-45): the Appearance's own controls, set as the panel would
-      const g = el.ground; live.paperPatternOn = true;
-      panel.set('sel-ground-pattern', g.patType || 'lines'); panel.set('rg-ground-patspacing', g.patSpacing ?? 4);
-      panel.set('rg-ground-patweight', g.patWeight ?? 0.75); panel.set('rg-ground-patangle', g.patAngle ?? -45); panel.set('sel-ground-ink', g.ink || 0);
+      const g = paperLayers(el.ground); live.paperPatternOn = g.patType !== 'none';
+      live.paperGradOn = !!g.grad; live.paperGrad = g.grad ? clonePaperGrad(g.grad) : null;   // the Paper gradient, its own layer (O-141)
+      if (live.paperPatternOn) {
+        panel.set('sel-ground-pattern', g.patType || 'lines'); panel.set('rg-ground-patspacing', g.patSpacing ?? 4);
+        panel.set('rg-ground-patweight', g.patWeight ?? 0.75); panel.set('rg-ground-patangle', g.patAngle ?? -45); panel.set('sel-ground-ink', g.ink || 0);
+      }
     }
     const first = lv[0], grids = lv.slice(1), gridLv = grids[0];
     let tier;

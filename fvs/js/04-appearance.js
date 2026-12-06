@@ -12,7 +12,8 @@ import {
 import {
   DEFAULT_APPEARANCE, ELEMENT_LIB, TILE_CAP, defaultElementName, elementTileLayout, elementVariantSVG,
   genesisTileForms, getElementAppearance, libraryNamesAll, liveElementTile, orientedElementTile, patternOf,
-  PHOTO_DEFAULTS, photoOf, photoSelfContained, primePhoto, readGroundControls, resolveTile, savedElementBySig, tileIconSVG, tileSig, TAPE_ROWS
+  PHOTO_DEFAULTS, photoOf, photoSelfContained, primePhoto, readGroundControls, resolveTile, savedElementBySig, tileIconSVG, tileSig, TAPE_ROWS,
+  clonePaperGrad, paperLayers
 } from './engine/04-appearance.js';
 import {
   seedPreviewStates
@@ -223,11 +224,14 @@ export function syncGroundInkOptions(selected) {
   const sel = ctrl('sel-ground-ink'), cur = selected != null ? String(selected) : sel.value;
   sel.innerHTML = state.colors.map((c, i) => `<option value="${i}">Ink ${i + 1}</option>`).join('');
   sel.value = [...sel.options].some(o => o.value === cur) ? cur : String(Math.max(0, state.colors.length - 1));
-  syncGroundStopOptions();   // the gradient's stops follow the Palette too
 }
-export function showGroundControls(g) {
-  live.paperPatternOn = !!g;
-  if (g) {
+export function showGroundControls(g0) {
+  // a Paper saved with the Gradient as a Pattern type (before O-141) opens as the Gradient layer, drawn the same
+  const g = paperLayers(g0), pat = !!g && g.patType !== 'none';
+  live.paperPatternOn = pat;
+  live.paperGradOn = !!(g && g.grad);
+  if (g && g.grad) live.paperGrad = clonePaperGrad(g.grad);
+  if (pat) {
     ctrl('sel-ground-pattern').value = g.patType;
     [['patspacing', g.patSpacing], ['patweight', g.patWeight], ['patangle', g.patAngle], ['patsize', g.patSize == null ? 70 : g.patSize]].forEach(([k, v]) => { ctrl('rg-ground-' + k).value = v; ctrl('v-ground-' + k).textContent = v; });
     showTapeControls('ground', g);
@@ -235,37 +239,21 @@ export function showGroundControls(g) {
     ctrl('sel-ground-turn').value = g.turn || 'none';
     syncGroundTileOptions(g.src);
     showPhotoControls(g, 'ground');
-    ctrl('sel-ground-gradtype').value = g.gradType || 'linear';
-    [['gradangle', g.gradAngle == null ? 90 : g.gradAngle], ['gradradius', g.gradRadius == null ? 70 : g.gradRadius]].forEach(([k, v]) => { ctrl('rg-ground-' + k).value = v; ctrl('v-ground-' + k).textContent = v; });
-    ctrl('sel-ground-gradstops').value = g.stops && g.stops.length === 3 ? '3' : '2';
   }
-  syncGroundInkOptions(g && g.ink !== 'cell' ? g.ink : null);
-  syncGroundStopOptions(g && g.stops);
-  if (typeof hooks.paperSwatch !== 'undefined') hooks.paperSwatch.setPattern(live.paperPatternOn);
+  syncGroundInkOptions(pat && g.ink !== 'cell' ? g.ink : null);
+  if (typeof hooks.paperSwatch !== 'undefined') { hooks.paperSwatch.setPattern(live.paperPatternOn); hooks.paperSwatch.setGradient(live.paperGradOn); }
+  if (hooks.syncPaperGrad) hooks.syncPaperGrad();
   syncGroundBlock();
 }
-// The gradient's stop selects: one option per Palette ink (as the pattern's Ink).
-export function syncGroundStopOptions(stops) {
-  [1, 2, 3].forEach(i => {
-    const sel = ctrl('sel-ground-stop' + i), cur = stops && stops[i - 1] != null ? String(stops[i - 1]) : sel.value;
-    sel.innerHTML = state.colors.map((c, j) => `<option value="${j}">Ink ${j + 1}</option>`).join('');
-    sel.value = [...sel.options].some(o => o.value === cur) ? cur : String(Math.min(i - 1, state.colors.length - 1));
-  });
-}
 export function syncGroundBlock() {
-  const type = pv('sel-ground-pattern'), tile = type === 'element', photo = type === 'photo', grad = type === 'gradient';
-  ctrl('ground-patangle-row').hidden = !!(type === 'concentric' || type === 'contour' || photo || grad);
+  const type = pv('sel-ground-pattern'), tile = type === 'element', photo = type === 'photo';
+  ctrl('ground-patangle-row').hidden = !!(type === 'concentric' || type === 'contour' || photo);
   ctrl('ground-tile-block').hidden = !tile;
-  ctrl('ground-patweight-row').hidden = !!(tile || photo || grad);   // a tile's weight is the Element's own (Fill, or its Stroke W)
-  ['ground-ink-row', 'ground-patspacing-row'].forEach(id => { ctrl(id).hidden = !!(photo || grad); });   // a photo / gradient has no ink, no spacing
-  const radial = grad && pv('sel-ground-gradtype') === 'radial';
-  ctrl('ground-gradient-block').hidden = !grad;
-  ctrl('ground-gradangle-row').hidden = radial;
-  ctrl('ground-gradradius-row').hidden = !radial;
-  ctrl('ground-stop3-row').hidden = pv('sel-ground-gradstops') !== '3';
+  ctrl('ground-patweight-row').hidden = !!(tile || photo);   // a tile's weight is the Element's own (Fill, or its Stroke W)
+  ['ground-ink-row', 'ground-patspacing-row'].forEach(id => { ctrl(id).hidden = !!photo; });   // a photo has no ink, no spacing
   ctrl('ground-photo-block').hidden = !photo;
-  syncPatternRows('ground', tile || photo || grad ? '' : type);   // a tile, a photo or a gradient has no tape
-  if (radial) ['patcx', 'patcy'].forEach(id => { ctrl(`ground-${id}-row`).hidden = false; });   // the radial gradient's centre
+  ctrl('paper-grad-photo-note').hidden = !(live.paperPatternOn && photo);   // the Gradient sits under the Pattern's photo
+  syncPatternRows('ground', tile || photo ? '' : type);   // a tile or a photo has no tape
   if (photo) syncPhotoBlock('ground');
   if (tile) syncGroundTileOptions();
 }
