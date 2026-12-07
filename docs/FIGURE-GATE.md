@@ -237,6 +237,21 @@ the Steps bar moved to the top-left corner (`061f4c4`), so Compose clears it at 
 
 Automated half, Dec 4: `scripts/gate-figure.sh a21574bc` → see the day in the test log.
 
+## 3 (Dec 6, 2026). Manual half — the Paper gradient in a Figure's Palette
+
+Work of Dec 6 that reached the Figure (`26365ce`): the Paper gradient is its own layer (`ground.grad`, O-141…O-146), and
+`evalFigure` reads it — a Paper saved with the old *Pattern › Gradient* is converted when drawn (`paperLayers`). Both
+themes, console open:
+
+- [ ] A Symbol whose Paper has a Gradient (Linear, then Radial) and no Pattern: its Figure draws the same gradient, no
+  stray lines.
+- [ ] The same Symbol with a Gradient and a Pattern: the Figure draws the gradient under the pattern's lines.
+- [ ] An Element saved before Dec 6 with *Pattern › Gradient*, placed in a Symbol: its Figure shows the gradient as
+  before.
+- [ ] Export SVG from the Figure: the gradient is in the file; Plates: a stop in the Paper colour is clear.
+
+Automated half, Dec 6: `scripts/gate-figure.sh 7161087` → AUTOMATED GATE PASSED on `3d5ed54`.
+
 ## 4. Record
 
 Tick each commit in the **Organica test log** artifact (https://claude.ai/artifact/FsEoGMwKmWeKinrXfUhvyh) as you go. It lists every commit of the day with a "try this" and a link, and its note field is where a failure goes. Then:
