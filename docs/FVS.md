@@ -2433,12 +2433,12 @@ black on white until then, O-68 a, b); an
     up and left of its sheet). The old `repPos` / `galPos` are left in place, unread.
   - **Selected** (any of its three sheets selected): the frame turns `--guide` blue and the sheets' own rings hide on
     the Element board (`.fvs-board-ring`, not in the single view) — the blue frame is the selection. **Four square
-    corner handles** (`.fvs-section-handle`, `nwse-resize` / `nesw-resize`) make the section **bigger, never smaller
+    corner handles** (`.fvs-section-handle`: `--ink` edge on `--paper`, black on white in both themes — their box is `data-theme="light"`, O-129 c, Dec 10, 2026; `nwse-resize` / `nesw-resize`) make the section **bigger, never smaller
     than what it holds**: the room past the content is saved on the Element as `sectionPad {l, t, r, b}` (board units,
     absent = none), one Undo step per drag; sections pushed apart after it (`unstack`).
   - **Section colour** — a **dot at the right end of the title** (`.fvs-section-colour`, on every section, not the
     floatbar; FigJam's): six keys — **White** (the default, `--paper`) · **Lilac · Yellow · Mint · Blue · Pink**
-    (`--section-*`, `shared/tokens.css`, very light tints, own dark values, text `--ink`); saved on the Element as
+    (`--section-*`, `shared/tokens.css`, very light tints, **the same in both themes** — a light work surface, White white in dark too (O-129 a, Dec 10, 2026; the frame is a light island, and what stands on it — the Views' and the Components area's body, the area's label — is painted in its colour with the light palette: `sectionSurface` / `.fvs-on-section` in `18-step-boards.js`), text `--ink`); saved on the Element as
     `sectionColor` (the key, never the hex; absent = white). The dot is a button named *Section colour: ‹Colour› —
     ‹Element name›*; it opens a flyout (`Organica.popover`) with a `role=radiogroup` *Section colour* of six chips. A new
     section is White. The morning's keys map forward on load (red → pink, orange → yellow, green → mint, violet →

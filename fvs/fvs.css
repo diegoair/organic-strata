@@ -669,7 +669,9 @@
   .fvs-section-colour__btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .fvs-section-colour__pop { left: 0; bottom: auto; top: calc(100% + var(--space-2)); grid-template-columns: auto; }
   /* selected: the frame in the guide blue with four square handles at its corners (FigJam's), as large on screen at any zoom */
-  .fvs-section-handle { display: none; position: absolute; width: var(--space-3); height: var(--space-3); border: 1px solid var(--guide); background: var(--paper);
+  /* the handles: --ink edge, --paper fill (Diego, Dec 10, 2026, O-129 c — a control, ≥ 3:1); their box carries
+     data-theme="light" (18-step-boards.js), so they stay black on white on the light section in dark too */
+  .fvs-section-handle { display: none; position: absolute; width: var(--space-3); height: var(--space-3); border: 1px solid var(--ink); background: var(--paper);
     pointer-events: auto; transform: translate(-50%, -50%) scale(max(1, calc(1 / var(--nc-zoom, 1)))); }
   .fvs-section-handle::before { content: ''; position: absolute; inset: calc((var(--hit-min) - var(--space-3)) / -2); }   /* drawn small, hit at --hit-min */
   .fvs-board-section-handles { position: absolute; left: 0; top: 0; pointer-events: none; }
@@ -680,6 +682,14 @@
   .fvs-section-handle--sw { left: 0; top: 100%; cursor: nesw-resize; }
   .tier-view[data-tier="element"]:not(.is-single) .fvs-board-ring { display: none; }   /* the section's blue frame is the selection */
   .fvs-section-dot { display: block; width: var(--space-6); height: var(--space-6); border: 1px solid var(--border-strong); border-radius: 50%; background: var(--section-c, var(--paper)); }
+  /* White on a dot = the section's white in both themes (O-129 a): the dot carries data-theme="light" and White is
+     resolved on it, not on its button (whose --paper follows the theme) */
+  .fvs-section-colour[data-section-colour="white"] > .fvs-section-colour__btn > .fvs-section-dot,
+  .fvs-section-chip[data-section-colour="white"] > .fvs-section-dot { --section-c: var(--paper); }
+  /* what stands on a section (the Views' and the Components area's body, the area's label): a light island painted in
+     the section's own colour, the frame's under it (18-step-boards.js sectionSurface, O-129 a) */
+  .fvs-on-section[data-section-colour] { background: var(--section-c); }
+  .fvs-board-sheet.is-selected > .fvs-board-sheet__label.fvs-on-section:not(.nc-frame__label--title) { background: var(--panel); }
   .fvs-section-chips { display: flex; gap: var(--space-1); }
   .fvs-section-chip { flex: none; }
   .fvs-flyout__tool.fvs-section-chip > .fvs-section-dot { position: relative; z-index: 1; opacity: 1; width: var(--space-6); height: var(--space-6); background: var(--section-c, var(--paper)); scale: 1; }   /* the swatch, not the tool's small currentColor dot (.fvs-flyout__tool > span) */

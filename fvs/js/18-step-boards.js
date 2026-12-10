@@ -927,9 +927,9 @@ function mountComponentBoard() {
     // the colour: a dot right of the title, its chips in a flyout (a radiogroup)
     const wrap = el('div', 'org-popover-wrap fvs-section-colour');
     const btn = el('button', 'fvs-section-colour__btn', { type: 'button' });
-    btn.innerHTML = '<span class="fvs-section-dot" aria-hidden="true"></span>';
+    btn.innerHTML = '<span class="fvs-section-dot" data-theme="light" aria-hidden="true"></span>';   // the swatch: the section's light colour in both themes
     const pop = el('div', 'fvs-flyout fvs-section-colour__pop');
-    pop.innerHTML = '<div class="fvs-section-chips" role="radiogroup" aria-label="Section colour">' + SECTION_COLOURS.map(([k, n]) => `<button type="button" class="fvs-flyout__tool fvs-flyout__tool--icon fvs-section-chip" role="radio" aria-checked="false" data-section-colour="${k}" aria-label="${n}"><span class="fvs-section-dot" aria-hidden="true"></span></button>`).join('') + '</div>';
+    pop.innerHTML = '<div class="fvs-section-chips" role="radiogroup" aria-label="Section colour">' + SECTION_COLOURS.map(([k, n]) => `<button type="button" class="fvs-flyout__tool fvs-flyout__tool--icon fvs-section-chip" role="radio" aria-checked="false" data-section-colour="${k}" aria-label="${n}"><span class="fvs-section-dot" data-theme="light" aria-hidden="true"></span></button>`).join('') + '</div>';
     wrap.append(btn, pop);
     const popover = Organica.popover(btn, pop);
     wrap.addEventListener('pointerdown', ev => ev.stopPropagation());   // never a board press (marquee, deselect)
@@ -950,6 +950,7 @@ function mountComponentBoard() {
       return h;
     });
     const hf = el('div', 'fvs-board-section-handles');
+    hf.dataset.theme = 'light';   // the handles black on white over the light section, in dark too (O-129 c)
     hf.append(...handles); handleLayer.append(hf); f._hf = hf;
     f.append(wrap);
     f._colour = wrap;
@@ -982,10 +983,22 @@ function mountComponentBoard() {
     };
     h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
   }
+  // What sits on a section reads as on a light work surface in both themes (O-129 a, Diego, Dec 10, 2026 — a section is
+  // white / a light tint in dark too): the Views' and the Components area's body and the area's own label (Generated
+  // components) are a light island in the section's colour (the same colour as the frame under them, so nothing changes to
+  // the eye, but their text is measured on what it stands on) while the sections show; the title pill and its colour dot
+  // stand on the board above the frame and follow the theme. The Element's own sheet keeps its page.
+  const SEC_PARTS = ':scope > .fvs-board-sheet__body, :scope > .fvs-board-sheet__label:not(.nc-frame__label--title)';
+  function sectionSurface(sh, key) {
+    sh.el.querySelectorAll(SEC_PARTS).forEach(n => {
+      if (key) { if (n.dataset.theme !== 'light') n.dataset.theme = 'light'; if (n.dataset.sectionColour !== key) n.dataset.sectionColour = key; n.classList.add('fvs-on-section'); }
+      else if (n.classList.contains('fvs-on-section')) { delete n.dataset.theme; delete n.dataset.sectionColour; n.classList.remove('fvs-on-section'); }
+    });
+  }
   function drawSections() {
     const on = G.stage.offsetParent && !G.single;
     secLayer.hidden = !on; handleLayer.hidden = !on;
-    if (!on) return;
+    if (!on) { Object.values(G.sheets).forEach(sh => sh && sh.el && sectionSurface(sh, null)); return; }
     const ids = new Set(state.elements.map(e => e.id)), z = zoomOf();
     secFrames.forEach((f, id) => { if (!ids.has(id)) { f.remove(); f._colour.remove(); f._hf.remove(); secFrames.delete(id); } });
     handleLayer.hidden = false;
@@ -996,6 +1009,7 @@ function mountComponentBoard() {
       const f = frameFor(e), name = e.name || 'Element', key = e.sectionColor || 'white';
       const picked = ['vw-' + e.id, 'el-' + e.id, areaId(e)].some(k => G.selected.has(k));
       f.dataset.sectionColour = key; f._colour.dataset.sectionColour = key;   // the dot shows the section's colour
+      sectionSheets(e).forEach(k => { if (!k.startsWith('el-')) sectionSurface(G.sheets[k], key); });
       f.classList.toggle('is-active', e.id === state.activeElement); f.classList.toggle('is-selected', picked);
       f.style.translate = `${box.x}px ${box.y}px`; f.style.width = (box.r - box.x) + 'px'; f.style.height = (box.b - box.y) + 'px';
       f._hf.classList.toggle('is-selected', picked); f._hf.style.cssText = `translate: ${box.x}px ${box.y}px; width: ${box.r - box.x}px; height: ${box.b - box.y}px`;

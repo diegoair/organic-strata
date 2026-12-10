@@ -587,7 +587,7 @@ The FVS-only part (sheets, rings, the single view) is `.fvs-board-*` in `fvs/fvs
 `--border-strong` kept 1px on screen at any zoom (`calc(1px / var(--nc-zoom))`); selected (`.is-selected`), the edge
 and a 1px outline in `--guide`. Its colour by key on any ancestor or itself,
 `[data-section-colour="white|lilac|yellow|mint|blue|pink"]` → `--section-<key>` (`shared/tokens.css`; `white` and no
-attribute = `--paper`). Its name is a `.nc-frame__label.nc-frame__label--title`: a **title pill** floating above the
+attribute = `--paper`). **A light work surface in both themes** (Diego, Dec 10, 2026, ledger §2 O-129 a): the tints have no dark value and `[data-theme="dark"] .nc-frame--filled` takes the light palette (`shared/tokens.css`, beside `.org-stage`), so White stays white in dark and everything **inside** the frame is black on light — a title placed as the frame's child is too (on the dark board, a light pill); a consumer that wants the title to follow the theme puts it outside the frame (FVS) or marks it `data-theme="dark"` in a dark scope. A White swatch outside a section marks itself `data-theme="light"` (`[data-section-colour="white"]` resolves `--paper` where declared). Its name is a `.nc-frame__label.nc-frame__label--title`: a **title pill** floating above the
 frame, never on its edge — `--panel` fill, 1px `--border-strong` edge, `--radius-lg`, `--fs-xl`, `--ink` (the consumer
 places it). The morning's `.nc-frame__label--tab` (a tab in the section's colour, `--paper` text) is gone. First
 consumer: the FVS Element board — one section per Element, drawn under its sheets, never picked
