@@ -530,9 +530,12 @@ moved from `fvs/fvs.css`. Live reference: `/design-system/#node-canvas`.
 **Graph menu** (promoted from FVS + Rhizome, Oct 7, 2026 — ledger O-39): the floatbar's file menu
 for a board. The host writes the markup (copy it from `rhizome/index.html` `#btn-rz-graph` /
 `#rz-graph-popover`: an `.org-popover-wrap` holding the button `.org-floatbar__btn--wide.nc-graph-btn`
-> `.nc-graph-btn__label` + `.nc-graph-btn__chev[data-icon-slot]`, and `.org-popover.nc-graph-pop`
+> `.org-floatbar__label.nc-graph-btn__label` + `.nc-graph-btn__chev[data-icon-slot]`, and `.org-popover.nc-graph-pop`
 with *Saved graphs* select, *Graph name* input, Save, Delete, New graph, Open file…, Save as file and a
-hidden `type=file` input); the module wires it.
+hidden `type=file` input); the module wires it. The name's font comes from the shared `.org-floatbar__label`
+(`shared/floatbar.css`, Dec 10, 2026 — O-155); `.nc-graph-btn__label` is only the hook for the unsaved dot
+(`.nc-graph-btn.is-unsaved .nc-graph-btn__label::after`) and for FVS's Project-name ellipsis (`fvs/fvs.css`
+`.fvs-project-btn .nc-graph-btn__label`) — a label without `.org-floatbar__label` falls back to the mono.
 
 ```js
 const menu = NC.graphMenu({

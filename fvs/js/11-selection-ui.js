@@ -969,7 +969,7 @@ function selKind() {
 }
 const barBtn = (act, label, { icon, word, extra = '' } = {}) =>
   `<button type="button" class="org-floatbar__btn${word ? ' org-floatbar__btn--wide' : ''}" data-act="${act}" aria-label="${esc(label)}"${extra}>`
-  + (icon ? Organica.icons.get(icon) : '') + (word ? `<span class="fvs-selbar__word">${esc(word)}</span>` : '') + '</button>';
+  + (icon ? Organica.icons.get(icon) : '') + (word ? `<span class="org-floatbar__label">${esc(word)}</span>` : '') + '</button>';
 const ORDER_BTNS = barBtn('forward', 'Bring forward', { icon: 'bring-forward', extra: ' aria-keyshortcuts="Alt+ArrowUp"' })
   + barBtn('backward', 'Send backward', { icon: 'send-backward', extra: ' aria-keyshortcuts="Alt+ArrowDown"' });
 function selBarGroups(kind) {
@@ -996,7 +996,7 @@ export function syncSelBar() {
     const ind = selBar.querySelector(':scope > .org-floatbar__ind');   // the floatbar pill's indicator is made once per bar: keep it
     selBar.innerHTML = `<span class="fvs-selbar__who" aria-hidden="true">${icon ? Organica.icons.get(icon) : ''}<span>${esc(word)}</span></span><span class="org-floatbar__sep" aria-hidden="true"></span>`
       + selBarGroups(kind)
-      + `<button type="button" class="org-floatbar__btn org-floatbar__btn--wide" data-act="more" aria-controls="sym-selection-section" aria-label="More"><span class="fvs-selbar__word">More</span></button>`;
+      + `<button type="button" class="org-floatbar__btn org-floatbar__btn--wide" data-act="more" aria-controls="sym-selection-section" aria-label="More"><span class="org-floatbar__label">More</span></button>`;
     if (ind) selBar.prepend(ind);
   }
   // the states, read from the panel's own controls (renderSelectionPanel keeps them current, open or closed)

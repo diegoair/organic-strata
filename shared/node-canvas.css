@@ -241,7 +241,7 @@
 
 /* ── Graph menu (Organica.nodeCanvas.graphMenu): the floatbar button + its popover ── */
 .nc-graph-pop { width: 18rem; }
-.nc-graph-btn__label { font-family: var(--font-display); font-size: var(--t-control-size); }
+/* .nc-graph-btn__label carries .org-floatbar__label too (shared/floatbar.css, O-155): its font is there; the hook stays for the unsaved dot */
 .nc-graph-btn__chev { display: inline-flex; }
 .nc-graph-btn.is-unsaved .nc-graph-btn__label::after { content: ''; display: inline-block; width: var(--space-1); height: var(--space-1); margin-left: var(--space-1); border-radius: 50%; background: var(--mid); vertical-align: middle; }   /* not saved */
 

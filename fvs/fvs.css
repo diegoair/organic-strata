@@ -909,7 +909,6 @@
   @starting-style { .fvs-selbar { opacity: 0; translate: 0 var(--space-1); } }
   body.is-rail-dragging .fvs-selbar { pointer-events: none; }   /* a drag from the rail reaches the cells under it */
   .fvs-selbar__who { display: inline-flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2); white-space: nowrap; font-family: var(--font-display); font-size: var(--t-control-size); color: var(--ink); }
-  .fvs-selbar__word { font-family: var(--font-display); font-size: var(--t-control-size); }   /* as .nc-graph-btn__label (O-155: to be shared) */
   .fvs-sel-pill {
     --pill-h: calc(var(--space-6) + 2 * var(--space-2));
     position: absolute; pointer-events: auto; translate: -100% 0; box-sizing: border-box;

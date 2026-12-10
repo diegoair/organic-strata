@@ -288,6 +288,10 @@
 
 /* Wider hit area for a two-glyph button (icon + dropdown chevron) */
 .org-floatbar__btn--wide { width: auto; padding: 0 var(--space-3); }
+/* A word in a floatbar button (O-155, Dec 2026 — one class for the Graph menu's name, FVS's Project button and the
+   selection bar's words): the control typeface at the control size. Goes in an .org-floatbar__btn--wide; the button's
+   resting / hover opacity reaches it as a direct <span> child. */
+.org-floatbar__label { font-family: var(--font-display); font-size: var(--t-control-size); }
 
 /* Retired 2026-09-06, both grep-verified at 0 consumers:
      .org-floatbar__btn--primary  described as the "send to Figma" accent,
