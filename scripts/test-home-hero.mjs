@@ -4,7 +4,7 @@
 // five bars in that order, Next moves on, a loop that ends hands the stage to the next one;
 // (3) the loader's rotation (the owner's hub uses it) advances one loop per mount and stays inside ROTATION;
 // (4) a model that cannot load calls the fallback; (5) reduced motion gives one still frame; (6) a portrait stage
-// takes G's 4:5 model. The hub page itself (/hub/, owner only) cannot be opened headless: its stipple-word fallback is
+// takes G's 4:5 model; (7) a horizontal swipe (touch) = Next / Previous, a vertical one scrolls (O-115). The hub page itself (/hub/, owner only) cannot be opened headless: its stipple-word fallback is
 // checked by hand. Run: node --experimental-websocket scripts/test-home-hero.mjs — exits 1 on a failure.
 import { openChrome } from './lib/chrome-page.mjs';
 
@@ -67,6 +67,29 @@ for (const k of HOME) {
     return { moved: movedNow, cycle: K.slides.reduce((t, s) => t + s.ms, 0), gap: Math.round(gap) };`);
   check(k + ' moves at once, never still > 0.7 s, a cycle ≤ 30 s', r.moved && r.gap <= 700 && r.cycle <= 30000, 'longest still ' + r.gap + ' ms, cycle ' + r.cycle + ' ms');
 }
+// a swipe on the hero (Dec 10, 2026 — O-115): touch, clearly horizontal → Next (left) / Previous (right), as ‹ ›; a mostly
+// vertical move (the page's scroll) and a mouse drag do nothing; the stage leaves vertical panning to the browser
+await P.goto('/', READY);
+const sw = await P.ev(`
+  const wait = async k => { for (let i = 0; i < 80 && !(Organica.hero.current.key === k && Organica.hero.current.loop()); i++) await new Promise(r => setTimeout(r, 100)); };
+  const st = document.getElementById('heroStage'), r = st.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2;
+  const drag = (dx, dy, type = 'touch') => { const o = { bubbles: true, pointerId: 7, pointerType: type, isPrimary: true };
+    st.dispatchEvent(new PointerEvent('pointerdown', { ...o, clientX: x0, clientY: y0 }));
+    st.dispatchEvent(new PointerEvent('pointermove', { ...o, clientX: x0 + dx / 2, clientY: y0 + dy / 2 }));
+    st.dispatchEvent(new PointerEvent('pointerup', { ...o, clientX: x0 + dx, clientY: y0 + dy })); };
+  const out = { start: Organica.hero.current.key, ta: getComputedStyle(st).touchAction };
+  drag(-120, 10); await wait('a'); out.left = Organica.hero.current.key; out.count = document.getElementById('heroCount').textContent;
+  drag(120, -10); await wait('h'); out.right = Organica.hero.current.key;
+  drag(120, 0); await wait('f'); out.wrap = Organica.hero.current.key;
+  drag(-120, 0); await wait('h');
+  drag(-50, 160); await new Promise(r => setTimeout(r, 400)); out.vertical = Organica.hero.current.key;
+  drag(-30, 0); await new Promise(r => setTimeout(r, 400)); out.short = Organica.hero.current.key;
+  drag(-200, 0, 'mouse'); await new Promise(r => setTimeout(r, 400)); out.mouse = Organica.hero.current.key;
+  return out;`);
+check('a left swipe goes to the next loop', sw.start === 'h' && sw.left === 'a' && sw.count === '02 / 05', sw.start + ' → ' + sw.left + ', ' + sw.count);
+check('a right swipe goes back, and wraps as Previous', sw.right === 'h' && sw.wrap === 'f', 'back ' + sw.right + ', wrap ' + sw.wrap);
+check('a mostly vertical move, a short one and a mouse drag change nothing', sw.vertical === 'h' && sw.short === 'h' && sw.mouse === 'h', [sw.vertical, sw.short, sw.mouse].join(' '));
+check('the stage leaves vertical scroll to the page (touch-action: pan-y)', /pan-y/.test(sw.ta), sw.ta);
 await P.goto('/?hero=b', READY);
 check('a loop off the home is not shown there (?hero=b starts on H)', await P.ev(`return Organica.hero.current.key;`) === 'h');
 

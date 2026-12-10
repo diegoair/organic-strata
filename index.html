@@ -52,7 +52,7 @@
     /* ── 1. hero carousel: the big inset picture ── */
     .hero { position: relative; margin: 0 var(--space-4); height: calc(100svh - var(--header-h) - var(--space-4));
       min-height: calc(var(--space-9) * 8); border-radius: var(--radius-lg); overflow: hidden; background: var(--panel); isolation: isolate; }
-    .hero__stage { position: absolute; inset: 0; z-index: 0; }
+    .hero__stage { position: absolute; inset: 0; z-index: 0; touch-action: pan-y pinch-zoom; }   /* a horizontal swipe is the carousel's (O-115), the vertical one the page's scroll */
     /* the controls sit on the picture: paper on a black scrim, the same in both themes (the hero is a light surface) */
     .hero__ui { position: absolute; z-index: 3; left: var(--space-4); right: var(--space-4); bottom: var(--space-4);
       display: flex; align-items: center; gap: var(--space-3); color: var(--paper); font-family: var(--font-display); }

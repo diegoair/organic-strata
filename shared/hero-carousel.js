@@ -2,7 +2,8 @@
    The home shows Organica.hero.HOME; /design-system/_hero-loops.html, the work page, shows every loop.
    Organica.hero loads only the loop on screen, and the next one ahead. A loop plays its own cycle, then the
    next one takes the stage. ?hero=<key> starts on that loop when it is in the list.
-   carousel({ root, stage, bars, count, prev, next, ui, keys }) → { show(i), keys }  (ui: the controls; over them the loop pauses) */
+   carousel({ root, stage, bars, count, prev, next, ui, keys }) → { show(i), keys }  (ui: the controls; over them the loop pauses)
+   A horizontal swipe on the stage (touch / pen) = Next / Previous; give the stage touch-action: pan-y pinch-zoom. */
 (function () {
   'use strict';
   var O = window.Organica = window.Organica || {};
@@ -39,7 +40,24 @@
       o.ui.addEventListener('mouseenter', function () { pause(true); }); o.ui.addEventListener('mouseleave', function () { pause(false); });
       o.ui.addEventListener('focusin', function () { pause(true); }); o.ui.addEventListener('focusout', function () { pause(false); });
     }
-    o.stage.addEventListener('click', function (e) { var l = loop(), r = o.stage.getBoundingClientRect(); if (l) l.reroll(e.clientX - r.left, e.clientY - r.top); });
+    // a swipe (Dec 10, 2026 — Diego, O-115): on a phone a horizontal swipe on the picture goes to the next (left) or the
+    // previous (right) loop, as ‹ ›. Touch and pen only, and only a clearly horizontal gesture (|dx| > 40 px and more than
+    // 1.5 × |dy|); a vertical one is the page's scroll (the stage is touch-action: pan-y, so the browser takes it and
+    // cancels the pointer). A mouse drag does nothing. The click that may follow a swipe does not replay the loop.
+    var swipe = null, swipedAt = 0;
+    o.stage.addEventListener('pointerdown', function (e) {
+      swipe = (e.pointerType === 'mouse' || !e.isPrimary) ? null : { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    o.stage.addEventListener('pointerup', function (e) {
+      if (!swipe || e.pointerId !== swipe.id) return;
+      var dx = e.clientX - swipe.x, dy = e.clientY - swipe.y; swipe = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) { swipedAt = Date.now(); show(cur + (dx < 0 ? 1 : -1)); }
+    });
+    o.stage.addEventListener('pointercancel', function () { swipe = null; });
+    o.stage.addEventListener('click', function (e) {
+      if (Date.now() - swipedAt < 500) return;   // the end of a swipe, not a tap
+      var l = loop(), r = o.stage.getBoundingClientRect(); if (l) l.reroll(e.clientX - r.left, e.clientY - r.top);
+    });
     o.prev.onclick = function () { show(cur - 1); };
     o.next.onclick = function () { show(cur + 1); };
     addEventListener('keydown', function (e) {
