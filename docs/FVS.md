@@ -866,10 +866,16 @@ cells are made by hand the Symbol way:
   library — in a Symbol cell, in thumbnails, in Suggest (`entryItemInk`, engine/00-core.js; before Nov 23 the rule's ink
   replaced them); a recoloured copy (a colourway) moves an own ink that is one of the palette's inks by place, a free
   colour stays.
-- **Floatbar in Edit**: Show grid · **Clip to cell** (Symbol's toggle — the panel's switch) · **Show guides** · Fit
-  (Contain · Stretch · Cover · Fixed size) · Anchor · Undo.
-- **Fit / Anchor** on the floatbar (Symbol's group: Contain · Stretch · Cover · Fixed size + the 9-point
-  Anchor) — on the picked cells, on every cell when none is picked.
+- **Floatbar in Edit**: Show grid · **Clip to cell** (Symbol's toggle — the panel's switch) · **Show guides** ·
+  **Cell fit** · Undo.
+- **Cell fit** on the floatbar (Dec 10, 2026 — Diego, O-128 b; an inline group until then): one button, **Cell fit**
+  (`#btn-ce-cellfit`, icon `fvs-cell-fit` + `chevron-up`, `aria-expanded`, `aria-controls`), opens a **second-layer
+  bar** above it (`#ce-cellfit-layer`, `.fvs-flyout--bar`, `role="group"` *Cell fit*, `data-floatbar-layer`) with
+  Contain · Stretch · Cover · Fixed size | the 9-point Anchor — the same pattern, words and motion as Roots symbols'
+  (§ Symbol floatbar *Cell fit — a second layer over one button*); open until the same button is pressed again,
+  closing it closes Anchor's flyout, and it closes when Component Edit ends (`18-step-boards.js`
+  `setCeCellFitOpen`). The buttons keep their ids (`#btn-ce-fit-*`, `#btn-ce-anchor`) and act on the picked cells, on
+  every cell when none is picked (their names say which).
 - The fields are drawn by `withCellPlace` (engine/04-appearance.js — Symbol's `Organica.shapes.
   resolveCellPlacement` in the cell's square box → `kx/ky` + `dx/dy` on the item; absent = the drawing as
   before) everywhere a Component is drawn (gallery, export, Container / Mask, a Component in a Symbol);
@@ -1034,8 +1040,8 @@ its cells.
   bar's pill rests on the open Cell fit button; no tail. While the layer is open, the bar's hovered / focused button rises above it (`z-index` in `fvs/fvs.css`) so its
   tooltip is not drawn under the layer. The buttons' ids, names (*‹fit› · ‹target›*) and the
   selection rule are unchanged. Why: the Symbol bar had grown to 996 px on a 983 px stage (with the Board group);
-  it is 768 px now. Symbol step only — Component Edit's `#fb-ce-place` and the Figure's Compose keep the inline
-  group, named *Cell fit*.
+  it is 768 px now. Component Edit uses the same second layer since Dec 10, 2026 (`#btn-ce-cellfit`, §5.6); the
+  Figure's Compose keeps the inline group, named *Cell fit*.
 - **Fill the grid (floatbar)** (Oct 5, 2026; labelled *Generate* until the same day) — the first icon of the Symbol step's floatbar (`generate`: a grid with two cells filled,
   `#btn-symbol-generate`). On an empty grid it fills the **current** grid (borders dragged by hand
   are kept) with Suggest or Arrange, as the Fill section says, then the arrival plays: one pane per

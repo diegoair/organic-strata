@@ -1213,6 +1213,7 @@ export function syncCeCellProps() {
   if (on && (!ceShown || pick !== ceLastPick)) ctrl('panel').scrollTop = 0;   // the section is the panel's first: a panel scrolled down hid it under the header (Diego, Oct 14)
   ceShown = on; ceLastPick = pick;
   ctrl('fb-ce-place').hidden = !on;
+  if (!on) setCeCellFitOpen(false);   // its second layer closes with it
   // the separator has a second writer, 12-shell.js syncStepFocus (the Element step: hidden while the Element is in focus);
   // this one runs in Component Edit only, and leaving it hands the focus to the Components, so the two agree
   ctrl('fb-component-generate').hidden = ctrl('fb-component-generate-sep').hidden = !!(on);   // Generate doesn't apply in Edit
@@ -1272,13 +1273,22 @@ CE_FITS.forEach(f => ctrl('btn-ce-fit-' + f).addEventListener('click', () => {
   syncCeCellProps();
 }));
 guardOff(ctrl('btn-ce-anchor'));   // before the popover's own click (capture)
-const ceAnchorPop = Organica.popover(ctrl('btn-ce-anchor'), ctrl('ce-anchor-popover'));
+rt.ceAnchorPopover = Organica.popover(ctrl('btn-ce-anchor'), ctrl('ce-anchor-popover'));
+// Cell fit (Dec 10, 2026 — Diego, O-128 b): Component Edit's Fit buttons + Anchor are a second layer over one button, as
+// Roots symbols' (12-shell.js setCellFitOpen) — a disclosure open until the same button is pressed again; closing it
+// closes Anchor's flyout too.
+export function setCeCellFitOpen(open) {
+  ctrl('btn-ce-cellfit').setAttribute('aria-expanded', String(open));
+  ctrl('ce-cellfit-layer').dataset.open = String(open);
+  if (!open && rt.ceAnchorPopover) rt.ceAnchorPopover.close();
+}
+ctrl('btn-ce-cellfit').addEventListener('click', e => setCeCellFitOpen(e.currentTarget.getAttribute('aria-expanded') !== 'true'));
 ctrl('ce-anchor-grid').innerHTML = ANCHOR_POSITIONS.map(([ax, ay]) =>
   `<button type="button" class="fvs-flyout__tool" data-on="false" data-ax="${ax}" data-ay="${ay}" aria-label="Anchor ${ax < 0 ? 'left' : ax > 0 ? 'right' : 'centre'} ${ay < 0 ? 'top' : ay > 0 ? 'bottom' : 'middle'}"><span></span></button>`).join('');
 ctrl('ce-anchor-grid').querySelectorAll('.fvs-flyout__tool').forEach(btn => btn.addEventListener('click', () => {
   ceWrite(ceTargets(), { anchorX: +btn.dataset.ax, anchorY: +btn.dataset.ay });
   syncCeCellProps();
-  setTimeout(() => { ceAnchorPop.close(); ctrl('btn-ce-anchor').focus(); }, 220);
+  setTimeout(() => { rt.ceAnchorPopover.close(); ctrl('btn-ce-anchor').focus(); }, 220);
 }));
 
 // ── Symbol board ────────────────────────────────────────────────────────────────────────────────────────

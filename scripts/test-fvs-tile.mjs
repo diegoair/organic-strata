@@ -116,12 +116,25 @@ const rows = await P.ev(`const F = window.__fvs, q = id => document.getElementBy
   check('Bring forward: drawn over every other cell, the button then off', F.state.componentEditCells[0].z === 1 && last.cx === ceItems()[0].cx && last.cy === ceItems()[0].cy && q('ce-btn-cellprop-forward').disabled, JSON.stringify(F.state.componentEditCells[0].z));
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true })); await w(300);
   check('⌥↓ Send backward: under every other cell', F.state.componentEditCells[0].z === -1 && q('ce-btn-cellprop-backward').disabled, JSON.stringify(F.state.componentEditCells[0].z));
+  // Cell fit (Dec 10, 2026 — O-128 b): one button opens the Fit buttons + Anchor as a second layer, as Roots symbols
+  { const cb = q('btn-ce-cellfit'), lay = q('ce-cellfit-layer'), open = () => cb.getAttribute('aria-expanded') === 'true' && lay.dataset.open === 'true';
+    check('Edit: Cell fit is one button (closed), its layer holds the four Fit buttons and Anchor', !q('fb-ce-place').hidden && cb.getAttribute('aria-label') === 'Cell fit' && !open() && lay.hasAttribute('data-floatbar-layer') && ['contain', 'fill', 'cover', 'fixed'].every(f => lay.contains(q('btn-ce-fit-' + f))) && lay.contains(q('btn-ce-anchor')), JSON.stringify([q('fb-ce-place').hidden, cb.getAttribute('aria-label'), open()]));
+    cb.click(); await w(200);
+    check('…pressed, the layer opens', open(), JSON.stringify([cb.getAttribute('aria-expanded'), lay.dataset.open]));
+    q('btn-ce-fit-cover').click(); await w(300);
+    check('…Cover in it fits the picked cell, the layer stays open', F.state.componentEditCells[0].fitMode === 'cover' && q('btn-ce-fit-cover').getAttribute('aria-pressed') === 'true' && /1 selected cell/.test(q('btn-ce-fit-cover').getAttribute('aria-label')) && open(), JSON.stringify([F.state.componentEditCells[0].fitMode, q('btn-ce-fit-cover').getAttribute('aria-label'), open()]));
+    F.ceUndoStep(); await w(300);
+    check('…one undo step', (F.state.componentEditCells[0].fitMode || 'contain') === 'contain', F.state.componentEditCells[0].fitMode);
+    cb.click(); await w(200);
+    check('…pressed again, it closes', !open(), JSON.stringify([cb.getAttribute('aria-expanded'), lay.dataset.open]));
+    cb.click(); await w(100); }
   // Save as new keeps the Tile on the new Component only
   q('btn-component-edit-save').click(); await w(600);
   const made = F.state.components.find(c => c.id === F.state.selectedId);
   check('Save as new component: the new one has its Tile, the others none', F.state.components.length === n0 + 1 && made.tile && made.tile.by === 'rows' && made.tile.wrap && F.state.components.filter(c => c !== made).every(c => !c.tile), JSON.stringify(made && made.tile));
   if (F.state.componentEditMode) { F.exitComponentEditMode(); await w(300); }
   check('back on the board: no Tile section', q('tile-section').hidden, 'shown');
+  check('back on the board: Cell fit hidden, its layer closed', q('fb-ce-place').hidden && q('btn-ce-cellfit').getAttribute('aria-expanded') === 'false' && q('ce-cellfit-layer').dataset.open === 'false', JSON.stringify([q('fb-ce-place').hidden, q('ce-cellfit-layer').dataset.open]));
   // Back to board drops an edit's Tile
   F.enterComponentEditMode(id0); await w(400); set('sel-tile-layout', 'halfdrop'); await w(200); F.exitComponentEditMode(); await w(300);
   check('Back to board: the edit’s Tile is dropped', !F.state.components.find(c => c.id === id0).tile, 'kept');

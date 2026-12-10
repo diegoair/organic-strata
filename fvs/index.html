@@ -163,26 +163,37 @@
     <button class="org-floatbar__btn" id="btn-board-clear-component" aria-label="Clear board — hold to confirm" data-hold="Clear board — click again to confirm">
       <svg class="ico" data-icon="eraser" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 13.5 2.7 10a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.4 0l3.2 3.2a1 1 0 0 1 0 1.4L8.5 13.5"/><path d="M6.5 13.5h7"/></svg>
     </button>
-    <!-- Component Edit: Fit and Anchor on the picked cells (all cells when none is picked) — Symbol's floatbar group. -->
-    <span class="org-floatbar__group" id="fb-ce-place" role="group" aria-label="Cell fit" hidden>
-      <button class="org-floatbar__btn" id="btn-ce-fit-contain" data-fit="contain" data-fit-name="Contain" aria-pressed="false" aria-label="Contain · all cells">
-        <svg class="ico" data-icon="fvs-contain" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1"/><circle cx="8" cy="8" r="2.6"/></svg>
+    <!-- Component Edit: Fit and Anchor on the picked cells (all cells when none is picked). Cell fit (Dec 10, 2026 — Diego,
+         O-128 b): one button opens them as a second layer above it, as Roots symbols' #btn-symbol-cellfit; open until
+         pressed again. 18-step-boards.js wires the toggle (setCeCellFitOpen); ids of the buttons inside unchanged. -->
+    <span class="org-floatbar__group" id="fb-ce-place" hidden>
+    <div class="org-popover-wrap">
+      <button class="org-floatbar__btn org-floatbar__btn--wide" id="btn-ce-cellfit" aria-label="Cell fit" aria-expanded="false" aria-controls="ce-cellfit-layer">
+        <svg class="ico" data-icon="fvs-cell-fit" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3H3v10h2M11 3h2v10h-2"/><circle cx="8" cy="8" r="2.5"/></svg>
+        <svg class="ico chev" data-icon="chevron-up" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg>
       </button>
-      <button class="org-floatbar__btn" id="btn-ce-fit-fill" data-fit="fill" data-fit-name="Stretch" aria-pressed="false" aria-label="Stretch · all cells">
-        <svg class="ico" data-icon="fvs-fill" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1"/><ellipse cx="8" cy="8" rx="4.4" ry="2.6"/></svg>
-      </button>
-      <button class="org-floatbar__btn" id="btn-ce-fit-cover" data-fit="cover" data-fit-name="Cover" aria-pressed="false" aria-label="Cover · all cells">
-        <svg class="ico" data-icon="fvs-cover" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1"/><path d="M4.67 3.5A5.6 5.6 0 0 0 4.67 12.5M11.33 3.5A5.6 5.6 0 0 1 11.33 12.5"/></svg>
-      </button>
-      <button class="org-floatbar__btn" id="btn-ce-fit-fixed" data-fit="fixed" data-fit-name="Fixed size" aria-pressed="false" aria-label="Fixed size · all cells">
-        <svg class="ico" data-icon="fvs-fixed" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1" stroke-dasharray="2 2.1"/><circle cx="8" cy="8" r="2"/></svg>
-      </button>
-      <div class="org-popover-wrap">
-        <button class="org-floatbar__btn" id="btn-ce-anchor" aria-label="Anchor · all cells">
-          <svg class="ico" id="ico-ce-anchor" data-icon-slot viewBox="0 0 16 16" fill="none" aria-hidden="true"></svg>
+      <div class="fvs-flyout fvs-flyout--bar" id="ce-cellfit-layer" role="group" aria-label="Cell fit" data-open="false" data-floatbar-layer>
+        <button class="org-floatbar__btn" id="btn-ce-fit-contain" style="--i: 0" data-fit="contain" data-fit-name="Contain" aria-pressed="false" aria-label="Contain · all cells">
+          <svg class="ico" data-icon="fvs-contain" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1"/><circle cx="8" cy="8" r="2.6"/></svg>
         </button>
-        <div class="fvs-flyout" id="ce-anchor-popover" aria-label="Anchor position"><span id="ce-anchor-grid" style="display:contents"></span></div>
+        <button class="org-floatbar__btn" id="btn-ce-fit-fill" style="--i: 1" data-fit="fill" data-fit-name="Stretch" aria-pressed="false" aria-label="Stretch · all cells">
+          <svg class="ico" data-icon="fvs-fill" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1"/><ellipse cx="8" cy="8" rx="4.4" ry="2.6"/></svg>
+        </button>
+        <button class="org-floatbar__btn" id="btn-ce-fit-cover" style="--i: 2" data-fit="cover" data-fit-name="Cover" aria-pressed="false" aria-label="Cover · all cells">
+          <svg class="ico" data-icon="fvs-cover" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1"/><path d="M4.67 3.5A5.6 5.6 0 0 0 4.67 12.5M11.33 3.5A5.6 5.6 0 0 1 11.33 12.5"/></svg>
+        </button>
+        <button class="org-floatbar__btn" id="btn-ce-fit-fixed" style="--i: 3" data-fit="fixed" data-fit-name="Fixed size" aria-pressed="false" aria-label="Fixed size · all cells">
+          <svg class="ico" data-icon="fvs-fixed" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1" stroke-dasharray="2 2.1"/><circle cx="8" cy="8" r="2"/></svg>
+        </button>
+        <span class="org-floatbar__sep" aria-hidden="true"></span>
+        <div class="org-popover-wrap">
+          <button class="org-floatbar__btn" id="btn-ce-anchor" aria-label="Anchor · all cells">
+            <svg class="ico" id="ico-ce-anchor" data-icon-slot viewBox="0 0 16 16" fill="none" aria-hidden="true"></svg>
+          </button>
+          <div class="fvs-flyout" id="ce-anchor-popover" aria-label="Anchor position"><span id="ce-anchor-grid" style="display:contents"></span></div>
+        </div>
       </div>
+    </div>
     </span>
     <button class="org-floatbar__btn" id="btn-undo-components" aria-label="Undo (⌘Z)" disabled>
       <svg class="ico" data-icon="undo" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3 2.5 6l3 3"/><path d="M3 6h6.5a3.5 3.5 0 0 1 0 7H6"/></svg>

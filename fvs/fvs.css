@@ -818,14 +818,15 @@
               transform var(--dur-slow) var(--ease-overshoot-soft) calc(var(--i, 0) * var(--dur-stagger) / 2);
 }
 #symbol-cellfit-layer > .org-popover-wrap { --i: 6; }   /* Anchor, seventh in the stagger (the Fit buttons and Clip carry --i inline) */
+#ce-cellfit-layer > .org-popover-wrap { --i: 4; }       /* Component Edit's: Anchor after its four Fit buttons */
 /* Tooltips over the open layer. Every floatbar button is z-index 1 (above the pill), so its ::after tooltip
    (z 200) stays inside that button's stacking level and draws under the layer (z 4) when it rises into it.
    While a layer is open, the hovered / focused button of the bar comes above the layer. */
 .org-floatbar:has([data-floatbar-layer][data-open="true"]) .org-floatbar__btn:hover,
 .org-floatbar:has([data-floatbar-layer][data-open="true"]) .org-floatbar__btn:focus-visible { z-index: 5; }
 /* the trigger's caret turns over when the layer is open */
-#btn-symbol-cellfit > .chev { transition: transform var(--dur-base) var(--ease-glide); }
-#btn-symbol-cellfit[aria-expanded="true"] > .chev { transform: rotate(180deg); }
+#btn-symbol-cellfit > .chev, #btn-ce-cellfit > .chev { transition: transform var(--dur-base) var(--ease-glide); }
+:is(#btn-symbol-cellfit, #btn-ce-cellfit)[aria-expanded="true"] > .chev { transform: rotate(180deg); }
 .fvs-flyout__tool--icon[aria-disabled="true"]:hover { background: transparent; }
 .fvs-flyout__tool--icon[aria-disabled="true"] > svg, .fvs-flyout__tool--icon[aria-disabled="true"]:is(:hover, :focus-visible) > svg { opacity: 0.21; }
 /* each pad's name as the floatbar buttons' tooltip (the turn icons need it most) */
