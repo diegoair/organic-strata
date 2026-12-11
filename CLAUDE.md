@@ -43,7 +43,7 @@ Modules in Organica:
 
 One line each — the full description of every tool (what shipped when, the controls, the export paths) is in
 [`docs/TOOLS.md`](docs/TOOLS.md); the per-tool manual, where there is one, is linked. All live at
-`theorganicalanguage.vercel.app/<path>/`. Single-file vanilla unless noted.
+`0rganica.vercel.app/<path>/` (was `theorganicalanguage.vercel.app`, which now redirects). Single-file vanilla unless noted.
 
 | Tool | Path | What it is · what to know before touching it |
 |---|---|---|

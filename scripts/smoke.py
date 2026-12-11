@@ -11,7 +11,7 @@ Protected previews (Vercel Deployment Protection) redirect to vercel.com SSO. Op
 """
 import json, os, re, sys, urllib.request, urllib.error, urllib.parse
 
-BASE = (sys.argv[1] if len(sys.argv) > 1 else "https://theorganicalanguage.vercel.app").rstrip("/")
+BASE = (sys.argv[1] if len(sys.argv) > 1 else "https://0rganica.vercel.app").rstrip("/")
 HOST = urllib.parse.urlparse(BASE).netloc
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 cfg = json.load(open("vercel.json"))
