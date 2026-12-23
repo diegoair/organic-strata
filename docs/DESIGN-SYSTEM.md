@@ -1,7 +1,7 @@
 # Organica — Design System
 
 > Studio Rann · Organica · Typography, tokens, and the Figma mapping
-> Last updated: December 10, 2026 (DOCUMENT, O-129 a/c) — the `--section-*` tints the same in both themes (dark values removed), a filled section `.nc-frame--filled` a light island in a dark scope like `.org-stage` (White stays white), FVS's corner handles `--ink` on `--paper` — under *Colour* (the `--section-*` bullet); `/design-system/#node-sections` self-check; no token added. Earlier entries: **Revision history** at the end of this file.
+> Last updated: December 23, 2026 (DOCUMENT, the hub and the tools menu) — *Tool groups*: the hub's cards stand under the menu's groups, with stills; *Header — site links and the tools menu* replaces the compact site menu; tool groups table rewritten from `shared/tools.js`; no token changed. Before: December 10, 2026 (DOCUMENT, O-129 a/c) — the `--section-*` tints the same in both themes (dark values removed), a filled section `.nc-frame--filled` a light island in a dark scope like `.org-stage` (White stays white), FVS's corner handles `--ink` on `--paper` — under *Colour* (the `--section-*` bullet); `/design-system/#node-sections` self-check; no token added. Earlier entries: **Revision history** at the end of this file.
 >
 > **Source of truth: `shared/tokens.css`** — what the browser runs.
 > `shared/tokens.json` is its mirror for Figma (ledger §2, O-2, Oct 13, 2026);
@@ -364,27 +364,26 @@ tool, pick a hue that isn't already taken and note it here. (Strata's own row
 was retired along with the tool — see the removal note in `CLAUDE.md`'s
 session log.)
 
-### Hub nav categories
+### Tool groups (the menu and the hub)
 
-The hub (`index.html`) groups tools by function, not alphabetically or by
-ship date — each `.nav__group` carries a `group-label`:
+The mega menu and the hub's cards group tools by what you start from
+(`Organica.tools`, `shared/tools.js`); the menu lists only the active ones, the hub all of them,
+one heading and card grid per group, each card with a still (`hub/stills/`):
 
-| Category | Tools |
+| Group | Tools |
 |---|---|
-| Seed / Form | Genesis |
-| Coloring & palette | TuneSutra, Colornet |
-| Grid & composition | Loom, Flexible Visual System |
-| Tracing & vectorization | Halide, Living Path |
-| Generative patterns | Komorebi, Camo Turing, Warping, Radial |
-| Stippling & marks | Spore, Pollen |
-| Motion & growth | Membrane, Vortex, Pulsar, Mycel, Mote, Blob Boundary |
+| Form & grid | Organic Visual System, Loom, Trellis |
+| From an image | Halide, Spore, Pollen, Mote |
+| Patterns | Warping, Camo Turing, Radial, Komorebi |
+| Colour | Organic Palette, Colornet |
+| Type & vector | Living Path, Apostate, Sinew |
+| Motion | Pulsar, Membrane, Vortex, Mycel, Blob Boundary |
 | Animate an export | Murmur, Undertow, Dapple |
+| Chain them all (the menu's foot) | Rhizome |
 
 > **Test gallery** (`/gallery/`, Oct 1, 2026) is not a tool and not in this menu: a development log of the animation tests we keep (one tile = one real export + one animator preset + a date and a note). Reachable only from the design system (`#test-gallery`); budget in `gallery/budget.json` (16 tiles, 2 MB samples, 300 KB per sample, 40 KB page), enforced by `scripts/check.py`, which also fails if any other page links to it.
 >
 > **FVS rule atlas** (`/design-system/_fvs-rules.html`, Oct 7, 2026) is not a tool either: a reference of every generative rule in Flexible Visual System (Element → Palette & Paper → Component → Symbol → Figure — controls, ranges, a rules-by-grid-size table, diagrams from FVS's real output), reached from the design system (nav group **Tool references**; entry `#fvs-rules`). A `_` page like the audits — light only, `noindex`, tokens for every chrome value, fixed content colours in its diagrams (O-29) — but scanned by `check-apostrophes.mjs` and `ds-audit.py` (`SCANNED_DEV_PAGES`, O-28). It opens with **relation diagrams**: per step, three views of one link list — Flow (you set → FVS decides → you get), Matrix, Ring — with lettered variables (A you set · B FVS decides · C you get), links typed Fixed · Can be fixed · Shapes, and a worked example embedded in the Flow — Input → Transformation → Output, each step on the example’s path shown with its value and a picture, the generated result large on the right. It is a capture — re-capture a rule and update the page in the commit that changes the rule: `node --experimental-websocket scripts/capture-fvs-atlas.mjs` rewrites its Component data (CELLS, SIZES, GROUPS, LATTICE) from the engine (Oct 13, 2026).
-| Workflow & pipelines | Rhizome |
-| Explorations | (prototype pages, not full tools) |
 
 When adding a tool, pick the category it actually belongs to functionally —
 not the newest/emptiest one — or propose a new category if none fits.
@@ -682,11 +681,16 @@ Typefaces (Sep 29, 2026) — **two families, split by role**:
 - **Drop feedback** — `.drag-over` (`shared/shell.css`), set by `Organica.canvasDropZone` (`shared/canvas.js`): a dashed `var(--ink)` outline, inset. A bare class since Nov 19, 2026 (O-88), so any drop target gets it — the canvas area and TuneSutra's Make › From an image. Colornet keeps its own `--tool` override. It holds steady while the pointer crosses the target's children: `canvasDropZone` counts dragenter / dragleave and clears only at zero, on drop or on `dragend` (Nov 20, 2026). Reference: `/design-system/#canvas-stage`.
 - **Shared behaviours (core.js, self-running):** `Organica.a11y` (ARIA mirrors of class state, keyboard on `[role=button]`), `Organica.modal` (focus management), one-dropdown-at-a-time, `Organica.armed`.
 
-## Header — site links and the compact site menu (Nov 24 · Dec 1, 2026)
+## Header — site links and the tools menu (Nov 24 · Dec 23, 2026)
 
-The header is one component (`shared/header.css` + `header.js`, live reference `/design-system/#header`). A page that introduces the product instead of opening the tools — today only the home — carries **site links**: `<nav class="org-header__links" aria-label="Site">` after the logo, display face, `--fs-medium`, `--mid` → `--ink` on hover, `--space-7` apart. Such a header has **no tools mega menu**.
+The header is one component (`shared/header.css` + `header.js`, live reference `/design-system/#header`). A page that introduces the product — today only the home — also carries **site links**: `<nav class="org-header__links" aria-label="Site">` after the logo, display face, `--fs-medium`, `--mid` → `--ink` on hover, `--space-7` apart. It has the same nav button and mega menu as every tool (Diego, Dec 23, 2026; ledger §2).
 
-**Below 900 px the links fold into the compact site menu** (Diego, Dec 1, 2026; ledger §2). `header.js` (`mountLinksMenu`) puts the shared nav button first in the header — `.org-header__nav.org-header__nav--links`, the `menu-icon` hamburger (an X while open), `aria-label="Menu"` — and builds `nav.org-header__menu` from the page's own links. The dropdown is the account menu's (`.org-account__menu` rules extended to `.org-header__menu`: `--panel`, `--border-strong`, the shared open / close motion), anchored left under the button, its links in the display face at `--fs-medium`. Behaviour is `Organica.popover`: one dropdown open at a time (the account menu closes it), Esc closes and returns focus, focus goes to the first link on open; a link click closes it (*How it works* stays on the page), and widening past 900 px closes it. Above 900 px neither the button nor the dropdown shows. Test: `scripts/test-header-links-menu.mjs`.
+- **Active tools only.** `Organica.toolState` (`shared/tools.js`: `isActive(path)`, `set(path, on)`, `pull()`, event `organica:tools`) decides what the menu lists. The owner switches each tool on `/hub/`; the state is the Supabase table `tool_state` (`scripts/sql/tool-state.sql`), cached in `organica.tools.active`. With no row the default is Organic Visual System and Organic Palette. An inactive tool still opens at its address.
+- **Below 900 px** the site links hide and appear as a row in the menu's foot (`.org-mega__foot-row--site`), without those already listed as tools. The home's menu has no Explorations row.
+- **No active tool:** the button gets `data-empty`; a header with site links hides it above 900 px.
+- **The sheet** scrolls when it is taller than the window (`max-height: calc(100vh - var(--header-h))`).
+
+The compact site menu of Dec 1, 2026 (`.org-header__nav--links`, `.org-header__menu`, `mountLinksMenu`) is removed. Test: `scripts/test-hub-tools.mjs`.
 
 ## Breakpoints (Dec 1, 2026)
 
@@ -697,8 +701,8 @@ The suite's viewport widths. **Documentation, not tokens**: a custom property ca
 | **600** | Phone ↔ large phone / small tablet: the header tightens (smaller pattern dots); the home goes from one column to two where content pairs | `shared/header.css` `max-width: 600px`; `index.html` |
 | **768** | The tools' **mobile gate** (Tool template only; a page opts in) | `shared/mobile-gate.css` |
 | **820** | The header's gutter widens; the home's side margins follow | `shared/header.css` `max-width: 820px`; `index.html` |
-| **900** | The header's site links fold into the compact site menu below it; the home's desktop layout (three columns, the five steps in a row, the demo beside its controls) | `shared/header.css` `max-width: 900px`; `index.html` |
-| **1100** | The tools mega menu re-flows | `shared/header.css` `max-width: 1100px` |
+| **900** | The header's site links move into the tools menu's foot below it; the home's desktop layout (three columns, the five steps in a row, the demo beside its controls) | `shared/header.css` `max-width: 900px`; `index.html` |
+| **1100** | The tools mega menu re-flows to three columns (two at 600) | `shared/header.css` `max-width: 1100px`, `600px` |
 
 - **How to write them.** A shared sheet states a step as `max-width: N` (applies at ≤ N). A page laid out **mobile first** — the base is a phone, each step adds — steps up at `min-width: N + 1` (601, 821, 901), so it changes at the same pixel as the header.
 - **Only these.** A new width is a question for Diego, as a token would be. Known off-scale values: `shared/floatbar.css` 480, `shared/header.css` 640 (ledger §4).

@@ -358,7 +358,7 @@ see DESIGN-SYSTEM.md "Logo mark and favicon") · **name** + `/ Page` · spacer �
 **Sign in / Request access** (signed out) or the **account control** · the **4 pattern circles**.
 Everything else moves closer to what it acts on. Live reference: the design system's Header, Account control,
 Mega menu and Pattern switcher entries.
-The mega menu (Sep 29, 2026 regroup): one row of six groups by what you start from — Form & grid · From an image · Patterns · Colour · Type & vector · Motion — with Rhizome ("Chain them all") and the Explorations in its foot; data in `shared/tools.js`.
+The mega menu (Sep 29, 2026 regroup): one row of up to seven groups by what you start from — Form & grid · From an image · Patterns · Colour · Type & vector · Motion · Animate an export — **the active tools only** (Dec 23, 2026: the owner switches each one with *Show in menu* on `/hub/`; an inactive tool still opens at its address, a group with none is not drawn), with Rhizome ("Chain them all") and the Explorations in its foot; data in `shared/tools.js`.
 
 ### Markup
 
@@ -368,6 +368,7 @@ The mega menu (Sep 29, 2026 regroup): one row of six groups by what you start fr
   <button type="button" class="org-header__nav" aria-label="All tools" aria-controls="org-mega"><menu-icon state="menu" size="20" line-cap="square"></menu-icon></button>
   <a class="org-header__logo" href="/"><span class="org-header__mark" aria-hidden="true"></span><b>Organica</b><span>/ Tool</span></a>
   <div class="org-header__spacer"></div>
+  <!-- header.js names the nav button "Tools" ("Menu" when the header has .org-header__links) -->
   <!-- JS appends: .org-mega + .org-pattern (header.js), .org-header__auth | .org-account (auth-badge.js) -->
 </header>
 …
@@ -381,7 +382,7 @@ const setStatus = Organica.status();   // 'error' / 'busy' show a Notice; 'activ
 Organica.popover(ctrl('btn-export'), ctrl('export-popover'));
 ```
 
-**New tool:** one line in `shared/tools.js` — the mega menu is the only tool navigation (the hub has no nav of its own since Sep 29, 2026); `scripts/check.py` fails if a link doesn't resolve.
+**New tool:** one line in `shared/tools.js`, `[name, path, one line on what it does]` (the line is the hub card's text) — it feeds the mega menu and the hub's cards. It also needs its hub picture, `hub/stills/<tool>.webp`: add a recipe to `scripts/hub-stills.mjs` and run `node --experimental-websocket scripts/hub-stills.mjs <tool>` (`scripts/check.py` fails without it). A new tool starts **inactive**: switch on *Show in menu* on `/hub/` to list it; `scripts/check.py` fails if a link doesn't resolve.
 **Not** on the header: the sign-in page (a centred card), the archived `archive/genesis-indicators-55/`.
 The old variants (`--tool` / `--editor` / `--catalog`), the context slot and the status slot are gone.
 
@@ -697,7 +698,9 @@ what already exists and must be reused.
 2. Replace the tool name in `<title>` and in the header logo (`/ New Tool`).
 3. Declare `--tool` and nothing else (§3) — check the hue against
    `docs/DESIGN-SYSTEM.md` §5 first, and register it there in the same change.
-4. Navigation: one line in `shared/tools.js` (the mega menu). There is no nav
+4. Navigation: one line in `shared/tools.js` with its description (the mega menu and
+   the hub's card) and its hub picture (`scripts/hub-stills.mjs`, §4b *New tool*); it is
+   listed once *Show in menu* is on at `/hub/`. There is no nav
    link to add in `index.html`. Then `vercel.json` (rewrite), `README.md` and
    `CLAUDE.md` (Tools table, Repo Structure).
 5. Keep the skeleton: `.mobile-gate` first in `<body>`, the header with no
@@ -805,8 +808,9 @@ shipping. Follow every line here in the same session as the migration —
   collide (`#e94f37`, Blob Boundary's own original placeholder, collided
   with both Strata's and Membrane's warm-red band).
 - [ ] **Navigation**: add the tool to its thematic group in
-  `shared/tools.js` (the mega menu — the hub has had no nav of its own since
-  Sep 29, 2026) AND **remove it from `Organica.explorations`** — a promoted
+  `shared/tools.js` with its one-line description (the mega menu and the hub's
+  card; then switch on *Show in menu* on `/hub/`), make its hub picture
+  (`scripts/hub-stills.mjs`) AND **remove it from `Organica.explorations`** — a promoted
   tool does not stay listed twice.
 - [ ] **`vercel.json`**: add the tool's own rewrite entry, matching every
   other production tool. `explorations/` itself never needed one (Vercel's
@@ -819,8 +823,8 @@ shipping. Follow every line here in the same session as the migration —
   — same pattern as the existing Membrane/Vortex/Blob Boundary lines. If
   it's being deleted outright instead, just delete it; nothing to ignore.
 - [ ] **Docs**: add the line to `README.md`'s Architecture list, register
-  the accent in `docs/DESIGN-SYSTEM.md` §5's accent table AND its "Hub nav
-  categories" table.
+  the accent in `docs/DESIGN-SYSTEM.md` §5's accent table AND its *Tool groups*
+  table.
 - [ ] **`CLAUDE.md`** — all three, in the same session, not deferred:
   the Tools table row, the Repo Structure tree entry, and a dated session
   note describing what changed structurally versus the original

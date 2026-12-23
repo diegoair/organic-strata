@@ -1,11 +1,12 @@
 /* ─────────────────────────────────────────────────────────────────────────────
- * header.js — the two things the header builds for itself.
+ * header.js — the three things the header builds for itself.
  *
- *  0. Links menu  — a header with its own site links (.org-header__links, the home)
- *                   folds them below 900 px into the nav button + a dropdown.
  *  1. Mega menu   — the nav button (.org-header__nav, static in every page's
  *                   markup) opens a full-width panel of every tool, one column
- *                   per group, from Organica.tools (shared/tools.js).
+ *                   per group, from Organica.tools (shared/tools.js): the ACTIVE ones
+ *                   only (Organica.toolState, switched on the hub). A header with both the
+ *                   nav button and site links (the home) gets this menu too; below 900 px
+ *                   the links that hide there are in its foot.
  *  2. Pattern switcher — four round buttons (right of the bar) that set the
  *                   canvas pattern: <html data-canvas-pattern>, persisted in
  *                   localStorage['organica.ui.canvas-pattern'].
@@ -37,7 +38,7 @@
     return e;
   }
 
-  /* The hamburger morphs to an X while its menu is open (shared/menu-icon.js) — the mega menu and the links menu. */
+  /* The hamburger morphs to an X while its menu is open (shared/menu-icon.js). */
   function syncMenuIcon(btn) {
     var icon = btn.querySelector('menu-icon');
     if (!icon) return;
@@ -46,103 +47,73 @@
     sync();
   }
 
-  /* ── 0. The compact site menu (Diego, Dec 1, 2026) — a page whose header carries its own site links
-     (.org-header__links: the home) gets, below 900 px where the links hide (header.css), the shared nav button left
-     of the logo opening the same links as a dropdown (.org-header__menu). Such a header has no tools mega menu. ── */
-  function mountLinksMenu(header) {
-    var links = header.querySelector('.org-header__links');
-    if (!links || header.querySelector('.org-header__menu')) return !!links;
-    var btn = el('button', 'org-header__nav org-header__nav--links');
-    btn.type = 'button';
-    btn.setAttribute('aria-label', 'Menu');
-    btn.setAttribute('aria-controls', 'org-header-menu');
-    btn.setAttribute('aria-expanded', 'false');
-    var icon = document.createElement('menu-icon');
-    icon.setAttribute('state', 'menu'); icon.setAttribute('size', '20'); icon.setAttribute('line-cap', 'square');
-    btn.appendChild(icon);
-    header.insertBefore(btn, header.firstChild);
-
-    var panel = el('nav', 'org-header__menu');
-    panel.id = 'org-header-menu';
-    panel.setAttribute('aria-label', links.getAttribute('aria-label') || 'Site');
-    Array.prototype.forEach.call(links.querySelectorAll('a'), function (a) { panel.appendChild(a.cloneNode(true)); });
-    header.appendChild(panel);
-
-    var api = null;
-    var close = function () {
-      if (api) api.close(); else { panel.dataset.open = 'false'; btn.setAttribute('aria-expanded', 'false'); }
-    };
-    if (Organica.popover) {
-      api = Organica.popover(btn, panel);
-      btn.setAttribute('aria-haspopup', 'true');   // a menu of links, not a dialog
-      panel.removeAttribute('role');
-    } else {
-      btn.addEventListener('click', function () {
-        var o = panel.dataset.open !== 'true';
-        panel.dataset.open = String(o);
-        btn.setAttribute('aria-expanded', String(o));
-      });
-    }
-    panel.addEventListener('click', function (e) { if (e.target.closest('a')) close(); });   // #how stays on the page
-    if (global.matchMedia) {
-      var wide = global.matchMedia('(min-width: 901px)');
-      var onWide = function () {
-        if (!wide.matches || panel.dataset.open !== 'true') return;
-        var inside = panel.contains(document.activeElement) || document.activeElement === btn;
-        close();
-        if (inside) { var logo = header.querySelector('.org-header__logo'); if (logo) logo.focus(); }   // the button is hidden now
-      };
-      if (wide.addEventListener) wide.addEventListener('change', onWide); else if (wide.addListener) wide.addListener(onWide);
-    }
-    syncMenuIcon(btn);
-    return true;
-  }
-
   /* ── 1. Mega menu — Pinterest's top-left menu, in our tokens (see header.css) ── */
   function mountMega(header) {
-    var btn = header.querySelector('.org-header__nav:not(.org-header__nav--links)');
-    if (!btn || header.querySelector('.org-mega') || header.querySelector('.org-header__links')) return;
-    var tools = Organica.tools || [];
+    var btn = header.querySelector('.org-header__nav');
+    if (!btn || header.querySelector('.org-mega')) return;
+    var site = header.querySelector('.org-header__links');
+    var isActive = function (it) { return !Organica.toolState || Organica.toolState.isActive(it[1]); };
     var here = location.pathname.replace(/\/index\.html$/, '');
 
     function link(cls, name, href) {
       var a = el('a', cls, name);
       a.href = href;
       var path = href.replace(/\/$/, '');
-      if (href === '/' ? here === '/' : here.indexOf(path) === 0) a.setAttribute('aria-current', 'page');
+      if (href.charAt(0) !== '#' && (href === '/' ? here === '/' : here.indexOf(path) === 0)) a.setAttribute('aria-current', 'page');
       return a;
     }
 
     var panel = el('nav', 'org-mega');
     panel.id = btn.getAttribute('aria-controls') || 'org-mega';
-    panel.setAttribute('aria-label', 'All tools');
+    panel.setAttribute('aria-label', 'Tools');
+    btn.setAttribute('aria-label', site ? 'Menu' : 'Tools');
 
-    tools.forEach(function (g) {
-      var col = el('div', 'org-mega__group');
-      col.appendChild(el('div', 'org-mega__title', g.group));
-      var links = el('div', 'org-mega__links');
-      g.items.forEach(function (it) { links.appendChild(link('org-mega__link', it[0], it[1])); });
-      col.appendChild(links);
-      panel.appendChild(col);
-    });
+    function fill() {
+      panel.textContent = '';
+      var listed = 0;
+      (Organica.tools || []).forEach(function (g) {
+        var items = g.items.filter(isActive);
+        if (!items.length) return;
+        listed += items.length;
+        var col = el('div', 'org-mega__group');
+        col.appendChild(el('div', 'org-mega__title', g.group));
+        var links = el('div', 'org-mega__links');
+        items.forEach(function (it) { links.appendChild(link('org-mega__link', it[0], it[1])); });
+        col.appendChild(links);
+        panel.appendChild(col);
+      });
 
-    // The foot: Rhizome (chains the tools, so not a column) + the explorations, one line each.
-    var foot = el('div', 'org-mega__foot');
-    var pipe = Organica.toolsPipeline;
-    if (pipe) {
-      var row = el('div', 'org-mega__foot-row');
-      row.appendChild(el('b', null, 'Chain them all'));
-      row.appendChild(link('org-mega__foot-link', pipe[0] + ' →', pipe[1]));
-      foot.appendChild(row);
+      // The foot: Rhizome (chains the tools, so not a column) + the explorations, one line each.
+      var foot = el('div', 'org-mega__foot');
+      var pipe = Organica.toolsPipeline;
+      if (pipe && isActive(pipe)) {
+        listed++;
+        var row = el('div', 'org-mega__foot-row');
+        row.appendChild(el('b', null, 'Chain them all'));
+        row.appendChild(link('org-mega__foot-link', pipe[0] + ' →', pipe[1]));
+        foot.appendChild(row);
+      }
+      var exp = Organica.explorations || [];
+      if (exp.length && !site) {           // the public home lists tools only
+        var row2 = el('div', 'org-mega__foot-row');
+        row2.appendChild(el('b', null, 'Explorations'));
+        exp.forEach(function (it) { row2.appendChild(link('org-mega__foot-link', it[0], it[1])); });
+        foot.appendChild(row2);
+      }
+      if (site) {                          // below 900 px the header's own links hide: they are here (header.css)
+        if (!foot.childNodes.length) foot.classList.add('org-mega__foot--site');
+        var row3 = el('div', 'org-mega__foot-row org-mega__foot-row--site');
+        Array.prototype.forEach.call(site.querySelectorAll('a'), function (a) {
+          var href = a.getAttribute('href');
+          var there = Array.prototype.some.call(panel.querySelectorAll('.org-mega__link'), function (l) { return l.getAttribute('href') === href; });
+          if (!there) row3.appendChild(link('org-mega__foot-link', a.textContent, href));
+        });
+        if (row3.childNodes.length) foot.appendChild(row3);
+      }
+      if (foot.childNodes.length) panel.appendChild(foot);
+      btn.toggleAttribute('data-empty', !listed);   // no active tool: the home hides the button where its links show
     }
-    var exp = Organica.explorations || [];
-    if (exp.length) {
-      var row2 = el('div', 'org-mega__foot-row');
-      row2.appendChild(el('b', null, 'Explorations'));
-      exp.forEach(function (it) { row2.appendChild(link('org-mega__foot-link', it[0], it[1])); });
-      foot.appendChild(row2);
-    }
-    panel.appendChild(foot);
+    fill();
     header.appendChild(panel);
 
     var backdrop = el('div', 'org-mega__backdrop');
@@ -162,8 +133,15 @@
       });
     }
     syncMenuIcon(btn);
-    backdrop.addEventListener('click', function () {
+    var close = function () {
       if (api) api.close(); else { panel.dataset.open = 'false'; btn.setAttribute('aria-expanded', 'false'); }
+    };
+    backdrop.addEventListener('click', close);
+    panel.addEventListener('click', function (e) { if (e.target.closest('a[href^="#"]')) close(); });   // #how stays on the page
+    document.addEventListener('organica:tools', function () {
+      var inside = panel.contains(document.activeElement);
+      fill();
+      if (inside) btn.focus();   // the focused link was rebuilt
     });
   }
 
@@ -257,7 +235,7 @@
   Organica.headerInit = function () {
     var header = document.querySelector('.org-header');
     if (!header) return;
-    if (!mountLinksMenu(header)) mountMega(header);
+    mountMega(header);
     mountPattern(header);
     mountTheme(header);
   };

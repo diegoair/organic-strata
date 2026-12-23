@@ -55,6 +55,8 @@ const JOBS = {
   'pulsar-social':      node('test-pulsar-social.mjs'),   // Pulsar › Export › Social on shared/social-export.js (Nov 25, 2026)
   'hero-social':        node('test-hero-social.mjs'),   // the eight home-hero loops as social sources, shared/hero-social.js (Nov 25, 2026)
   'hub-social':         node('test-hub-social.mjs'),   // the hub's Social: a loop exported for posting (Nov 25, 2026)
+  'hub-tools':          node('test-hub-tools.mjs', 'hub'),   // the hub's cards, the Show in menu switches (Dec 23, 2026)
+  'hub-tools-home':     node('test-hub-tools.mjs', 'home'),   // the tools menu on the home: 0, 2, all active at four widths (Dec 23, 2026)
   'open-url':           node('test-fvs-open-url.mjs'),   // Open by URL + the Library view's Copy link (Nov 25, 2026)
   'project-file-clean': node('test-fvs-project-file-clean.mjs'),   // an opened .fvs file: shape checked, colours cleaned, no __proto__ (pre-launch review, Dec 4, 2026)
   'store-unsent':       node('test-store-unsent.mjs'),   // shared/store.js: rows written but not uploaded when the page changes, kept (Dec 3, 2026)

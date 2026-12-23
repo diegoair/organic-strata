@@ -20,15 +20,19 @@
     /* ═══════════════════════════════════════════════════════════
        Hub — the owner's home at /hub/ (Nov 24, 2026: it was the public home at / until the
        new home took that address; owner only, noindex, linked from the account menu).
-       Rebuilt Sep 29, 2026; the side-nav + bento hub is
-       archived at /archive/hub-bento/). Three movements:
-         1. hero   — one FVS loop per visit (Organica.hero, shared/hero.js:
-                     eight loops in rotation; the real <h1> is there for
-                     readers + SEO). If the loop cannot load, the word
-                     "Organica" as a live stipple field (canvas) takes over
-         2. gallery — placeholder tiles, each a small live engine in one
+       Dec 23, 2026: an overview of everything built on Organica. In order:
+         1. cards  — Tools (each with a Show in menu switch, Organica.toolState
+                     in shared/tools.js), Explorations, Documentation: one grid.
+                     The tools stand in the menu's own groups, each with a still
+                     made by the tool (hub/stills/<tool>.webp, redone with
+                     scripts/hub-stills.mjs; a new tool needs one)
+         2. hero   — one FVS loop per visit (Organica.hero, shared/hero.js).
+                     If the loop cannot load, the word "Organica" as a live
+                     stipple field (canvas) takes over
+         3. Social — a loop exported for posting
+         4. gallery — placeholder tiles, each a small live engine in one
                      tool's visual language (swap for real work later)
-         3. text   — what Organica is, and why
+         5. text   — what Organica is, and why
        Every size/space/colour is a token; the loops' colours are
        content. The fallback word has no font-size: it is sampled into
        points and fitted to the viewport.
@@ -61,7 +65,32 @@
       color: var(--mid);
     }
 
-    /* ── 1. hero ─────────────────────────────────────────────── */
+    /* ── 1. the cards ────────────────────────────────────────── */
+    .hub-section__title span { color: var(--mid); font-size: var(--fs-large); font-weight: var(--w-regular); letter-spacing: normal; font-variant-numeric: tabular-nums; margin-left: var(--space-3); }
+    .hub-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-8) * 7), 1fr)); gap: var(--space-5); }
+    .hub-group + .hub-group { margin-top: var(--space-8); }
+    .hub-group__title { font-family: var(--font-display); font-size: var(--t-h3-size); font-weight: var(--t-h3-weight); line-height: var(--t-h3-lh); letter-spacing: var(--t-h3-ls); margin-bottom: var(--space-5); }
+    .hub-card {
+      display: flex; flex-direction: column;
+      background: var(--paper);
+      border: 1px solid var(--border); border-radius: var(--radius-lg);
+      transition: border-color var(--dur-fast) var(--ease-standard);
+    }
+    @media (hover: hover) { .hub-card:has(.hub-card__link:hover) { border-color: var(--ink); } }
+    .hub-card__link { flex: 1; display: flex; flex-direction: column; color: inherit; text-decoration: none; border-radius: var(--radius-lg); }
+    /* the still is work: it looks the same in both themes. Its own top corners follow the card's; the card itself
+       must not clip, or the link's focus ring is cut */
+    .hub-card__pic { aspect-ratio: 3 / 2; overflow: hidden; background: var(--panel); border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0; }
+    .hub-card__pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .hub-card__body { flex: 1; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-5); }
+    .hub-card__pic + .hub-card__body { border-top: 1px solid var(--border); }
+    .hub-card__kind { font-size: var(--fs-small); color: var(--mid); margin-bottom: var(--space-5); }
+    .hub-card__name { font-family: var(--font-display); font-size: var(--t-h4-size); font-weight: var(--w-semibold); line-height: var(--lh-snug); }
+    .hub-card__text { font-size: var(--fs-medium); line-height: var(--lh-snug); color: var(--mid); text-wrap: pretty; }
+    .hub-card__switch { margin: 0 var(--space-5); padding: var(--space-3) 0; border-top: 1px solid var(--border); }
+    #tools-error:not(:empty) { margin-bottom: var(--space-5); }
+
+    /* ── 2. hero ─────────────────────────────────────────────── */
     .hub-hero {
       position: relative;
       min-height: calc(100vh - var(--header-h));
@@ -92,8 +121,8 @@
     }
     .hub-tune .row-btns { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-2); }
 
-    /* ── 2. gallery ──────────────────────────────────────────── */
-    .hub-section { padding: var(--space-8); }
+    /* ── 4. gallery ──────────────────────────────────────────── */
+    .hub-section { padding: var(--space-8); scroll-margin-top: var(--header-h); }
     /* Social (Nov 25, 2026 — docs/SOCIAL-EXPORT.md P3): export a loop for posting */
     #social { position: relative; }   /* holds the stage-style progress bar (.org-progress, bottom edge) */
     .hub-social__body { display: grid; gap: var(--space-3); max-width: var(--measure); padding-top: var(--space-5); }
@@ -182,7 +211,7 @@
     .hub-seeds svg { width: 100%; height: 100%; }
     @keyframes hubBreath { 0%,100% { transform: scale(.86) rotate(0); } 45% { transform: scale(1.04) rotate(4deg); } }
 
-    /* ── 3. text ─────────────────────────────────────────────── */
+    /* ── 5. text ─────────────────────────────────────────────── */
     .hub-manifesto {
       font-family: var(--font-display);
       font-size: var(--t-display-size);
@@ -314,15 +343,41 @@
     <div class="org-header__spacer"></div>
   </header>
 
-  <!-- ── 1. hero ── -->
+  <h1 class="hub-sr">Hub</h1>
+
+  <!-- ── 1. everything built on Organica: three card grids, filled by the script below ── -->
+  <section class="hub-section" id="tools" aria-labelledby="hub-tools-title">
+    <div class="hub-section__head">
+      <h2 class="hub-section__title" id="hub-tools-title">Tools</h2>
+      <p class="hub-overline">Choose what the menus show</p>
+    </div>
+    <p class="org-empty" id="tools-error" role="status"></p>
+    <div id="hub-tools"></div>
+  </section>
+  <section class="hub-section" id="explorations" aria-labelledby="hub-explorations-title">
+    <div class="hub-section__head">
+      <h2 class="hub-section__title" id="hub-explorations-title">Explorations</h2>
+      <p class="hub-overline">Tests, mockups and earlier versions</p>
+    </div>
+    <div class="hub-cards" id="hub-explorations"></div>
+  </section>
+  <section class="hub-section" id="documentation" aria-labelledby="hub-documentation-title">
+    <div class="hub-section__head">
+      <h2 class="hub-section__title" id="hub-documentation-title">Documentation</h2>
+      <p class="hub-overline">Manuals and notes open on GitHub</p>
+    </div>
+    <div class="hub-cards" id="hub-documentation"></div>
+  </section>
+
+  <!-- ── 2. hero ── -->
   <section class="hub-hero" aria-labelledby="hub-title">
     <div class="hub-hero__field">
-      <h1 id="hub-title" class="hub-sr">Organica</h1>
+      <h2 id="hub-title" class="hub-sr">Organica</h2>
       <div class="hub-hero__loop" id="hub-hero" data-theme="light" aria-hidden="true"><!-- the work stays light in dark mode --></div>
     </div>
   </section>
 
-  <!-- ── Social: a loop exported for posting (Nov 25, 2026 — docs/SOCIAL-EXPORT.md P3, design-system CONSULT) ── -->
+  <!-- ── 3. Social: a loop exported for posting (Nov 25, 2026 — docs/SOCIAL-EXPORT.md P3, design-system CONSULT) ── -->
   <section class="hub-section" id="social" aria-labelledby="hub-social-title">
     <div class="hub-section__head">
       <h2 class="hub-section__title" id="hub-social-title">Social</h2>
@@ -346,7 +401,7 @@
     <div id="social-progress" class="org-progress" hidden></div>
   </section>
 
-  <!-- ── 2. gallery ── -->
+  <!-- ── 4. gallery ── -->
   <section class="hub-section" id="work" aria-labelledby="hub-work-title">
     <div class="hub-section__head">
       <h2 class="hub-section__title" id="hub-work-title">Specimens</h2>
@@ -355,7 +410,7 @@
     <div class="hub-gallery" id="hub-gallery" data-theme="light"><!-- the work stays light in dark mode --></div>
   </section>
 
-  <!-- ── 3. what + why ── -->
+  <!-- ── 5. what + why ── -->
   <section class="hub-section" id="about" aria-labelledby="hub-about-title">
     <div class="hub-section__head">
       <h2 class="hub-section__title" id="hub-about-title">What Organica is</h2>
@@ -431,7 +486,7 @@
   <div class="hub-cta" data-theme="dark">
     <p class="hub-cta__text">Start from a seed. Grow a language.</p>
     <a class="org-btn org-btn--lg org-btn--primary" href="/fvs/">Open Organic Visual System</a>
-    <button type="button" class="org-btn org-btn--lg" id="hub-all-tools">All tools</button>
+    <a class="org-btn org-btn--lg" href="#tools">Tools</a>
   </div>
 
   <footer class="org-page__foot hub-foot">
@@ -462,10 +517,154 @@
   <script src="/shared/header.js"></script>
   <script>
   // Owner only — the same client gate as /admin/ (the data is guarded by RLS either way).
+  // On localhost it opens signed out, as every page does (auth.js); a switch still saves only for the owner.
   Organica.auth.user().then(function (u) {
-    if (!u || u.id !== '997a1f53-23b2-40bb-8a4a-90b0aacb7921') { location.replace('/'); return; }
+    var owner = u && u.id === '997a1f53-23b2-40bb-8a4a-90b0aacb7921';
+    if (!owner && !Organica.auth.isLocalDev()) { location.replace('/'); return; }
     document.body.removeAttribute('data-gate');
   });
+  </script>
+  <script>
+  /* The cards. Tools and explorations come from shared/tools.js; the rest is listed here.
+     Only pages the site serves: docs/*.md is not published (.vercelignore), so those open on GitHub,
+     where the repository is private. The test gallery is linked from the design system only (check.py). */
+  (function () {
+    var REPO = 'https://github.com/diegoair/organic-strata/blob/main/docs/';
+    var MORE_EXPLORATIONS = [
+      ['Page motion', '/explorations/page-motion/', 'Motion ideas for the 404 page and the sign-in.', 'Exploration'],
+      ['Hub, 2026 bento', '/archive/hub-bento/', 'The first home, with a side menu and a bento grid.', 'Archive'],
+      ['Organic Visual System, single file', '/archive/fvs-single-file/', 'The tool as it was before it was split into modules.', 'Archive'],
+      ['Organic indicators', '/archive/genesis-indicators-55/', 'The 55 animated forms of Genesis.', 'Archive'],
+      ['Organic Palette, first version', '/archive/tunesutra-system/', 'The palette tool before its redesign.', 'Archive']
+    ];
+    var DOCS = [
+      ['Design system', '/design-system/', 'Every token and component, drawn from the real CSS.', 'Reference'],
+      ['How colour works', '/design-system/colour/', 'The Hue × tone model behind the palettes.', 'Reference'],
+      ['FVS rule atlas', '/design-system/_fvs-rules.html', 'Every generative rule, from Element to Figure.', 'Reference'],
+      ['Home hero loops', '/design-system/_hero-loops.html', 'Every loop made for the home, in its own carousel.', 'Work page'],
+      ['Colour audit', '/design-system/_colour-audit.html', 'The colour controls of each tool, side by side.', 'Work page'],
+      ['Control audit', '/design-system/_control-audit.html', 'Measures the buttons and fields of every page.', 'Work page'],
+      ['Dark mode audit', '/design-system/_dark-audit.html', 'Checks the contrast of every page in the dark theme.', 'Work page'],
+      ['Stage sheet test', '/design-system/_stage-shadow.html', 'Looks for the sheet of work, with what each one costs.', 'Work page'],
+      ['Vision', 'VISION.md', 'What Organica is for, and the system behind it.', 'Project'],
+      ['Roadmap', 'ROADMAP.md', 'What is done, what comes next, what is open.', 'Project'],
+      ['Tools, in full', 'TOOLS.md', 'What each tool does, its controls and its exports.', 'Project'],
+      ['Design decisions', 'DESIGN-DECISIONS.md', 'Every decision, open question and exception.', 'Project'],
+      ['Session log', 'SESSION-LOG.md', 'The dated notes of the work so far.', 'Project'],
+      ['Release workflow', 'RELEASE.md', 'From a local test to production.', 'Project'],
+      ['Repo structure', 'REPO-STRUCTURE.md', 'What each file and shared module is for.', 'Project'],
+      ['Design system, written', 'DESIGN-SYSTEM.md', 'The reasons behind the tokens and components.', 'Guide'],
+      ['UI shell', 'UI-SHELL.md', 'How a tool or a page is put together.', 'Guide'],
+      ['UI copy', 'UI-COPY.md', 'The words on the interface, and their rules.', 'Guide'],
+      ['Animation system', 'ANIMATION-SYSTEM.md', 'Six kinds of motion taken from physics.', 'Guide'],
+      ['Social export', 'SOCIAL-EXPORT.md', 'How a loop becomes posts, stills and video.', 'Guide'],
+      ['Organic Visual System', 'FVS.md', 'The full manual of the tool.', 'Manual'],
+      ['Organic Palette', 'TUNESUTRA.md', 'The full manual of the tool.', 'Manual'],
+      ['Camo Turing', 'CAMO-TURING.md', 'The full manual of the tool.', 'Manual'],
+      ['Dapple', 'DAPPLE.md', 'The full manual of the tool.', 'Manual'],
+      ['Halide', 'HALIDE.md', 'The full manual of the tool.', 'Manual'],
+      ['Komorebi', 'KOMOREBI.md', 'The full manual of the tool.', 'Manual'],
+      ['Living Path', 'LIVINGPATH.md', 'The full manual of the tool.', 'Manual'],
+      ['Loom', 'LOOM.md', 'The full manual of the tool.', 'Manual'],
+      ['Murmur', 'MURMUR.md', 'The full manual of the tool.', 'Manual'],
+      ['Pollen', 'POLLEN.md', 'The full manual of the tool.', 'Manual'],
+      ['Rhizome', 'RHIZOME.md', 'The full manual of the tool.', 'Manual'],
+      ['Spore', 'SPORE.md', 'The full manual of the tool.', 'Manual'],
+      ['Undertow', 'UNDERTOW.md', 'The full manual of the tool.', 'Manual'],
+      ['Warping', 'WARPING.md', 'The full manual of the tool.', 'Manual']
+    ];
+    var $ = function (id) { return document.getElementById(id); };
+    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+    // o.kind = the small line over the name · o.pic = a still over the text · o.level = the name's heading level
+    function card(it, o) {
+      var c = el('article', 'hub-card'), a = el('a', 'hub-card__link'), away = !/^\//.test(it[1]);
+      a.href = away ? REPO + it[1] : it[1];
+      if (away) { a.target = '_blank'; a.rel = 'noopener'; }
+      if (o.pic) {
+        var pic = el('div', 'hub-card__pic'), img = el('img');
+        pic.setAttribute('data-theme', 'light');
+        img.alt = ''; img.width = 640; img.height = 427; img.loading = 'lazy'; img.decoding = 'async';
+        img.src = o.pic;
+        pic.appendChild(img); a.appendChild(pic);
+      }
+      var body = el('div', 'hub-card__body');
+      if (o.kind) body.appendChild(el('span', 'hub-card__kind', o.kind));
+      body.appendChild(el(o.level || 'h3', 'hub-card__name', it[0]));
+      body.appendChild(el('p', 'hub-card__text', it[2]));
+      a.appendChild(body);
+      c.appendChild(a);
+      return c;
+    }
+    function count(id, text) { var t = $(id), s = t.querySelector('span') || t.appendChild(el('span')); s.textContent = ' ' + text; }
+
+    // ── Explorations, Documentation
+    var exps = Organica.explorations.map(function (it) { return it.concat(it[1].indexOf('/archive/') === 0 ? 'Mockup' : 'Exploration'); }).concat(MORE_EXPLORATIONS);
+    exps.sort(function (a, b) { var o = ['Exploration', 'Mockup', 'Archive']; return o.indexOf(a[3]) - o.indexOf(b[3]); });
+    exps.forEach(function (it) { $('hub-explorations').appendChild(card(it, { kind: it[3] })); });
+    count('hub-explorations-title', exps.length);
+    DOCS.forEach(function (it) { $('hub-documentation').appendChild(card(it, { kind: it[3] })); });
+    count('hub-documentation-title', DOCS.length);
+
+    // ── Tools: the menu's groups; the same card + its switch, beside the link (never inside it)
+    var tools = [], pending = 0;
+    Organica.tools.concat({ group: 'Chain them all', items: [Organica.toolsPipeline] }).forEach(function (g) {
+      var group = el('div', 'hub-group'), cards = el('div', 'hub-cards');
+      group.appendChild(el('h3', 'hub-group__title', g.group)); group.appendChild(cards);
+      $('hub-tools').appendChild(group);
+      g.items.forEach(function (it) { tools.push([it, cards]); });
+    });
+    var boxes = tools.map(function (t) {
+      var it = t[0], c = card(it, { level: 'h4', pic: '/hub/stills' + it[1].slice(0, -1) + '.webp' });
+      var row = el('label', 'check-row org-switch hub-card__switch'), box = el('input');
+      box.type = 'checkbox'; box.disabled = true;       // until the saved state is known
+      box.dataset.path = it[1];
+      box.setAttribute('aria-label', 'Show in menu, ' + it[0]);
+      row.appendChild(box); row.appendChild(el('span', null, 'Show in menu'));
+      c.appendChild(row);
+      t[1].appendChild(c);
+      wire(box, it);
+      return box;
+    });
+    function counts() {
+      count('hub-tools-title', tools.length + ' · ' + tools.filter(function (t) { return Organica.toolState.isActive(t[0][1]); }).length + ' in the menu');
+    }
+
+    /* Dragging the switch fires `change` on the way, so the save waits until it rests. One save at a time
+       per tool; if the switch moved again meanwhile, the newer position is saved after it. */
+    function wire(box, it) {
+      var timer = 0, saving = false;
+      function settle() {
+        timer = 0;
+        var on = box.checked;
+        if (saving) return;                             // done() looks again
+        if (on === Organica.toolState.isActive(it[1])) { pending--; return; }
+        saving = true;
+        Organica.toolState.set(it[1], on).then(done, function () {
+          var was = Organica.toolState.isActive(it[1]);
+          if (box.checked === on) {
+            box.checked = was;
+            Organica.notice('Not saved: ' + it[0] + (was ? ' is still in the menu.' : ' is still hidden from the menu.') + ' Check your connection, then try again.', { kind: 'error' });
+          }
+          done();
+        });
+      }
+      function done() { saving = false; if (!timer) settle(); }
+      box.addEventListener('change', function () {
+        if (!timer && !saving) pending++;
+        clearTimeout(timer);
+        timer = setTimeout(settle, 250);
+      });
+    }
+    addEventListener('beforeunload', function (e) { if (pending) e.preventDefault(); });   // a switch not saved yet
+
+    document.addEventListener('organica:tools', counts);
+    counts();
+    Organica.toolState.pull().then(function () {
+      boxes.forEach(function (b) { b.checked = Organica.toolState.isActive(b.dataset.path); b.disabled = false; });
+      counts();
+    }, function () { $('tools-error').textContent = 'Could not load which tools are in the menu. Reload the page.'; });
+  })();
   </script>
   <script>
   (function () {
@@ -480,14 +679,6 @@
     var HERO_INK = tok('--ink');
     document.addEventListener('organica:theme', function () { HERO_INK = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(); });
     var DPR = Math.min(window.devicePixelRatio || 1, 2);
-
-
-    // "All tools" opens the header's mega menu
-    document.getElementById('hub-all-tools').addEventListener('click', function (e) {
-      e.stopPropagation();   // else the menu's own click-outside handler closes it on the same click
-      var b = document.querySelector('.org-header__nav');
-      if (b) b.click();   // the header is sticky, so the menu opens right where you are
-    });
 
 
     // ── run a draw loop only while its canvas is on screen ──

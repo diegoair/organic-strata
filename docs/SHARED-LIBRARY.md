@@ -138,6 +138,7 @@ organica.<tool>.<thing>
 | `organica.mote.camera` | Mote — the camera picker (`mote/index.html` `CAM_KEY`, Oct 25, 2026) | the `deviceId` of the camera picked last; the next start asks for it (`deviceId: { exact }`) and falls back to the default camera when it is gone. Device ids are this browser's own: plain `localStorage`, not synced |
 | `organica.pulsar.social` | Pulsar — Export › Social (`pulsar/index.html` `SOCIAL_KEY`, Nov 25, 2026) | `{ 'sz-4x5': bool, … , 'soc-stills': bool, 'soc-video': bool }` — the sizes and kinds ticked last; a preference of this browser, plain `localStorage`, not synced |
 | `organica.hub.social` | The hub — Social (`hub/index.html`, Nov 25, 2026) | the same shape as `organica.pulsar.social`: the sizes and kinds ticked last (not the loop); this browser only, not synced |
+| `organica.tools.active` | Every page with the header (`shared/tools.js` `Organica.toolState`, Dec 23, 2026) | `{ "/loom/": true, … }` — which tools the menus list: a cache of the Supabase table `tool_state` (`scripts/sql/tool-state.sql`; read by all, written by the owner only), so the menu draws at once and still works offline. A path not in it follows `DEFAULTS` (Organic Visual System, Organic Palette on). Safe to delete; a page without `supabase.js` only reads it |
 
 ### Legacy keys and migration
 

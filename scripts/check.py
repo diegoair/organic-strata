@@ -158,6 +158,18 @@ if dead:
 else:
     ok(f"{len(menu_links)} menu links all resolve")
 
+# 4b2. the hub's stills: one per tool, light (scripts/hub-stills.mjs makes them) ------
+print("hub stills")
+paths = re.findall(r"^\s*(?:\[|Organica\.toolsPipeline = \[)'[^']+', '/([a-z0-9-]+)/', '", open("shared/tools.js", encoding="utf-8").read(), re.M)
+stills = {f[:-5]: os.path.getsize("hub/stills/" + f) / 1024 for f in os.listdir("hub/stills") if f.endswith(".webp")}
+missing, extra = sorted(set(paths) - set(stills)), sorted(set(stills) - set(paths))
+if len(paths) < 20: fail("hub stills: could not read the tools from shared/tools.js")
+if missing: fail(f"no hub still for: {missing} (node --experimental-websocket scripts/hub-stills.mjs <tool>)")
+if extra: fail(f"hub/stills has pictures no tool uses: {extra}")
+for f, n in stills.items():
+    if n > 80: fail(f"hub/stills/{f}.webp is {n:.0f} KB; the limit is 80 KB")
+if sum(stills.values()) > 1536: fail(f"hub/stills totals {sum(stills.values()):.0f} KB; the limit is 1536 KB")
+
 # 4c. test gallery: size budget + reachable only from the design system ----------
 # /gallery/ is a DEVELOPMENT page that logs the tests we run (a tile = one real export + one animator
 # preset). Rule (Oct 1, 2026): keep it light, and link to it from the design system only.
