@@ -1,0 +1,16 @@
+# Repo files the site must not serve. There is no build step, so Vercel publishes every tracked file that is
+# not listed here. Same syntax as .gitignore. scripts/smoke.py checks that these paths answer 404.
+/.claude/
+/.githooks/
+/.github/
+/.gitmessage
+/docs/
+/scripts/
+/figma-plugin/
+/process.py
+/server.py
+
+# Notes and manuals anywhere (CLAUDE.md, explorations/*/NOTES.md, archive/*/README.md, …)
+*.md
+# …but the licence notices stay public, with the vendored files they cover
+!/THIRD-PARTY-NOTICES.md

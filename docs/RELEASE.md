@@ -86,10 +86,19 @@ A successful `git push` does **not** mean the deploy succeeded.
    ```bash
    python3 scripts/smoke.py
    ```
-   Every tool page + key shared assets must return 200 **with the right content type and real content**.
+   Every tool page + key shared assets must return 200 **with the right content type and real content**, and the
+   repo's internal files must return **404** (see *What the site does not serve*).
 3. Open the tool that changed and confirm the console is clean.
 
 If prod is broken: `request_rollback` (Vercel MCP) to the previous READY deployment first, diagnose second.
+
+## What the site does not serve
+There is no build step, so Vercel publishes every tracked file **except** what `.vercelignore` lists: `docs/`,
+`scripts/`, `.claude/`, `.github/`, `.githooks/`, `.gitmessage`, `figma-plugin/`, `process.py`, `server.py` and every
+`*.md` (only `THIRD-PARTY-NOTICES.md` stays public). A page must never load a file from those paths. A new internal
+file or folder goes in `.vercelignore` **and** in `PRIVATE` in `scripts/smoke.py`. Link a doc on GitHub
+(`https://github.com/diegoair/organic-strata/blob/main/docs/…`), never on the site. The sign-in gate runs in the page,
+so it protects no file.
 
 ## End of the working day
 1. Add the day to the **Organica test log** artifact (https://claude.ai/artifact/FsEoGMwKmWeKinrXfUhvyh): one row per commit, each with a concrete "try this" and a link, written to its database (`commits/<sha>` + `days/<date>`), so Diego ticks each one while testing and writes a note where something fails. The page is not republished for a new day.
