@@ -39,8 +39,10 @@ r = await P.ev(W + `const boxes = qa('#hub-tools input'), all = Organica.tools.f
   res.menu0 = ${menu};
   res.groups = qa('.hub-group').map(g => [g.querySelector('h3').textContent, ...[...g.querySelectorAll('h4')].map(e => e.textContent)].join('|')).join(' / ');
   res.want = Organica.tools.concat({ group: 'Chain them all', items: [Organica.toolsPipeline] }).map(g => [g.group, ...g.items.map(i => i[0])].join('|')).join(' / ');
-  const pics = qa('.hub-card__pic img'); pics.forEach(i => { i.loading = 'eager'; }); await Promise.all(pics.map(i => i.decode().catch(() => 0)));
+  const pics = qa('#hub-tools .hub-card__pic img'); pics.forEach(i => { i.loading = 'eager'; }); await Promise.all(pics.map(i => i.decode().catch(() => 0)));
   res.pics = pics.filter(i => i.naturalWidth === 640 && i.alt === '').length; res.ratio = pics.every(i => Math.abs(i.clientWidth / i.clientHeight - 1.5) < 0.02);
+  const rest = qa('#hub-explorations .hub-card, #hub-documentation .hub-card').map(c => c.querySelector('.hub-card__pic img')); rest.forEach(i => { if (i) i.loading = 'eager'; }); await Promise.all(rest.map(i => i && i.decode().catch(() => 0)));
+  res.rest = rest.filter(i => i && i.naturalWidth === 640 && i.alt === '').length;
   const l = box('/loom/'); l.click(); l.click(); l.click(); await w(600);
   res.posts = __posts; res.saved = Organica.toolState.isActive('/loom/'); res.head1 = q('#hub-tools-title').textContent; res.menu1 = ${menu};
   box('/rhizome/').click(); await w(600); res.menu2 = ${menu};
@@ -53,6 +55,7 @@ r = await P.ev(W + `const boxes = qa('#hub-tools input'), all = Organica.tools.f
 check('a card and a switch for every tool, Rhizome included', r.cards === r.all && r.names && r.texts, r);
 check('the tools stand in the menu’s groups, in its order', r.groups === r.want, [r.groups, r.want]);
 check('every tool has its still, loaded, 3:2', r.pics === r.all && r.ratio, [r.pics, r.ratio]);
+check('every exploration and document has its still, loaded', r.rest === r.exp + r.docs && r.rest > 40, [r.rest, r.exp, r.docs]);
 check('only the two launch tools are on at the start', r.on.join() === '/fvs/,/tunesutra/', r.on);
 check('no control inside a link', r.nested === 0, r.nested);
 check('the count', r.head === `Tools ${r.all} · 2 in the menu` && r.head1 === `Tools ${r.all} · 3 in the menu`, [r.head, r.head1]);

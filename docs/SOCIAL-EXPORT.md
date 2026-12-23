@@ -122,6 +122,9 @@ to the format is backlog 2.9; P4 uses the layout chosen in O-106 b.
 
 ## 6c. P3 as built — the home-hero loops on the hub (Nov 25, 2026)
 
+- **Since Dec 23, 2026 a card** (Diego: *Make social a card*): **Home loops** in the hub's Social section opens these controls
+  in a dialog (`.org-modal`); the first loop is picked. The hero left the page, so there is no loop on screen to pause or give
+  back. Closing the dialog does not stop an export: its notices go on, and the dialog opens again on Cancel. As first built:
 - **Where** (Diego, Nov 25: *Social button on /hub/*): a **Social** section on the owner's `/hub/`, between the hero and
   Specimens (design-system CONSULT: a section, not chrome over the loop). **Loop** picker (the eight, the one on screen
   first), the four size checks, *Stills · PNG + SVG* / *Video · MP4, one loop*, **Export ‹n› files** (a still counts two

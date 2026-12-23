@@ -753,7 +753,7 @@
      "file": "hub/index.html",
      "template": "page",
      "variant": "own layout",
-     "why": "the owner's hub (the home until Nov 24, 2026): a hero, a gallery and full-bleed sections",
+     "why": "the owner's hub (the home until Nov 24, 2026): full-bleed sections of cards",
      "sheets": [
       "tokens",
       "icons",

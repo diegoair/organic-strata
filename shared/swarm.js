@@ -7,8 +7,8 @@
 
    Extracted from the hub hero (index.html — the word "Organica" as a live
    stipple field) at Murmur's arrival, its second consumer: Murmur feeds it
-   the marks of a Pollen / Spore / Halide SVG export, the hero feeds it dots
-   sampled from the word. HERO defaults below reproduce the hero's original
+   the marks of a Pollen / Spore / Halide SVG export, the hero fed it dots
+   sampled from the word (the hub dropped it Dec 23, 2026). HERO defaults below reproduce the hero's original
    hand-tuned constants exactly.
 
    The engine is pure — no DOM. The caller owns the canvas, its size/DPR

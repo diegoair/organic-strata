@@ -158,17 +158,25 @@ if dead:
 else:
     ok(f"{len(menu_links)} menu links all resolve")
 
-# 4b2. the hub's stills: one per tool, light (scripts/hub-stills.mjs makes them) ------
+# 4b2. the hub's stills: one per card, light (scripts/hub-stills.mjs makes them) ------
 print("hub stills")
 paths = re.findall(r"^\s*(?:\[|Organica\.toolsPipeline = \[)'[^']+', '/([a-z0-9-]+)/', '", open("shared/tools.js", encoding="utf-8").read(), re.M)
 stills = {f[:-5]: os.path.getsize("hub/stills/" + f) / 1024 for f in os.listdir("hub/stills") if f.endswith(".webp")}
-missing, extra = sorted(set(paths) - set(stills)), sorted(set(stills) - set(paths))
+def still_of(path, kind=""):   # the same rule as still() in hub/index.html
+    name = re.sub(r"^_(test-)?", "", re.sub(r"(/|\.html|\.md)$", "", path).split("/")[-1]).lower()
+    return ("doc-" if path.endswith(".md") and kind != "Manual" else "") + name
+expl = re.search(r"Organica\.explorations = \[(.*?)\n  \];", open("shared/tools.js", encoding="utf-8").read(), re.S)
+rows = re.findall(r"^      \['[^']+', '([^']+)', '[^']+', '(\w[\w ]*)'\]", open("hub/index.html", encoding="utf-8").read(), re.M)   # MORE_EXPLORATIONS + DOCS
+cards = {still_of(p) for p in re.findall(r"\['[^']+', '(/[^']+)'", expl.group(1) if expl else "")} | {still_of(p, k) for p, k in rows}
+if not expl or len(rows) < 30: fail("hub stills: could not read the explorations and documents")
+missing, extra = sorted((set(paths) | cards) - set(stills)), sorted(set(stills) - set(paths) - cards - {"social"})   # social = the Social card
 if len(paths) < 20: fail("hub stills: could not read the tools from shared/tools.js")
-if missing: fail(f"no hub still for: {missing} (node --experimental-websocket scripts/hub-stills.mjs <tool>)")
-if extra: fail(f"hub/stills has pictures no tool uses: {extra}")
+if "social" not in stills: missing.append("social")
+if missing: fail(f"no hub still for: {missing} (node --experimental-websocket scripts/hub-stills.mjs <name>)")
+if extra: fail(f"hub/stills has pictures no card uses: {extra}")
 for f, n in stills.items():
     if n > 80: fail(f"hub/stills/{f}.webp is {n:.0f} KB; the limit is 80 KB")
-if sum(stills.values()) > 1536: fail(f"hub/stills totals {sum(stills.values()):.0f} KB; the limit is 1536 KB")
+if sum(stills.values()) > 3072: fail(f"hub/stills totals {sum(stills.values()):.0f} KB; the limit is 3072 KB")
 
 # 4c. test gallery: size budget + reachable only from the design system ----------
 # /gallery/ is a DEVELOPMENT page that logs the tests we run (a tile = one real export + one animator

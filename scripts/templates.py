@@ -42,7 +42,7 @@ OWN_SURFACE = {   # tool chrome, own canvas surface — no shell.css
 }
 OWN_LAYOUT = {    # page chrome, own layout (the hub links page.css for the footer, the design system for its specimens)
     '': 'the home: a full-height hero carousel of FVS loops and full-width sections',
-    'hub': 'the owner\'s hub (the home until Nov 24, 2026): a hero, a gallery and full-bleed sections',
+    'hub': 'the owner\'s hub (the home until Nov 24, 2026): full-bleed sections of cards',
     'design-system': 'the reference layout: a 232px section nav beside the content',
 }
 ALLOW = {         # (page, rule) -> why this deviation is deliberate
