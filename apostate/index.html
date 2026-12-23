@@ -1761,7 +1761,7 @@ function loadFontBuffer(buf, name){
   CHARSET=[...new Set(CHARSET)].sort((a,b)=>a-b);
   if(!CHARSET.includes(SELECTED.codePointAt(0))) SELECTED=String.fromCodePoint(CHARSET[0]||65);
   renderCharset();
-  $('board').hidden = false;
+  $('board').toggleAttribute('hidden', false);   // an SVG has no .hidden property
   $('empty-hint').hidden = true;
   setStatus('','font loaded: '+(name||'custom'));
   render();
@@ -1868,9 +1868,9 @@ function render(){
   // on the way OUT of tester so family/glyph (which don't zoom) always
   // render at native scale instead of inheriting a leftover tester zoom.
   if(VIEW!=='tester' && typeof zoomPan!=='undefined') zoomPan.reset();
-  if(VIEW==='glyph'){ $('board').hidden = true; $('glyphCanvas').hidden=false; $('glyphCanvas').classList.add('show'); mountGlyphEditor(); return; }
+  if(VIEW==='glyph'){ $('board').toggleAttribute('hidden', true); $('glyphCanvas').hidden=false; $('glyphCanvas').classList.add('show'); mountGlyphEditor(); return; }
   $('glyphCanvas').classList.remove('show'); $('glyphCanvas').hidden=true;
-  $('board').hidden = false;
+  $('board').toggleAttribute('hidden', false);   // an SVG has no .hidden property
   if(VIEW==='family') return renderFamily();
   return renderTester();
 }

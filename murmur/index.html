@@ -443,8 +443,8 @@ const swBg = Organica.palette.swatch('bg', { initial: '#ffffff', onChange: () =>
 // ═══════════════ Floatbar: play / replay / loop ═══════════════
 function setPlaying(on) {
   playing = on;
-  ctrl('ico-play').hidden = !!(on);
-  ctrl('ico-pause').hidden = !on;
+  ctrl('ico-play').toggleAttribute('hidden', !!(on));   // an SVG has no .hidden property
+  ctrl('ico-pause').toggleAttribute('hidden', !on);
   ctrl('btn-playpause').setAttribute('aria-label', on ? 'Pause' : 'Play');
 }
 ctrl('btn-playpause').addEventListener('click', () => setPlaying(!playing));
